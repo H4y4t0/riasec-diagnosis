@@ -1,0 +1,23 @@
+# Node / Next.js
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Autonomous runner state that must remain local
+.autonomous-dev/STOP
+.autonomous-dev/RUNNING.lock
+.autonomous-dev/RUN_COUNTER.json
+.autonomous-dev/logs/*.txt
+
+# Local Claude settings and machine-specific files
+.claude/settings.local.json

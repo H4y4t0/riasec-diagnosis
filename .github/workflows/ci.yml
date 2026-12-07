@@ -1,0 +1,76 @@
+name: M&U CI
+
+on:
+  push:
+    branches:
+      - "autonomous/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mu-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate project documents and policy
+        run: python scripts/validate_project.py
+
+      - name: Set up Node.js
+        if: ${{ hashFiles('package.json') != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm ci
+
+      - name: Lint
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run lint
+
+      - name: Typecheck
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run typecheck
+
+      - name: Unit tests
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm test
+
+      - name: Production build
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npm run build
+
+      - name: Check static output size
+        if: ${{ hashFiles('package.json') != '' }}
+        shell: python
+        run: |
+          from pathlib import Path
+          out = Path("out")
+          if not out.exists():
+              raise SystemExit("Build did not produce out/")
+          total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
+          mib = total / (1024 * 1024)
+          print(f"Static output: {mib:.2f} MiB")
+          if mib >= 200:
+              raise SystemExit("Static output reached the 200 MiB review threshold (Azure Free per-app limit: 250 MB).")
+          if mib >= 150:
+              print("::warning::Static output exceeded the 150 MiB warning threshold.")

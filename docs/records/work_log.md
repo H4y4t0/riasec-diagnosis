@@ -1,0 +1,60 @@
+<!--
+Project: RIASEC職業興味診断サイト
+Version: 0.4.0-draft
+Updated: 2026-12-07
+Status: 初期設計案。確定事項・推奨事項・未確定事項を区別すること。
+-->
+# 作業記録
+
+- プロジェクト: RIASEC職業興味診断サイト（仮称）
+- 文書バージョン: 0.4.0-draft
+- 更新日: 2026-12-07
+- 文書状態: 初期設計案
+- 関連文書: `docs/README.md` を参照
+
+
+## 2026-12-07 初期設計起草
+- 作業ID: DOC-INIT-001
+- 実施内容: 既存情報棚卸し、13設計書、Claude Code引き継ぎ文書、セルフレビューを起草。
+- 変更対象: `docs/`全体、`CLAUDE.md`
+- 実装: なし
+- テスト: 文書間の見出し/参照/用語の手動横断確認。アプリケーションテストは対象外。
+- 未解決: U-001〜U-014のうち一部決定済み。詳細は`01_requirements.md`の状態欄を参照。`01_requirements.md`参照。
+- 次回: U-005〜U-007（Azure/技術/解析）の承認、U-003採点式、U-004同点規則、質問36問のタイプ割当て、権利確認を継続する。
+
+## 2026-12-07 ユーザー決定反映
+- 作業ID: DOC-DECISION-002
+- 決定: 各タイプ6問、平均点0〜100、未丸めスコア順位、同点時R→I→A→S→E→C、Next.js Static Export、Azure Static Web Apps Free、Application Insights固定イベント・Cookieなし、sessionStorage一時保存、上位2タイプ。
+- 表記整理: サービス名は「RIASEC診断」、M&Uは法人設立予定名称。
+- 質問文管理: 質問ごとの意図・参考文献の記録を廃止し、理論背景・参考文献を文書単位で一括管理。
+- キャラクター: 2026-12-07提示画像を暫定基準として同梱。6体をタイプ別フォルダーで個別管理する。
+- 未解決: 権利確認・公開前の商標/素材確認、ドメイン等。詳細は01_requirements.md。
+
+
+## 2026-12-07 質問設計・権利予備調査
+- 作業ID: CONTENT-LEGAL-001
+- 実施内容: M&U独自質問36問の初稿、RIASEC/既存尺度/著作権/商標/画像生成条件の公開資料調査。
+- 追加文書: `14_question_bank.md`, `15_rights_research.md`。
+- 変更文書: `07_diagnosis_logic_design.md`, `09_risk_management.md`, `10_test_plan.md`, `11_adr.md`, `12_implementation_plan.md`, `08_character_design.md`, `README.md`, `CHANGELOG.md`, `records/references.md`, `records/asset_manifest.md`。
+- テスト: 質問IDの重複、タイプ別6問、表示順1〜36、順序欠番を機械確認。アプリ実装はなし。
+- 未解決: 質問文のユーザーレビュー、J-PlatPat個別商標検索、キャラクター画像・ロゴの生成経緯/利用条件確認、専門家による最終法務確認。
+- 次回: 質問36問のレビュー後、必要な文言修正を行いQuestion Bank版を更新する。
+
+
+## 2026-12-07 質問設計・権利予備調査
+- 作業ID: CONTENT-LEGAL-001
+- 実施内容: M&U独自質問36問の初稿、RIASEC/既存尺度/著作権/商標/画像生成条件の公開資料調査。
+- 追加文書: `14_question_bank.md`, `15_rights_research.md`。
+- 変更文書: `07_diagnosis_logic_design.md`, `09_risk_management.md`, `10_test_plan.md`, `11_adr.md`, `12_implementation_plan.md`, `08_character_design.md`, `README.md`, `CHANGELOG.md`, `records/references.md`, `records/asset_manifest.md`。
+- テスト: 質問IDの重複、タイプ別6問、表示順1〜36、順序欠番を機械確認。アプリ実装はなし。
+- 未解決: 質問文のユーザーレビュー、J-PlatPat個別商標検索、キャラクター画像・ロゴの生成経緯/利用条件確認、専門家による最終法務確認。
+- 次回: 質問36問のレビュー後、必要な文言修正を行いQuestion Bank版を更新する。
+
+
+## 2026-12-07 DOC-INIT-002：質問バンク・権利予備調査
+- 作業ID: DOC-INIT-002
+- 実施内容: 独自質問36問の初稿作成、RIASEC/Holland・O*NET・SDS・JILPT VRT・著作権・商標/商号・画像素材利用条件の予備調査。
+- 主な成果物: `docs/14_question_bank.md`, `docs/15_rights_research.md`, `docs/records/references.md`。
+- 検証: 質問数36、6タイプ各6問、ID重複なし、表示順欠落なし、同一タイプ連続なし。
+- 未解決: 質問文レビュー、J-PlatPat商標検索、予定本店所在地の商号調査、画像生成履歴/規約確認、専門家クリアランス。
+- アプリ実装・公開: 未実施。

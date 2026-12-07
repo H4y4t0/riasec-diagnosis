@@ -1,0 +1,266 @@
+<!-- Project: RIASEC診断 / Version: 0.6.1-draft / Updated: 2026-12-07 -->
+# 16. Claude Code日中自律開発・運用設計
+
+- プロジェクト: RIASEC診断（法人設立予定名称: M&U）
+- 文書バージョン: 0.6.1-draft
+- 更新日: 2026-12-07
+- 状態: 運用設計案。Windows PCへのタスク登録は利用者が実施する
+
+## 1. 目的
+
+既存のシステム開発で使っている自律運用パターンをM&Uに適用する。Claude Codeが、日中にTASKSを読み、1タスク単位で調査・設計・実装・テスト・レビュー・ローカルコミットを連続実行し、進捗と判断を`.autonomous-dev/`へ残す。利用者は原則として毎朝、進捗・成果・問題点を確認する。
+
+この仕組みはClaude Codeを無制限に動かすものではない。PCの稼働、ネットワーク、Claudeの利用上限、モデル可用性、停止スイッチ、作業時間帯に従う。専用のGitHubリポジトリのローカルcloneで運用し、個人ファイルや別プロジェクトを同じ作業フォルダーに置かない。
+
+## 2. 参照する既存運用パターン
+
+既存システム開発で使われている次の方式をM&U向けに適用する。
+- `.autonomous-dev/`でPROGRESS・TASKS・BLOCKERS・DECISIONS・DAILY_REPORTを管理する。
+- Claude Codeが次の作業を選択し、通常の設計・実装・テスト判断で利用者の逐一承認を待たない。
+- `TASKS.md`の優先順位・依存関係から次の未完了作業を選ぶ。
+- 1タスク/1 Claude Codeプロセスを基本とし、タスク間で会話コンテキストをリセットする。
+- `WAIT_UNTIL`、`STOP_BLOCKED`、`STOP_NO_TASKS`等の状態を明示し、一定間隔で再確認する。
+- STOPファイルと二重起動防止ロックを設ける。
+- GitHubへのfeature branch pushと、PR経由のmain squash mergeはユーザー許可済み。main直接push・force push・公開デプロイは自動化しない。
+
+## 3. 実行環境・時間
+
+| 項目 | 初期設定 | 変更方法 |
+|---|---|---|
+| OS | Windows 10/11 | 利用PCで確認 |
+| 開発環境 | VS Code | 既存環境を利用 |
+| 実行シェル | PowerShell 7 (`pwsh`) | `autonomous/config.psd1` |
+| Claude | Claude Code CLI（Pro OAuthログイン） | CLIの更新・再ログイン |
+| 実行時間 | 毎日 09:00〜18:00（PCのローカル時刻/JSTを想定） | `StartAt` / `EndAt` |
+| 再起動契機 | 09:00、30分ごとの再実行、Windowsログオン時 | タスクスケジューラ |
+| 同時実行 | 1プロセスのみ | 排他ロック + Task Scheduler IgnoreNew |
+| 1実行の上限 | 30 agentic turns | `MaxTurnsPerRun` |
+| 1日あたりの実行回数上限 | 100回（カウンタをファイルに保持） | `MaxRunsPerDay` |
+| 通常エラー | 5分後に再試行、3回連続でそのランナーを終了 | config |
+| 利用上限/ブロッカー | 最大60分間隔で再確認 | config |
+
+土日も設定時間内なら動作する。曜日を限定する場合はタスクトリガーの変更が必要。
+
+PCがシャットダウン中は実行できない。スリープ中はTask SchedulerのWakeToRunで起動を試みるが、電源設定・ファームウェア・端末状態に依存する。Windowsへログインし、ネットワーク接続とClaude認証が利用可能な状態を維持する。
+
+## 4. 実行方式
+
+1. Windows Task Schedulerが09:00に起動する。
+2. 以後09:00から17:30まで30分ごと、およびユーザーログオン時に起動を試みる。すでにランナーが動作中ならTask Schedulerの`IgnoreNew`で重複起動しない。
+3. `autonomous/autonomous-dev.ps1`がSTOPファイル・ロック・時間・認証を確認する。
+4. Claude Codeを非対話CLI（`claude -p`）で1タスクだけ実行する。CLIセッション履歴は`--no-session-persistence`で保存せず、進捗・判断・再開情報は`.autonomous-dev/`の状態ファイルに残す。
+5. Claude CodeはCLAUDE.md、docs、TASKS、BLOCKERS、PROGRESSを読み、最優先の実行可能な作業を1つ選ぶ。
+6. 調査/実装/テスト/レビュー/文書更新を行い、作業記録とDAILY_REPORTを更新する。
+7. テストが通った場合は`autonomous/<TASK-ID>-<slug>`ブランチにローカルコミットする。
+8. `autonomous/publish-pr.ps1`を通して当該ブランチだけをoriginへpushし、base=`main`のPRを作成/更新する。
+9. GitHubの必須`quality`チェックがpassし、PRが非Draft・MERGEABLEで、head SHAが検証後に変わっていない場合だけ`autonomous/merge-approved-pr.ps1`を通してsquash mergeする。`--admin`や直接mergeは使わない。
+10. merge確認後にローカルmainを`git pull --ff-only`で更新し、タスクをDONEにする。PRチェックがpending/failedの場合はマージせず、同じPRを維持して再確認・修正する。
+11. 状態マーカーを出力し、ランナーが次の動作を決める。
+12. DONEなら次の新規CLIセッションを開始する。STOP_NO_TASKSなら終了し、次の30分スケジュールまたはログオン時に再確認する。日次実行回数は`RUN_COUNTER.json`で永続化する。
+
+Claude Codeの非対話実行は`claude -p`、権限モードは`--permission-mode auto`、プロンプト承認は`--permission-prompts none`、ターン上限は`--max-turns`を使う。初回セットアップ時に`setup-check.ps1`がPowerShell 7、Claude Code CLIの最低バージョン（v2.1.268）、Claude.aiサブスクリプションOAuth認証、`ANTHROPIC_API_KEY`の不在、Gitのclean状態を確認する。CLIのオプション対応は最低バージョンで担保し、古い場合は`claude update`で更新する。
+
+## 5. 自律判断の範囲
+
+### 5.1 Claude Codeに委任する判断
+- 次のタスク選択、タスク分割、通常の実装方式・命名・関数分割
+- テスト追加、失敗原因の調査、修正、再テスト
+- 設計書の整合修正、ADR記録（既承認要件の範囲内）
+- レビュー指摘の重要度判定と修正
+- ローカル開発ブランチの作成・切替・コミット
+- `autonomous/*`ブランチのGitHubへのpushと、GitHub PRの作成/更新
+- 必須`quality`チェック通過済みPRの`main`へのsquash merge（専用ガードスクリプト経由のみ）
+- 未解決作業があればBLOCKERSへ記録し、独立した次タスクへ進む判断
+
+### 5.2 利用者の操作・判断を必要とする境界
+以下は自律実行しない。理由と必要な作業をBLOCKERSに残し、他の独立作業を進める。
+- Azureリソース作成、課金プラン変更、予算・課金上限の変更
+- DNS・独自ドメイン・証明書・本番設定変更
+- 本番デプロイ・公開・公開停止
+- 商標出願、法人設立、法的見解の確定、第三者への許諾申請
+- 画像生成サービス・フォント・素材等の契約/購入/有料プラン加入
+- 秘密情報・認証情報の取得、出力、外部送信
+- 利用者データの収集範囲拡大、診断回答・結果のサーバー送信
+- 既存の承認済み要件を変えるプロダクト判断
+
+## 6. 安全制約
+- `--dangerously-skip-permissions`、`bypassPermissions`、広範な自動許可を使用しない。
+- `auto`モードと最小限の許可ルールを使用し、危険な操作がブロックされた場合は回避せずBLOCKERSに記録する。
+- `.env*`、認証トークン、秘密鍵、接続文字列を読み取り・表示・ログ・コミットしない。
+- GitHubへのpushは`autonomous/publish-pr.ps1`だけで行い、`autonomous/*`以外のブランチを拒否する。mainへの直接push、force push、remote branch deleteは禁止。
+- mainへのmergeは`autonomous/merge-approved-pr.ps1`だけで行う。PRはbase=`main`、head=`autonomous/*`、非Draft、MERGEABLEを要求し、必須`quality`チェックがすべてpassでなければmergeしない。
+- mergeコマンドに`--admin`、`--auto`、`--delete-branch`を使用しない。GitHubの保護ルールがmergeを拒否した場合は回避せずBLOCKERSに記録する。
+- 直接の`git push`、`git merge`、`gh pr create`、`gh pr merge`、`gh api`はBash/PowerShellの設定でdenyし、ガードスクリプトのみ許可する。PowerShellツールは`CLAUDE_CODE_USE_POWERSHELL_TOOL=1`で有効化する。
+- ローカルコミットはテスト・差分レビュー・`git diff --check`後に限る。
+- 本番公開・Azure変更・外部契約をしない。
+- 診断回答・スコア・2文字結果コードをApplication Insightsやログに送らない。
+- 既存の利用者変更・未コミット作業を確認せずに上書きしない。
+- 作業前に`git status`を確認し、想定外の変更があれば保護して別タスクへ進む。
+
+## 7. 状態マーカー
+
+Claude Codeの最終出力の末尾には、次のうち1つを必ず出力する。
+
+| マーカー | 意味 | ランナーの動作 |
+|---|---|---|
+| `AUTONOMOUS_STATUS: DONE` | 1タスク完了、記録済み | 新しいセッションで次タスクへ |
+| `AUTONOMOUS_STATUS: WAIT_UNTIL=2026-12-08T09:00:00+09:00` | 時刻/利用枠等による待機 | 最大60分単位で再確認 |
+| `AUTONOMOUS_STATUS: STOP_BLOCKED` | 人手/外部依存のため実行可能タスクなし | 60分後に再確認 |
+| `AUTONOMOUS_STATUS: STOP_NO_TASKS` | 実行可能タスクなし | 現在のランナーを終了。次のスケジュールで再確認 |
+
+`STOP`ファイルが作成された場合は、実行中の1タスク終了後に新しいタスクを開始せず終了する。通常停止は`autonomous\stop.ps1`を使う。実行中のCLIを直ちに中断する緊急時のみ`autonomous\emergency-stop.ps1`を使う（Task Schedulerの実行中タスクを停止するため、編集中ファイルが不完全になる可能性がある。再開前に`git status`と差分を確認する）。手動フォアグラウンド起動中ならCtrl+Cでも停止できる。
+
+## 8. 再試行・停止条件
+- Claude CLIの通常エラー: 5分待って再試行。3回連続で失敗したらそのランナーを終了。
+- 利用上限/レート制限: エラーメッセージを記録し、最大60分間隔で再確認。使用制限を回避しない。
+- 認証失敗: 自動再ログインを試みない。BLOCKERSに記録し終了。
+- 3回連続で状態マーカーが出ない: 出力を記録して終了。
+- `STOP`ファイル: 現在の1タスク終了後に終了。
+- 18:00到達: 新しいタスクを開始せず終了。
+- 日次実行回数上限到達: 終了し翌日のスケジュールに委ねる。
+- 二重起動: 既存プロセスがロックを保持していれば後発プロセスは終了。
+
+## 9. 日々確認する場所
+
+毎朝、利用者は次を確認する。
+1. `.autonomous-dev/PROGRESS.md` — 全体進捗と次の予定
+2. `.autonomous-dev/DAILY_REPORT.md` — 前日/直近の作業・テスト・コミット
+3. `.autonomous-dev/BLOCKERS.md` — 人手作業・外部回答・権利確認待ち
+4. `.autonomous-dev/TASKS.md` — 残タスクと優先順位
+5. `.autonomous-dev/DECISIONS.md` — Claude Codeが行った判断
+6. `.autonomous-dev/logs/` — CLIの詳細出力（ローカルのみ、Git管理外）
+
+## 10. セットアップ・操作
+
+事前準備として、GitHubリポジトリを作成してこのプロジェクト一式を配置し、初期ベースラインをmainへ手動でcommit/pushしておく。以降、自律ランナーは`autonomous/*`ブランチをpushし、PR経由でmainへsquash mergeしてよい。初期ベースラインの作成・初回main pushはセットアップ時の一度だけ利用者が行う。
+
+プロジェクトルートでPowerShell 7を起動し、初回のみ以下を実行する。
+
+```powershell
+# 1. Claude Code CLIのバージョンを確認・必要なら更新
+claude --version
+claude update  # v2.1.268未満の場合
+
+# 2. Claude.aiサブスクリプションでログイン（未ログインの場合）
+claude auth login
+claude auth status
+
+# 3. プロジェクトルートで一度対話起動し、workspace trustを確認して終了
+claude
+# trust確認後、Claude Code内で /exit
+
+# 4. 事前確認（PowerShell 7。Git clean状態も検査）
+.\autonomous\setup-check.ps1
+
+# 5. スケジュール登録（ユーザー権限。管理者権限は原則不要）
+.\autonomous\install-scheduled-task.ps1
+
+# 6. 今すぐ開始
+.\autonomous\start.ps1
+
+# 状態確認
+.\autonomous\status.ps1
+
+# 停止（現在のタスク終了後に止める）
+.\autonomous\stop.ps1
+
+# 緊急停止（実行中のタスクを中断する。通常は使わない）
+.\autonomous\emergency-stop.ps1
+
+# 再開
+.\autonomous\start.ps1
+
+# スケジュール解除
+.\autonomous\remove-scheduled-task.ps1
+```
+
+初回起動前に、GitHubリポジトリを作成し、プロジェクト一式をmainへ初期commit/pushしたうえで、そのリポジトリをcloneする。初回のmain baseline pushは利用者が行う。次にGitHub CLIを`gh auth login`で認証し、mainのbranch protectionでPR必須・required check `quality`・force push禁止・branch deletion禁止を設定する。人間のレビュー必須は、日中自律mergeを止めるため、必要と判断した場合を除き設定しない。さらにプロジェクトルートで一度`claude`を対話起動し、workspace trustを確認して終了する。未コミット変更がないclean状態にしておく。T-000はGitHubリポジトリ・認証・main・clean状態を確認する。以降の`autonomous/*` branch pushとPR経由main mergeは、ガードスクリプトで自律実行する。
+
+Task Schedulerの実行時間上限は24時間に設定し、ログオン時刻が早くてもランナー側の09:00〜18:00判定を妨げないようにする。実際の自律開発時間はランナー側で制御する。
+
+スクリプトは初期雛形であり、Windows PC上でのPowerShell構文確認・Task Scheduler登録・2タスクのスモークテスト前に本番運用済みとは扱わない。初回は`autonomous/config.psd1`の`MaxRunsPerDay`を2にして、テスト用タスク2件だけで挙動を確認してから通常値に戻す。
+
+## 11. 利用上限・課金
+- Claude Proの利用枠はClaudeアプリ/Claude Code間で共有される。日中の連続実行が常に可能とは限らない。
+- Pro OAuthで利用する。`ANTHROPIC_API_KEY`環境変数が存在する場合は起動を止める。`claude auth status`のJSONで`authMethod`が`claude.ai`または`oauth_token`の場合のみ続行し、API key等の従量課金経路では続行しない。
+- 通常作業はSonnetを基本とし、難しい横断的設計・デバッグに限って上位モデルを使う。
+- 利用上限に達したら待機・停止し、別アカウントやAPIキーへ自動切替して回避しない。
+
+## 12. 非保証事項
+- PCの電源断・ネットワーク切断・Windows更新・Claude側の障害・利用上限中は作業が止まる。
+- タスクスケジューラのWakeToRunはスリープ復帰を試みるが、電源断中の実行はできない。
+- 自動レビューは独立した人間レビューと同等ではない。公開前には利用者が差分と権利ゲートを確認する。
+
+
+## 13. GitHub push・main mergeの許可範囲（ユーザー決定）
+
+2026-12-07、利用者は日中自律開発に対してGitHubへのpushおよびmainへのマージを許可した。これは次の制約付きで実行する。
+
+| 操作 | 許可 | 条件 |
+|---|---|---|
+| `autonomous/*`へのpush | 許可 | `autonomous/publish-pr.ps1`のみ。clean worktree、秘密ファイルなし、originがGitHubであること |
+| PR作成/更新 | 許可 | base=`main`、head=`autonomous/*`。同一ブランチのOpen PRは重複作成しない |
+| PR経由squash merge | 許可 | `autonomous/merge-approved-pr.ps1`のみ。必須`quality`チェックpass、PR非Draft・MERGEABLE、head SHA再確認 |
+| mainへの直接push | 禁止 | 初回の初期ベースラインpushは利用者のセットアップ作業 |
+| force push / remote branch delete | 禁止 | いかなる理由でも実行しない |
+| `gh pr merge --admin` | 禁止 | ブランチ保護・レビュー条件を回避しない |
+| 本番デプロイ / Azure変更 | 禁止 | 別途利用者が実施 |
+
+### mainブランチに設定するGitHubルール
+- `main`への変更はPull Request経由にする。
+- Required status checksにGitHub Actionsの`quality`を登録する。
+- Force pushesとbranch deletionを禁止する。管理者も保護ルールを回避できない設定（Branch protectionのInclude administrators、またはRulesetのDo not allow bypassing）を有効にする。
+- 人間による必須レビューは自動マージを止めるため、利用者が別途必要と判断しない限り要求しない。
+- branch protectionがmergeを拒否した場合、Claude Codeは`--admin`で回避せずBLOCKERSへ記録する。
+
+### PRの標準手順
+1. `main`を`git pull --ff-only origin main`で最新化する。
+2. `autonomous/<TASK-ID>-<slug>`ブランチで1タスクを実施する。
+3. lint/typecheck/test/build、`git diff --check`、差分レビュー、設計書更新を完了する。
+4. ローカルコミットする。
+5. `pwsh -NoProfile -File autonomous/publish-pr.ps1 -Title ... -Body ...`を実行する。
+6. `pwsh -NoProfile -File autonomous/merge-approved-pr.ps1 -PullRequestNumber <number>`を実行する。
+7. merge確認後、ローカルmainがcleanであることを確認して次タスクへ進む。
+
+### mergeを許可しない条件
+- 必須`quality` checkが存在しない、pending、failure、cancel、skippingのいずれか。
+- PRのbase/headが規定外、Draft、conflict/mergeable unknown。
+- CI確認後にhead SHAが変化。
+- worktreeがcleanでない。
+- GitHubがレビュー・branch protection等を理由にmergeを拒否。
+- 秘密情報・未許諾素材・権利ゲート未解決の公開素材が含まれる場合は、PRは作成できても公開ゲートを解除しない。権利関連ファイルは設計/調査記録としての変更か、公開用素材の追加かを区別する。
+
+
+## 14. GitHub初期設定（自律push・main mergeを有効にする前提）
+
+### 14.1 GitHub側で利用者が一度設定する項目
+1. 専用GitHubリポジトリを作成し、`main`をdefault branchにする。
+2. 初期ベースラインを`main`へ一度だけ手動pushし、そのリポジトリをPCへcloneする。
+3. GitHub CLIで`gh auth login`を実施する。認証情報やトークンはファイルに保存・転記しない。
+4. `main`にbranch protection ruleまたはrulesetを設定する。
+5. `main`への直接pushを禁止し、Pull Request経由の変更を必須にする。
+6. Required status checkにGitHub Actionsの`quality`を指定する。
+7. Force pushとbranch deletionを禁止する。管理者も保護ルールを回避できないようにする。
+8. 日中自律mergeを成立させるため、人間による必須Approveは既定では要求しない。必要なら自律mergeはブロックされる。
+
+### 14.2 GitHubプランの制約
+GitHub公式の現行案内では、protected branches / rulesetsはpublic repositoryではGitHub Freeでも利用できるが、private repositoryではGitHub Pro・Team・Enterpriseが必要。private repositoryを公開化する判断や有料プランへの変更はClaude Codeが行わない。private + Freeで保護ルールを設定できない場合、PRのCIチェックが通っていてもガードスクリプトはmain mergeを拒否する。利用者がプランまたは公開範囲を判断するまで、feature branch pushとPR作成までに留める。
+
+### 14.3 マージ条件
+- GitHub側の`main`保護ルールが有効である。
+- `quality`がrequired status checkとして登録されている。
+- PRのrequired checksがすべてpassであり、`quality`が含まれる。
+- PRが`main`宛て、`autonomous/*`発、非Draft、MERGEABLE。
+- CI確認後にPR head SHAが変わっていない。
+- GitHubがmergeを拒否した場合は`--admin`等で回避しない。
+
+### 14.4 自動化の境界
+| 操作 | 自動化 |
+|---|---|
+| `autonomous/*`へのpush | 許可（`publish-pr.ps1`のみ） |
+| PR作成・既存PRの再利用 | 許可（`publish-pr.ps1`のみ） |
+| 必須CI pass後のmain squash merge | 許可（`merge-approved-pr.ps1`のみ） |
+| mainへの直接push | 禁止 |
+| force push / remote branch deletion | 禁止 |
+| `--admin`による保護回避 | 禁止 |
+| Azure本番デプロイ・課金変更 | 禁止 |

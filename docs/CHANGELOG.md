@@ -1,0 +1,60 @@
+<!-- Project: RIASEC診断 / Version: 0.4.0-draft / Updated: 2026-12-07 -->
+# ドキュメント変更履歴
+
+## 0.1.0-draft - 2026-12-07
+- 初期要件・設計ドキュメント一式を作成。
+- 既存キャラクター資料の所在を確認し、6タイプと造形ルールを反映。
+- MVPはDB/APIなし・クライアント内診断を推奨案として記載。ユーザー承認前の確定仕様ではない。
+
+## 0.3.0-draft - 2026-12-07
+- 36問・5段階回答・上位2タイプを基本仕様に反映。
+- Azure Static Web Apps Free、Next.js静的エクスポート、Application Insightsを候補として整理。
+- 中高生を対象から除外しない方針を反映。
+- サービス名「RIASEC診断」と法人設立予定名称「M&U」を区別。
+- Holland理論と具体的な検査コンテンツの権利を区別する初期調査を追加。
+
+## 0.4.0-draft - 2026-12-07
+- 各タイプ6問、タイプ別平均点を0〜100点に正規化する採点式、丸め前スコア順位、固定順タイブレークを確定事項として反映。
+- Next.js Static Export + Azure Static Web Apps Free、Application InsightsのCookieなし・固定イベント方式を承認済み設計として反映。
+- 診断途中の回答をsessionStorageへ一時保存する仕様を反映。
+- 質問ごとの作成意図・参考文献管理は行わず、参考文献を文書単位で一括管理する方式に変更。
+- `14_question_bank.md`を追加し、RIASEC独自質問36問の初稿QBank-0.1を作成。
+- `15_rights_research.md`を追加し、Holland理論、O*NET、SDS、JILPT VRT、日本の著作権・商標・商号、画像生成サービスの利用条件を予備調査。
+- キャラクター集合画像・M&Uロゴ原本・高解像度化候補を別資産として同梱。原本と派生版を分離。
+- 法人名M&Uとサービス名RIASEC診断を分離し、M&Uを法人設立予定名称として記録。
+- 権利・商標・素材利用条件の確認を公開前必須ゲートとして設定。
+- 36問のID・タイプ数・表示順・重複を機械検査し、各タイプ6問・合計36問であることを確認。
+- 法的クリアランス、質問文レビュー、心理測定上の信頼性・妥当性検証、実装・公開は未完了として明記。
+
+## 0.5.0-draft - 2026-12-07
+- 既存のシステム開発で利用中の自律運用パターン（TASKS/PROGRESS/BLOCKERS/DECISIONS/DAILY_REPORT、状態マーカー、停止スイッチ、二重起動防止、再試行、30分ごとの再起動）をM&U向けに追加。
+- 日中の初期稼働時間を09:00〜18:00 JSTとし、Windows Task Scheduler + PowerShell 7ランナーを追加。
+- `docs/16_autonomous_development.md`、`.autonomous-dev/`、`.claude/rules/autonomous-development.md`、`autonomous/`を追加。
+- v0.5.0時点ではClaude Code Auto Modeを使用し、bypass/skip permissionsを禁止。GitHub push/main mergeは当時の初期方針で禁止（v0.6.1-draftでユーザー許可により変更）。Azureリソース作成・公開デプロイは引き続き自律実行禁止。
+- 初回Windows実機テストは未実施と明記。
+
+- 30分間隔トリガーを明示的な複数のDaily Triggerに変更し、日次実行回数をRUN_COUNTER.jsonで永続化。Claude Code v2.1.268以降およびClaude.aiのOAuth認証を起動前に検証する事前確認を追加。Git初期ベースラインとclean worktreeをT-000の前提とし、setup-checkで未準備環境をfailするようにした。自律ランナーの設計レビュー記録を追加。
+- Gitの初期化/専用ブランチ確認をT-000として作業キュー先頭に追加。
+
+
+## 2026-12-07 - 0.6.0-draft
+- ユーザー承認によりGitHubへの自律pushとmainへのPR mergeを許可。
+- feature branch push、PR作成、required `quality` CI check後のsquash mergeをガードスクリプト経由に限定。
+- main直接push、force push、`--admin`、直接mergeは引き続き禁止。
+- GitHub CLI/認証/`main` default branchをsetup-checkとrunner startupで確認。
+- GitHub Actionsの`quality` CIを追加し、PR merge前の必須確認に使用。
+
+
+## 2026-12-07 - 0.6.0-draft (GitHub push/merge authorization)
+- ユーザー指示によりGitHub feature-branch pushとPR経由main mergeを許可。
+- `autonomous/*` branch push + PR + required `quality` pass後のsquash mergeに限定。
+- main direct push / force push / remote branch delete / `--admin` / direct mergeは禁止。
+- BashとPowerShell両方のpermissionルールを設定し、PowerShellツールを明示的に有効化。
+- GitHub Free private repositoryではbranch protectionが利用できないため、required checkがない場合はmerge scriptがfail closed。
+- `gh pr checks`のpending時exit code 8を扱い、CI完了まで安全にpollする修正を追加。
+
+
+## 2026-12-07 - 0.6.1-draft
+- ユーザー許可により、日中自律開発で`autonomous/*`ブランチへのGitHub push、PR作成/更新、required `quality`チェック通過後のPR経由`main` squash mergeを許可。
+- push/mergeは専用PowerShellガードスクリプトに限定。`main`直接push、force push、直接merge、`--admin`、remote branch deletion、Azure公開・課金変更は禁止継続。
+- `docs/WORKFLOW.md`、`.autonomous-dev/DECISIONS.md`等に残っていたv0.5時点の旧禁止方針を履歴として明示し、現行ルールとの矛盾を解消。

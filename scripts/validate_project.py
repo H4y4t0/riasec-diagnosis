@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED_FILES = [
+    "CLAUDE.md",
+    "docs/01_requirements.md",
+    "docs/11_adr.md",
+    "docs/14_question_bank.md",
+    "docs/15_rights_research.md",
+    "docs/16_autonomous_development.md",
+    ".claude/settings.json",
+    "autonomous/config.psd1",
+]
+
+def fail(message: str) -> None:
+    print(f"ERROR: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+for rel in REQUIRED_FILES:
+    if not (ROOT / rel).is_file():
+        fail(f"Required file is missing: {rel}")
+
+question_text = (ROOT / "docs/14_question_bank.md").read_text(encoding="utf-8")
+ids = re.findall(r"(?m)^\|\s*\d+\s*\|\s*Q-([RIASEC])-([0-9]{2})\s*\|", question_text)
+if len(ids) != 36:
+    fail(f"Question bank must contain exactly 36 question IDs; found {len(ids)}")
+counts = Counter(code for code, _ in ids)
+for code in "RIASEC":
+    if counts[code] != 6:
+        fail(f"Question bank must contain 6 questions for {code}; found {counts[code]}")
+if len(set(ids)) != 36:
+    fail("Question IDs must be unique")
+
+settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+permissions = settings.get("permissions", {})
+allow = permissions.get("allow", [])
+deny = permissions.get("deny", [])
+required_allow = [
+    "Bash(pwsh -NoProfile -File autonomous/publish-pr.ps1 *)",
+    "Bash(pwsh -NoProfile -File autonomous/merge-approved-pr.ps1 *)",
+    "PowerShell(pwsh -NoProfile -File autonomous/publish-pr.ps1 *)",
+    "PowerShell(pwsh -NoProfile -File autonomous/merge-approved-pr.ps1 *)",
+]
+for rule in required_allow:
+    if rule not in allow:
+        fail(f"Missing guarded GitHub permission allow rule: {rule}")
+required_deny = [
+    "Bash(git push *)", "Bash(git merge *)", "Bash(gh pr create *)", "Bash(gh pr merge *)",
+    "PowerShell(git push *)", "PowerShell(git merge *)", "PowerShell(gh pr create *)", "PowerShell(gh pr merge *)",
+    "Bash(gh api *)", "PowerShell(gh api *)", "PowerShell(az *)",
+]
+for rule in required_deny:
+    if rule not in deny:
+        fail(f"Direct GitHub mutation must remain denied: {rule}")
+if settings.get("env", {}).get("CLAUDE_CODE_USE_POWERSHELL_TOOL") != "1":
+    fail("PowerShell tool must be explicitly enabled because Bash deny rules alone do not restrict PowerShell.")
+
+package_json = ROOT / "package.json"
+if package_json.exists():
+    package = json.loads(package_json.read_text(encoding="utf-8"))
+    scripts = package.get("scripts", {})
+    for required in ("lint", "typecheck", "test", "build"):
+        if required not in scripts:
+            fail(f"package.json must define npm script '{required}' before CI can validate the app")
+    if not (ROOT / "package-lock.json").is_file():
+        fail("package-lock.json is required when package.json exists")
+
+print("M&U project validation passed: required docs, 36 questions, 6 types x 6, unique IDs, Claude permissions.")
