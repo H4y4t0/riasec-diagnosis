@@ -5,9 +5,9 @@
 - State: 自律ランナー未インストール・未起動。GitHubへの`autonomous/*` pushとPR経由main squash mergeはユーザー許可済み（初回main baseline・gh認証・branch protection設定は利用者作業）
 - Current phase: Phase 0（初期資料レビュー・自律実行準備）
 - Completed: 初期設計書13件、追加質問バンク・権利調査書の初稿
-- Active: T-000B（merge確認不具合修正。T-000AはPR #1でmain反映済み）
-- Next: T-000Bのmain反映後、利用者がガードスクリプト許可ルールを追加し（T-000A-BLOCK-001）、必要に応じ`RUN_COUNTER.json`を確認、`start.ps1`で再開してT-000から初回2回テストを再実施
-- Current branch: `autonomous/T-000B-merge-state-fix`
+- Active: T-000（確認済み・記録PR反映待ち）。T-000A/T-000BはPR #1/#2でmain反映済み
+- Next: T-000のmain反映後T-001へ。利用者作業: 利用者がガードスクリプト許可ルールを追加し（T-000A-BLOCK-001）、必要に応じ`RUN_COUNTER.json`を確認、`start.ps1`で再開してT-000から初回2回テストを再実施
+- Current branch: `autonomous/T-000-git-baseline`
 - Last commit: DAILY_REPORT 2026-12-08 T-000A参照
 - Human review: 毎朝にPROGRESS/DAILY_REPORT/BLOCKERS/差分を確認
 - Release gate: CLOSED（LC-001〜LC-008未解決）
