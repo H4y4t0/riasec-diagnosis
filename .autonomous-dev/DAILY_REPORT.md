@@ -50,3 +50,10 @@
 - publish時の修正: 既存のpublish guardが`.autonomous-dev/logs/`配下の変更を拒否したため`logs/README.md`の変更を取り消し（注記は`.autonomous-dev/README.md`に記載済み）。新設のランタイムファイル拒否が`RUN_STATE.md`の追跡解除（削除）まで拒否したため、削除は許可・追加/変更は拒否に修正しAR-7を追加。
 - 未実施: 実ランナーの起動スモーク（STOP存在下での起動）はauto modeで拒否され未実施。実GitHubに対する`check-main-protection.ps1`もauto modeで拒否され未実施（保護ルールはUNVERIFIED）。Task Scheduler経由の2回テストは利用者作業。
 - 利用者作業: (1) main保護ルール必須3項目の設定/確認（docs/16 §14.5）、(2) `.claude/settings.json`へのガードスクリプト許可ルール追加（T-000A-BLOCK-001）、(3) T-000A PRのmain反映、(4) `start.ps1`で再開。
+- 公開・統合: `publish-pr.ps1`でPR #1を作成。CI `quality`（push/PR）pass、Linux上でも回帰テスト17/17 pass。`merge-approved-pr.ps1`が保護ルール`VERIFIED`を確認しsquash merge（main `3027340`）。
+- 発見した不具合: `merge-approved-pr.ps1`がmerge後の`state`を`CLOSED`と比較していたため（gh実出力は`MERGED`）、merge成功後に失敗終了しローカルmainを更新しなかった。T-000Bとして修正。
+
+## 2026-12-08 — T-000B merge-approved-pr.ps1のmerge確認不具合修正
+- ブランチ作成: `pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 -TaskId T-000B -Slug merge-state-fix` → `PREPARE=CREATED`（前ブランチ`autonomous/T-000A-runtime-state-fix`は不変）、`MAIN_PROTECTION=VERIFIED`、`MAIN_CI=SUCCESS`、ローカルmainを`3027340`へfast-forward。実リポジトリでの遷移を確認。
+- 変更: `autonomous/lib/AutonomousCommon.ps1`（`Test-PullRequestMerged`）、`autonomous/merge-approved-pr.ps1`、`autonomous/tests/run-tests.ps1`（AR-8）、記録類。
+- テスト: `pwsh -NoProfile -File autonomous/tests/run-tests.ps1` → 18 passed / 0 failed。`python scripts/validate_project.py` passed。`git diff --check` OK。

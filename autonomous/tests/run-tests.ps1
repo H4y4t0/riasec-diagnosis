@@ -317,6 +317,16 @@ try {
         Assert-True ($blocked -contains '.autonomous-dev/RUN_COUNTER.json') "adding a runtime file must be blocked: $($blocked -join ',')"
     }
 
+    Test-Case '8. Merged-PR confirmation accepts gh state MERGED and rejects closed-unmerged / open PRs' {
+        Assert-True (Test-PullRequestMerged ([pscustomobject]@{ state = 'MERGED'; mergedAt = '2026-12-07T17:09:42Z' })) 'MERGED (actual gh output for PR #1)'
+        Assert-True (Test-PullRequestMerged ([pscustomobject]@{ state = 'CLOSED'; mergedAt = '2026-12-07T17:09:42Z' })) 'CLOSED with mergedAt'
+        Assert-True (-not (Test-PullRequestMerged ([pscustomobject]@{ state = 'CLOSED'; mergedAt = '' }))) 'closed without merge'
+        Assert-True (-not (Test-PullRequestMerged ([pscustomobject]@{ state = 'OPEN'; mergedAt = $null }))) 'open'
+        Assert-True (-not (Test-PullRequestMerged $null)) 'null'
+        $script = Get-Content -Raw (Join-Path $autonomousDir 'merge-approved-pr.ps1')
+        Assert-True ($script -match 'Test-PullRequestMerged \$after') 'merge-approved-pr.ps1 must use Test-PullRequestMerged'
+    }
+
     Test-Case 'P. Every autonomous PowerShell script parses without errors' {
         $bad = @()
         foreach ($file in Get-ChildItem -LiteralPath $autonomousDir -Recurse -Filter '*.ps1') {

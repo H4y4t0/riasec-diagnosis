@@ -448,6 +448,15 @@ function Assert-MainProtectionForMerge {
     return $status
 }
 
+# `gh pr view --json state` reports a merged pull request as MERGED (not CLOSED).
+# A closed-but-unmerged PR has an empty mergedAt and must not count as merged.
+function Test-PullRequestMerged($Pr) {
+    if ($null -eq $Pr) { return $false }
+    $state = [string]$Pr.state
+    $mergedAt = [string]$Pr.mergedAt
+    return ($state -eq 'MERGED') -or ($state -eq 'CLOSED' -and -not [string]::IsNullOrWhiteSpace($mergedAt))
+}
+
 function Get-MainCiStatus {
     param([Parameter(Mandatory)][string]$BaseBranch)
     $response = Invoke-GhCapture @('run', 'list', '--branch', $BaseBranch, '--workflow', 'ci.yml', '--limit', '1', '--json', 'status,conclusion,headSha')
