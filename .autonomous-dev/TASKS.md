@@ -29,14 +29,14 @@
 
 ### T-001 初期設計と質問バンクの整合レビュー
 - Priority: P0
-- Status: IN_PROGRESS（2026-12-08 レビュー記録・検証強化完了、PR merge後にDONE）
+- Status: DONE（2026-12-08 PR #4 squash merge `5fd8cdf`）
 - Depends: T-000
 - Scope: `01`〜`16`、`CLAUDE.md`、質問バンクの相互整合、ID、数式、用語、MVP範囲を検査し、矛盾を修正
 - Acceptance: 文書間矛盾一覧と修正結果を`.autonomous-dev/reviews/`に記録。質問36問・各6問・コードR/I/A/S/E/C・上位2タイプを機械検証
 
 ### T-002 QBank-0.1の質問品質レビュー
 - Priority: P0
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 レビュー記録完了、PR merge後にDONE。修正案の採否はユーザー判断）
 - Depends: T-001
 - Scope: 36問の読みやすさ、複数概念の混在、タイプ間の重複、能力/経験を問う表現、未成年にも理解しやすい語彙を評価
 - Acceptance: 36問すべてのレビュー結果、修正案と根拠を記録。既存検査の質問文を転載・翻訳・言い換えしない。標準化妥当性を主張しない
