@@ -123,6 +123,7 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | AR-6d | 未設定／不足／Rulesetのみ／Ruleset API失敗 | `NOT_CONFIGURED`／`INCOMPLETE`／`VERIFIED`／`UNVERIFIABLE` |
 | AR-6e | 保護ルール未確認時のT-000ブランチ作成 | 作成は可能、`UNVERIFIABLE`とmerge拒否を報告 |
 | AR-7 | publish guardのランタイムファイル判定 | 追跡解除（削除）は許可、追加・変更はpush拒否 |
+| AR-8 | merge済み判定（gh実出力`state=MERGED`） | `MERGED`/`CLOSED`+mergedAtは成功、未merge・OPEN・nullは失敗 |
 | AR-P | `autonomous/**/*.ps1`の構文解析 | エラー0 |
 | AR-R | 本リポジトリのランタイムファイル追跡 | 0件 |
 

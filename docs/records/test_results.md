@@ -27,3 +27,9 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - `python scripts/validate_project.py`: passed
 - PowerShell構文解析（`autonomous/**/*.ps1`）: エラー0
 - 未実施（Passとしない）: 実ランナー起動スモーク、実GitHubに対する保護ルール確認、Task Scheduler経由の2回テスト、Linux（CI）上での回帰テスト実行はPRの`quality`結果で確認する
+
+## 2026-12-08 T-000A CI・統合結果 / T-000B
+- PR #1 CI `quality`（push・pull_request）: pass。CIログで「Autonomous runner tests: 17 passed, 0 failed」（ubuntu-latest）を確認。
+- 実リポジトリ: `prepare-task-branch.ps1`で`MAIN_PROTECTION=VERIFIED`、`MAIN_CI=SUCCESS`、タスクブランチ作成を確認。
+- 不具合検出: `merge-approved-pr.ps1`のmerge後判定（state=CLOSED要求）がgh実出力`MERGED`と不一致 → T-000Bで修正。
+- T-000B: `run-tests.ps1` 18 passed / 0 failed（AR-8追加）。

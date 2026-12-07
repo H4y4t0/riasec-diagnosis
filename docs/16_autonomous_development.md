@@ -350,6 +350,8 @@ T-000-BLOCK-001（2026-12-08初回起動時）では、ランナーが更新す�
 
 現在ブランチが`autonomous/bootstrap-ci`等であること自体は停止理由にしない。既存ブランチ・利用者の変更は削除・上書きしない（`bootstrap-ci`はそのまま残る）。
 
+制約: 手順3の再開はPRの状態を確認しない。PRがmerge済みのタスクはTASKSでDONEにし、同じTask IDで再度`prepare-task-branch.ps1`を呼ばない（merge済みブランチを再開すると`publish-pr.ps1`のbase確認で停止する＝安全側）。
+
 ### 15.5 回帰テスト
 
 `pwsh -NoProfile -File autonomous/tests/run-tests.ps1`（依存なし。一時Gitリポジトリとテスト用`gh`関数を使用し、実リポジトリ・GitHubに触れない）。CIの`quality`でも実行する。テスト項目は`docs/10_test_plan.md` §11。

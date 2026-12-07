@@ -97,9 +97,14 @@ if ($mergeCode -ne 0) {
     throw "GitHub rejected the merge (exit=$mergeCode). No admin bypass was attempted. Output: $(($mergeOutput | Out-String).Trim())"
 }
 
+# gh reports merged PRs as state=MERGED. Allow a short delay for GitHub to publish the merged state.
 $after = Get-Pr
-if ([string]$after.state -ne 'CLOSED' -or [string]::IsNullOrWhiteSpace([string]$after.mergedAt)) {
-    throw 'GitHub CLI returned success but the PR is not confirmed merged. Inspect the PR before retrying.'
+for ($attempt = 1; $attempt -le 5 -and -not (Test-PullRequestMerged $after); $attempt++) {
+    Start-Sleep -Seconds 3
+    $after = Get-Pr
+}
+if (-not (Test-PullRequestMerged $after)) {
+    throw "GitHub CLI returned success but the PR is not confirmed merged (state=$($after.state)). Inspect the PR before retrying."
 }
 
 # Move the local checkout to the merged main using fast-forward only.

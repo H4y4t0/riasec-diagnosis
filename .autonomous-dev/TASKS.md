@@ -6,16 +6,24 @@
 
 ### T-000A 自律開発環境v0.6.2修正（T-000-BLOCK-001の再発防止）
 - Priority: P0
-- Status: IN_PROGRESS（2026-12-08 実装・テスト済み。PR作成済み・main反映待ち）
+- Status: DONE（2026-12-08 PR #1 squash merge `3027340`、`quality` pass。mergeは`merge-approved-pr.ps1`経由、保護ルールVERIFIED）
 - Depends: none
 - Branch: `autonomous/T-000A-runtime-state-fix`
 - Scope: ランタイム状態のGit管理外化（RUN_STATE追跡解除）、共通/ローカル設定分離、worktree分類（ランタイム／自律記録／利用者変更）、`bootstrap-ci`からのタスクブランチ遷移、main保護ルールの読み取り専用・fail-closed確認、回帰テスト、設計書更新（ADR-011、docs/16 §14.5・§15）
 - Acceptance: `autonomous/tests/run-tests.ps1`全Pass、`scripts/validate_project.py` Pass、PRの`quality` Pass、mainへ反映。mainへの反映後にDONE。main保護ルールが`VERIFIED`でない間は自律mergeされないため、利用者がGitHub画面でPRをmergeするか、保護ルール設定後に`merge-approved-pr.ps1`でmergeする
 
+### T-000B merge-approved-pr.ps1のmerge確認不具合修正
+- Priority: P0
+- Status: IN_PROGRESS（2026-12-08 実装・テスト済み。PR作成・main反映待ち。次のrunはT-000着手時に`gh pr list --head autonomous/T-000B-merge-state-fix --state merged`でmerge済みを確認し、T-000ブランチでDONEへ更新する。merge済みブランチは再開しない）
+- Depends: T-000A
+- Branch: `autonomous/T-000B-merge-state-fix`（`prepare-task-branch.ps1`で作成）
+- Scope: `gh pr view --json state`はmerge済みPRを`MERGED`と返すが、`merge-approved-pr.ps1`は`CLOSED`を要求していたため、GitHub上のmerge成功後に失敗終了し、ローカルmainへの切替・fast-forwardを行わなかった（PR #1で発生）。`MERGED`（または`CLOSED`かつ`mergedAt`あり）を成功と判定し、反映遅延に短い再確認を入れる
+- Acceptance: 回帰テストAR-8を含む全テストPass、PRの`quality` Pass、mainへ反映
+
 ### T-000 Git作業基盤・自律開発ブランチの確認
 - Priority: P0
 - Status: TODO
-- Depends: T-000A（main反映）
+- Depends: T-000A（main反映済み）, T-000B
 - Scope: 現在のフォルダーがGitHubからcloneされたGitリポジトリであること、初期ベースラインがmainへpush済みであること、`origin`・GitHub CLI認証・default branch=`main`を確認。`autonomous/worktree-status.ps1`で変更を分類し、`USER_CHANGES`ならstage/commit/stash/pushせずBLOCKERSに記録して停止する（ランタイムファイルと`config.local.psd1`はGit管理外で判定対象外。`AUTONOMOUS_RECORDS_ONLY`は持ち越し可）。現在ブランチが`autonomous/bootstrap-ci`等であることは停止理由にしない。`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`で`origin/main`から`autonomous/T-000-git-baseline`を作成/再開する
 - Acceptance: worktree分類が`CLEAN`または`AUTONOMOUS_RECORDS_ONLY`、`main`の初期ベースラインとGitHub remoteが存在、`gh auth status`成功、default branchが`main`、専用ブランチ上であることを確認。`autonomous/check-main-protection.ps1`で必須3項目（PR必須・required `quality`・force push禁止）が`VERIFIED`であること。推奨2項目（branch deletion禁止・管理者バイパス禁止）は警告として記録。`UNVERIFIABLE`/`INCOMPLETE`/`NOT_CONFIGURED`ならpush/PR作成は可能でもmain mergeは行わずBLOCKERSに残す（権限不足を成功扱いにしない）。初回baseline pushは利用者が一度だけ行う。以降の自律push/PR/mergeはADR-007（GitHub）・ADR-011とdocs/16に従う
 

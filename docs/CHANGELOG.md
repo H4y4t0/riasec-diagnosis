@@ -67,3 +67,4 @@
 - worktree分類（CLEAN/AUTONOMOUS_RECORDS_ONLY/USER_CHANGES）、`bootstrap-ci`等からのタスクブランチ遷移、読み取り専用・fail-closedのmain保護ルール確認を追加。mergeは保護ルール`VERIFIED`時のみ。
 - main保護ルールの必須項目をPR必須・required `quality`・Force Push禁止の3つに整理し、GitHub画面での確認手順を追加（`docs/16` §14.5）。
 - ランナー回帰テスト（17件）を追加し、CIの`quality`で実行。mainへのpushでもCIを実行。
+- `merge-approved-pr.ps1`がmerge済みPR（gh `state=MERGED`）を失敗と判定していた不具合を修正（T-000B、回帰テストAR-8）。
