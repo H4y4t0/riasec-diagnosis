@@ -69,8 +69,9 @@ $unsafeFiles = @($changedFiles | Where-Object { $_ -match $forbiddenPath })
 if ($unsafeFiles.Count -gt 0) {
     throw "Push denied because the commit contains protected local/secret paths: $($unsafeFiles -join ', ')"
 }
-# Runtime files (RUN_STATE, RUN_COUNTER, lock, STOP, runner events, ownership manifest, config.local) must never be published.
-$runtimeFiles = @($changedFiles | Where-Object { Test-RuntimePath $_ })
+# Runtime files (RUN_STATE, RUN_COUNTER, lock, STOP, runner events, ownership manifest, config.local) must never be
+# published. Deleting (untracking) a legacy runtime file is allowed.
+$runtimeFiles = @(Get-PublishBlockedRuntimeFiles -ProjectRoot $projectRoot -BaseRef "origin/$baseBranch")
 if ($runtimeFiles.Count -gt 0) {
     throw "Push denied because the commit adds or changes runtime files that must stay local and Git-ignored: $($runtimeFiles -join ', ')"
 }

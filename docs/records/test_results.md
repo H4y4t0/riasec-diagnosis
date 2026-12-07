@@ -22,7 +22,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 
 ## 2026-12-08 T-000A 自律ランナー回帰テスト
 - 環境: Windows 11、PowerShell 7.7.0、Git for Windows
-- `pwsh -NoProfile -File autonomous/tests/run-tests.ps1`: 16 passed / 0 failed（AR-1〜AR-6e、AR-P、AR-R。`docs/10_test_plan.md` §11）
+- `pwsh -NoProfile -File autonomous/tests/run-tests.ps1`: 17 passed / 0 failed（AR-1〜AR-7、AR-P、AR-R。`docs/10_test_plan.md` §11）
 - ミューテーション確認: `.gitignore`から`.autonomous-dev/RUN_STATE.md`を一時削除するとAR-1がFAIL（復元済み）
 - `python scripts/validate_project.py`: passed
 - PowerShell構文解析（`autonomous/**/*.ps1`）: エラー0

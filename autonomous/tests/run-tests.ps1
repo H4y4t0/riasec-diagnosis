@@ -299,6 +299,24 @@ try {
         Assert-True (($r.Messages -join ' ') -match 'refuse to merge') 'merge refusal is explained'
     }
 
+    Test-Case '7. Publish guard: untracking a runtime file is allowed; adding or modifying one is blocked' {
+        $repo = New-TestRepo 'publishguard'
+        Invoke-TestGit $repo @('switch', '--quiet', 'main') | Out-Null
+        Set-TestFile $repo '.autonomous-dev/RUN_STATE.md' 'legacy'
+        Invoke-TestGit $repo @('add', '-f', '.autonomous-dev/RUN_STATE.md') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '-m', 'legacy tracked runtime') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', 'autonomous/T-000A-fix') | Out-Null
+        Invoke-TestGit $repo @('rm', '--quiet', '--cached', '.autonomous-dev/RUN_STATE.md') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '-m', 'untrack runtime') | Out-Null
+        Assert-Equal 0 @(Get-PublishBlockedRuntimeFiles -ProjectRoot $repo -BaseRef 'origin/main').Count 'deletion must be allowed'
+        Set-TestFile $repo '.autonomous-dev/RUN_COUNTER.json' '{}'
+        Invoke-TestGit $repo @('add', '-f', '.autonomous-dev/RUN_COUNTER.json') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '-m', 'bad: add runtime') | Out-Null
+        $blocked = @(Get-PublishBlockedRuntimeFiles -ProjectRoot $repo -BaseRef 'origin/main')
+        Assert-True ($blocked -contains '.autonomous-dev/RUN_COUNTER.json') "adding a runtime file must be blocked: $($blocked -join ',')"
+    }
+
     Test-Case 'P. Every autonomous PowerShell script parses without errors' {
         $bad = @()
         foreach ($file in Get-ChildItem -LiteralPath $autonomousDir -Recurse -Filter '*.ps1') {

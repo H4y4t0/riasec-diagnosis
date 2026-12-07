@@ -36,7 +36,7 @@
 - 保護ルール: `gh api .../branches/main/protection`の実行が権限でdenyされ、PR必須・required `quality`等を確認できず。
 - 対応: T-000の規定どおり、利用者変更をstage/commit/stashせず停止。利用者が`config.psd1`の変更をcommit/破棄し、RUN_STATE.mdをgit管理外（.gitignore）にするか、保護ルール確認用の許可を与えた後に再開。
 - 原因分析（2026-12-08 T-000A）: (1) ランナーが更新する`RUN_STATE.md`がGit追跡されていた。(2) PC固有の設定値を共通の`config.psd1`に書くしかなかった。(3) ランナーが追跡対象の`DAILY_REPORT.md`/`BLOCKERS.md`にも追記する設計だった。(4) 停止したrunが残した記録（本エントリ自体）を次回runが利用者変更と区別できなかった。(5) `gh api`がdenyされ、保護ルールを確認するガード経路がなかった。(6) `bootstrap-ci`からT-000ブランチへの遷移手順が未定義だった。
-- 構造対策（T-000A、ADR-011）: ランタイムファイルのGit管理外化と`RUN_STATE.md`の追跡解除、`config.local.psd1`（Git管理外、allowlist上書き）への分離（利用者のテスト設定00:00/23:59/2を移行済み）、ランナー事象の`RUNNER_EVENTS.md`化、ハッシュ付き所有マニフェストによる記録の区別、`worktree-status.ps1`/`prepare-task-branch.ps1`/`check-main-protection.ps1`の追加、merge前の保護ルール検証（fail closed）。回帰テスト16件Pass。
+- 構造対策（T-000A、ADR-011）: ランタイムファイルのGit管理外化と`RUN_STATE.md`の追跡解除、`config.local.psd1`（Git管理外、allowlist上書き）への分離（利用者のテスト設定00:00/23:59/2を移行済み）、ランナー事象の`RUNNER_EVENTS.md`化、ハッシュ付き所有マニフェストによる記録の区別、`worktree-status.ps1`/`prepare-task-branch.ps1`/`check-main-protection.ps1`の追加、merge前の保護ルール検証（fail closed）。回帰テスト17件Pass。
 - 状態: 構造対策済み・main反映待ち（T-000A PR）。main反映後にT-000を再実行して解消を確認し、CLOSEDにする。
 
 ### T-000A-BLOCK-001 — ガードスクリプト3本の許可ルール追加（利用者作業）（2026-12-08）

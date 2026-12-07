@@ -307,6 +307,14 @@ function Get-WorktreeClassification {
     }
 }
 
+# Runtime files added or modified between BaseRef and HEAD. Deletions are allowed:
+# untracking a legacy runtime file (e.g. RUN_STATE.md in v0.6.2) is the intended migration.
+function Get-PublishBlockedRuntimeFiles {
+    param([Parameter(Mandatory)][string]$ProjectRoot, [Parameter(Mandatory)][string]$BaseRef)
+    $diff = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=ACMRT', "$BaseRef...HEAD")
+    return @($diff.Text -split "`n" | Where-Object { $_ -and (Test-RuntimePath $_) })
+}
+
 # ---------------------------------------------------------------------------
 # GitHub main branch protection (read-only, fail closed)
 # ---------------------------------------------------------------------------

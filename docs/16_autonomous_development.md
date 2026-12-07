@@ -316,7 +316,7 @@ T-000-BLOCK-001（2026-12-08初回起動時）では、ランナーが更新す�
 | 作業記録 | `.autonomous-dev/PROGRESS.md`, `TASKS.md`, `BLOCKERS.md`, `DECISIONS.md`, `DAILY_REPORT.md`, `reviews/*` | 管理 | Claude Codeセッション | 所有判定（§15.3） |
 | その他 | コード・docs等 | 管理 | タスク | 対象 |
 
-ランナーは作業記録を書かない。CLI未検出・認証・利用上限・STOP等のランナー事象は`RUNNER_EVENTS.md`（ローカル）に記録し、`status.ps1`で表示する。`publish-pr.ps1`はランタイムファイルを含むcommitのpushを拒否する。`scripts/validate_project.py`（CIの`quality`）はランタイムファイルが`.gitignore`に列挙され、追跡されていないことを検査する。
+ランナーは作業記録を書かない。CLI未検出・認証・利用上限・STOP等のランナー事象は`RUNNER_EVENTS.md`（ローカル）に記録し、`status.ps1`で表示する。`publish-pr.ps1`はランタイムファイルを追加・変更するcommitのpushを拒否する（旧版で追跡されていたランタイムファイルの追跡解除＝削除は許可）。`scripts/validate_project.py`（CIの`quality`）はランタイムファイルが`.gitignore`に列挙され、追跡されていないことを検査する。
 
 ### 15.2 共通設定とローカル設定
 
