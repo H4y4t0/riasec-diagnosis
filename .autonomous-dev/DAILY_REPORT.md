@@ -66,3 +66,11 @@
 - テスト: コード変更なし（記録のみ）。`python scripts/validate_project.py`・`git diff --check`を実施（下記コミット前確認）。
 - 未解決: T-000A-BLOCK-001（`.claude/settings.json`ガードスクリプト許可ルール追加、利用者作業）、GH-SETUP-001推奨項目の画面確認。
 - 次の作業: T-001 初期設計と質問バンクの整合レビュー。
+
+## 2026-12-08 — T-001 初期設計と質問バンクの整合レビュー
+- 作業ID: T-001（ブランチ`autonomous/T-001-design-consistency-review`、`PREPARE=CREATED`、`MAIN_PROTECTION=VERIFIED`）
+- 変更: `scripts/validate_project.py`（表示順1〜36、ID/タイプ列一致、連続同タイプなし、採点式・同点順の文書記載を機械検証）、`.autonomous-dev/reviews/T-001_design_consistency_review.md`（新規）、TASKS/PROGRESS/DAILY_REPORT。T-000をDONEへ更新（PR #3 merge済み）。
+- 結果: 重大な文書間矛盾なし。軽微: 「仮称」とサービス名の併存、「30種類」の用語（記録のみ）。
+- 設計書更新: なし（矛盾がなかったため）。
+- テスト: `python scripts/validate_project.py` Pass。
+- 次の作業: T-002 QBank-0.1の質問品質レビュー。
