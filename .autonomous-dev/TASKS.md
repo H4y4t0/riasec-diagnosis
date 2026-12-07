@@ -14,7 +14,7 @@
 
 ### T-000B merge-approved-pr.ps1のmerge確認不具合修正
 - Priority: P0
-- Status: IN_PROGRESS（2026-12-08 実装・テスト済み。PR作成・main反映待ち。次のrunはT-000着手時に`gh pr list --head autonomous/T-000B-merge-state-fix --state merged`でmerge済みを確認し、T-000ブランチでDONEへ更新する。merge済みブランチは再開しない）
+- Status: DONE（2026-12-08 PR #2 squash merge `e9533b9`、`quality` pass。mergeは`merge-approved-pr.ps1`経由）
 - Depends: T-000A
 - Branch: `autonomous/T-000B-merge-state-fix`（`prepare-task-branch.ps1`で作成）
 - Scope: `gh pr view --json state`はmerge済みPRを`MERGED`と返すが、`merge-approved-pr.ps1`は`CLOSED`を要求していたため、GitHub上のmerge成功後に失敗終了し、ローカルmainへの切替・fast-forwardを行わなかった（PR #1で発生）。`MERGED`（または`CLOSED`かつ`mergedAt`あり）を成功と判定し、反映遅延に短い再確認を入れる
@@ -22,7 +22,7 @@
 
 ### T-000 Git作業基盤・自律開発ブランチの確認
 - Priority: P0
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 確認完了・記録PRのmain反映待ち。merge確認後にDONE）
 - Depends: T-000A（main反映済み）, T-000B
 - Scope: 現在のフォルダーがGitHubからcloneされたGitリポジトリであること、初期ベースラインがmainへpush済みであること、`origin`・GitHub CLI認証・default branch=`main`を確認。`autonomous/worktree-status.ps1`で変更を分類し、`USER_CHANGES`ならstage/commit/stash/pushせずBLOCKERSに記録して停止する（ランタイムファイルと`config.local.psd1`はGit管理外で判定対象外。`AUTONOMOUS_RECORDS_ONLY`は持ち越し可）。現在ブランチが`autonomous/bootstrap-ci`等であることは停止理由にしない。`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`で`origin/main`から`autonomous/T-000-git-baseline`を作成/再開する
 - Acceptance: worktree分類が`CLEAN`または`AUTONOMOUS_RECORDS_ONLY`、`main`の初期ベースラインとGitHub remoteが存在、`gh auth status`成功、default branchが`main`、専用ブランチ上であることを確認。`autonomous/check-main-protection.ps1`で必須3項目（PR必須・required `quality`・force push禁止）が`VERIFIED`であること。推奨2項目（branch deletion禁止・管理者バイパス禁止）は警告として記録。`UNVERIFIABLE`/`INCOMPLETE`/`NOT_CONFIGURED`ならpush/PR作成は可能でもmain mergeは行わずBLOCKERSに残す（権限不足を成功扱いにしない）。初回baseline pushは利用者が一度だけ行う。以降の自律push/PR/mergeはADR-007（GitHub）・ADR-011とdocs/16に従う

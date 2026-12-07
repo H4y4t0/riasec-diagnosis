@@ -57,3 +57,12 @@
 - ブランチ作成: `pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 -TaskId T-000B -Slug merge-state-fix` → `PREPARE=CREATED`（前ブランチ`autonomous/T-000A-runtime-state-fix`は不変）、`MAIN_PROTECTION=VERIFIED`、`MAIN_CI=SUCCESS`、ローカルmainを`3027340`へfast-forward。実リポジトリでの遷移を確認。
 - 変更: `autonomous/lib/AutonomousCommon.ps1`（`Test-PullRequestMerged`）、`autonomous/merge-approved-pr.ps1`、`autonomous/tests/run-tests.ps1`（AR-8）、記録類。
 - テスト: `pwsh -NoProfile -File autonomous/tests/run-tests.ps1` → 18 passed / 0 failed。`python scripts/validate_project.py` passed。`git diff --check` OK。
+
+## 2026-12-08 — T-000 Git作業基盤・自律開発ブランチの確認
+- 作業ID: T-000（ブランチ`autonomous/T-000-git-baseline`、`prepare-task-branch.ps1`で`origin/main`から作成。`PREPARE=CREATED`）
+- 確認結果: `worktree-status.ps1`=`CLEAN`／origin=GitHub `H4y4t0/riasec-diagnosis`（public）／default branch=`main`／`gh auth status`成功／`MAIN_PROTECTION=VERIFIED`（必須3項目）／`MAIN_CI=SUCCESS`／main先頭に初期baseline→PR #1（`3027340`）→PR #2（`e9533b9`）。
+- 警告（人手確認）: Rulesetのbypass listはAPIで読めない。GitHub Settings > Rulesで空であることを利用者が確認する。
+- 記録更新: T-000BをDONE（PR #2 merge済み）、T-000-BLOCK-001をCLOSED、T-000はこのPRのmain反映後にDONE。
+- テスト: コード変更なし（記録のみ）。`python scripts/validate_project.py`・`git diff --check`を実施（下記コミット前確認）。
+- 未解決: T-000A-BLOCK-001（`.claude/settings.json`ガードスクリプト許可ルール追加、利用者作業）、GH-SETUP-001推奨項目の画面確認。
+- 次の作業: T-001 初期設計と質問バンクの整合レビュー。

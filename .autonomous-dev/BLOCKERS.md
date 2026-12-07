@@ -37,7 +37,7 @@
 - 対応: T-000の規定どおり、利用者変更をstage/commit/stashせず停止。利用者が`config.psd1`の変更をcommit/破棄し、RUN_STATE.mdをgit管理外（.gitignore）にするか、保護ルール確認用の許可を与えた後に再開。
 - 原因分析（2026-12-08 T-000A）: (1) ランナーが更新する`RUN_STATE.md`がGit追跡されていた。(2) PC固有の設定値を共通の`config.psd1`に書くしかなかった。(3) ランナーが追跡対象の`DAILY_REPORT.md`/`BLOCKERS.md`にも追記する設計だった。(4) 停止したrunが残した記録（本エントリ自体）を次回runが利用者変更と区別できなかった。(5) `gh api`がdenyされ、保護ルールを確認するガード経路がなかった。(6) `bootstrap-ci`からT-000ブランチへの遷移手順が未定義だった。
 - 構造対策（T-000A、ADR-011）: ランタイムファイルのGit管理外化と`RUN_STATE.md`の追跡解除、`config.local.psd1`（Git管理外、allowlist上書き）への分離（利用者のテスト設定00:00/23:59/2を移行済み）、ランナー事象の`RUNNER_EVENTS.md`化、ハッシュ付き所有マニフェストによる記録の区別、`worktree-status.ps1`/`prepare-task-branch.ps1`/`check-main-protection.ps1`の追加、merge前の保護ルール検証（fail closed）。回帰テスト17件Pass。
-- 状態: 構造対策をmainへ反映済み（PR #1、`3027340`、2026-12-08）。実リポジトリで`prepare-task-branch.ps1`が非mainブランチから`origin/main`ベースのタスクブランチを作成できること、コミット後にランタイムファイル・`config.local.psd1`が存在してもworktreeがcleanであることを確認済み。T-000の初回2回テスト再実施で解消を確認後CLOSEDにする。
+- 状態: CLOSED（2026-12-08 T-000で実リポジトリ検証。`prepare-task-branch.ps1`がmainから作成成功、worktree CLEAN、保護VERIFIED）。構造対策をmainへ反映済み（PR #1、`3027340`、2026-12-08）。実リポジトリで`prepare-task-branch.ps1`が非mainブランチから`origin/main`ベースのタスクブランチを作成できること、コミット後にランタイムファイル・`config.local.psd1`が存在してもworktreeがcleanであることを確認済み。T-000の初回2回テスト再実施で解消を確認後CLOSEDにする。
 
 ### T-000A-BLOCK-001 — ガードスクリプト3本の許可ルール追加（利用者作業）（2026-12-08）
 - 内容: `.claude/settings.json`の`permissions.allow`に、新しいガードスクリプトの許可ルールを追加する必要がある。Claude Codeによる許可ルールの自己変更はauto modeで拒否されたため、利用者が追加する。未追加の場合、自律runでスクリプト実行が拒否されSTOP_BLOCKEDになる可能性がある。
