@@ -44,6 +44,22 @@ for code in "RIASEC":
 if len(set(ids)) != 36:
     fail("Question IDs must be unique")
 
+rows = re.findall(r"(?m)^\|\s*(\d+)\s*\|\s*Q-([RIASEC])-([0-9]{2})\s*\|\s*([RIASEC])\s*\|", question_text)
+if [int(r[0]) for r in rows] != list(range(1, 37)):
+    fail("Question display order must be 1..36 in sequence")
+if any(r[1] != r[3] for r in rows):
+    fail("Question ID type letter must match the measured type column")
+if any(rows[i][1] == rows[i - 1][1] for i in range(1, len(rows))):
+    fail("Consecutive questions must not share the same type (docs/14 section 4)")
+logic_text = (ROOT / "docs/07_diagnosis_logic_design.md").read_text(encoding="utf-8")
+for formula in ("((sum(answerValues) / 6) - 1) / 4 * 100", "R → I → A → S → E → C"):
+    if formula not in logic_text:
+        fail(f"docs/07 must state the approved rule: {formula}")
+claude_text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+for needle in ("((sum / 6) - 1) / 4 * 100", "R→I→A→S→E→C"):
+    if needle not in claude_text:
+        fail(f"CLAUDE.md must state the approved rule: {needle}")
+
 settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
 permissions = settings.get("permissions", {})
 allow = permissions.get("allow", [])

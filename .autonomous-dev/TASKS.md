@@ -22,14 +22,14 @@
 
 ### T-000 Git作業基盤・自律開発ブランチの確認
 - Priority: P0
-- Status: IN_PROGRESS（2026-12-08 確認完了・記録PRのmain反映待ち。merge確認後にDONE）
+- Status: DONE（2026-12-08 PR #3 squash merge `20e9d94`）
 - Depends: T-000A（main反映済み）, T-000B
 - Scope: 現在のフォルダーがGitHubからcloneされたGitリポジトリであること、初期ベースラインがmainへpush済みであること、`origin`・GitHub CLI認証・default branch=`main`を確認。`autonomous/worktree-status.ps1`で変更を分類し、`USER_CHANGES`ならstage/commit/stash/pushせずBLOCKERSに記録して停止する（ランタイムファイルと`config.local.psd1`はGit管理外で判定対象外。`AUTONOMOUS_RECORDS_ONLY`は持ち越し可）。現在ブランチが`autonomous/bootstrap-ci`等であることは停止理由にしない。`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`で`origin/main`から`autonomous/T-000-git-baseline`を作成/再開する
 - Acceptance: worktree分類が`CLEAN`または`AUTONOMOUS_RECORDS_ONLY`、`main`の初期ベースラインとGitHub remoteが存在、`gh auth status`成功、default branchが`main`、専用ブランチ上であることを確認。`autonomous/check-main-protection.ps1`で必須3項目（PR必須・required `quality`・force push禁止）が`VERIFIED`であること。推奨2項目（branch deletion禁止・管理者バイパス禁止）は警告として記録。`UNVERIFIABLE`/`INCOMPLETE`/`NOT_CONFIGURED`ならpush/PR作成は可能でもmain mergeは行わずBLOCKERSに残す（権限不足を成功扱いにしない）。初回baseline pushは利用者が一度だけ行う。以降の自律push/PR/mergeはADR-007（GitHub）・ADR-011とdocs/16に従う
 
 ### T-001 初期設計と質問バンクの整合レビュー
 - Priority: P0
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 レビュー記録・検証強化完了、PR merge後にDONE）
 - Depends: T-000
 - Scope: `01`〜`16`、`CLAUDE.md`、質問バンクの相互整合、ID、数式、用語、MVP範囲を検査し、矛盾を修正
 - Acceptance: 文書間矛盾一覧と修正結果を`.autonomous-dev/reviews/`に記録。質問36問・各6問・コードR/I/A/S/E/C・上位2タイプを機械検証
