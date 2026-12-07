@@ -13,11 +13,24 @@ test-results/
 *.pem
 *.key
 
-# Autonomous runner state that must remain local
+# Autonomous runner runtime state: written by the runner/control scripts, never tracked,
+# never part of the clean check (ADR-011). Development records (PROGRESS/TASKS/BLOCKERS/
+# DECISIONS/DAILY_REPORT/reviews) stay tracked.
 .autonomous-dev/STOP
 .autonomous-dev/RUNNING.lock
+.autonomous-dev/RUN_STATE.md
 .autonomous-dev/RUN_COUNTER.json
-.autonomous-dev/logs/*.txt
+.autonomous-dev/RUNNER_EVENTS.md
+.autonomous-dev/WORKTREE_OWNERSHIP.json
+.autonomous-dev/logs/*
+!.autonomous-dev/logs/README.md
+
+# Per-PC runner settings (overrides autonomous/config.psd1; see config.local.example.psd1)
+autonomous/config.local.psd1
+
+# Python bytecode (scripts/validate_project.py)
+__pycache__/
+*.pyc
 
 # Local Claude settings and machine-specific files
 .claude/settings.local.json

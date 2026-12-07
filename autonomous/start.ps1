@@ -4,7 +4,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stopPath = Join-Path $projectRoot '.autonomous-dev/STOP'
-$config = Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot 'config.psd1')
+. (Join-Path $PSScriptRoot 'lib/AutonomousCommon.ps1')
+$config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot
 $taskName = [string]$config.ScheduledTaskName
 if (Test-Path $stopPath) { Remove-Item -Path $stopPath -Force }
 $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue

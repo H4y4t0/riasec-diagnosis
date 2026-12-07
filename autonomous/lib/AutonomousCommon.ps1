@@ -1,0 +1,538 @@
+# Shared helpers for the M&U autonomous runner and its guard scripts.
+# Dot-source this file: . (Join-Path $PSScriptRoot 'lib/AutonomousCommon.ps1')
+#
+# Responsibilities (docs/16_autonomous_development.md §15, ADR-011):
+#   - Shared config (Git) + local config overrides (Git-ignored, allowlisted keys only)
+#   - Runtime state files written by the runner (Git-ignored, never part of the clean check)
+#   - Worktree classification: RUNTIME / AUTONOMOUS_RECORDS / USER_CHANGES
+#   - Read-only, fail-closed verification of the GitHub main branch protection
+#   - Guarded transition to an `autonomous/<TASK-ID>-<slug>` branch
+
+Set-StrictMode -Version Latest
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
+# Keys that a PC-local config may override. GitHub safety settings
+# (GitHubBaseBranch, GitHubBranchPrefix, GitHubRequiredCheck, ...) are deliberately
+# excluded so that a local file can never weaken the push/merge guards.
+$script:LocalOverridableKeys = @(
+    'StartAt', 'EndAt', 'ScheduleIntervalMinutes', 'MaxTurnsPerRun', 'MaxRunsPerDay', 'Model',
+    'RetryDelayMinutes', 'MaxConsecutiveErrors', 'RecheckMinutes', 'LogRetentionDays'
+)
+
+function Get-AutonomousLocalOverridableKeys { return $script:LocalOverridableKeys }
+
+function Get-AutonomousConfig {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$AutonomousDir)
+
+    $basePath = Join-Path $AutonomousDir 'config.psd1'
+    $localPath = Join-Path $AutonomousDir 'config.local.psd1'
+    $base = Import-PowerShellDataFile -LiteralPath $basePath
+    $config = @{}
+    foreach ($key in $base.Keys) { $config[$key] = $base[$key] }
+
+    $applied = [System.Collections.Generic.List[string]]::new()
+    if (Test-Path -LiteralPath $localPath) {
+        $local = Import-PowerShellDataFile -LiteralPath $localPath
+        foreach ($key in $local.Keys) {
+            if ($key -notin $script:LocalOverridableKeys) {
+                throw "autonomous/config.local.psd1: key '$key' cannot be overridden locally. Allowed keys: $($script:LocalOverridableKeys -join ', ')"
+            }
+            $config[$key] = $local[$key]
+            $applied.Add([string]$key)
+        }
+    }
+
+    $culture = [Globalization.CultureInfo]::InvariantCulture
+    $times = @{}
+    foreach ($key in 'StartAt', 'EndAt') {
+        $parsed = [DateTime]::MinValue
+        if (-not [DateTime]::TryParseExact([string]$config[$key], 'HH:mm', $culture, [Globalization.DateTimeStyles]::None, [ref]$parsed)) {
+            throw "Config value $key='$($config[$key])' must use HH:mm (for example 09:00)."
+        }
+        $times[$key] = $parsed.TimeOfDay
+    }
+    if ($times['EndAt'] -le $times['StartAt']) { throw "Config EndAt ($($config.EndAt)) must be later than StartAt ($($config.StartAt))." }
+    foreach ($key in 'ScheduleIntervalMinutes', 'MaxTurnsPerRun', 'MaxRunsPerDay', 'RetryDelayMinutes', 'MaxConsecutiveErrors', 'RecheckMinutes', 'LogRetentionDays') {
+        $value = 0
+        if (-not [int]::TryParse([string]$config[$key], [ref]$value) -or $value -lt 1) {
+            throw "Config value $key='$($config[$key])' must be a positive integer."
+        }
+        $config[$key] = $value
+    }
+
+    $config['LocalOverrides'] = @($applied)
+    $config['LocalConfigPresent'] = (Test-Path -LiteralPath $localPath)
+    return $config
+}
+
+# ---------------------------------------------------------------------------
+# Runtime state (Git-ignored; written only by the runner and control scripts)
+# ---------------------------------------------------------------------------
+
+# Exact repository-relative paths of runtime files. They are listed in .gitignore
+# and must never be tracked. Classification treats them as RUNTIME defensively,
+# even in an old clone where one is still tracked.
+$script:RuntimeExactPaths = @(
+    '.autonomous-dev/RUN_STATE.md',
+    '.autonomous-dev/RUN_COUNTER.json',
+    '.autonomous-dev/RUNNING.lock',
+    '.autonomous-dev/STOP',
+    '.autonomous-dev/RUNNER_EVENTS.md',
+    '.autonomous-dev/WORKTREE_OWNERSHIP.json',
+    'autonomous/config.local.psd1'
+)
+
+# Development records maintained by Claude Code sessions. An uncommitted change to
+# one of these is treated as an autonomous record change only while its content
+# hash still matches the ownership manifest written by the runner right after the
+# Claude run. Any later edit (or a change that existed before the run) is a user change.
+$script:RecordExactPaths = @(
+    '.autonomous-dev/PROGRESS.md',
+    '.autonomous-dev/TASKS.md',
+    '.autonomous-dev/BLOCKERS.md',
+    '.autonomous-dev/DECISIONS.md',
+    '.autonomous-dev/DAILY_REPORT.md'
+)
+
+function Get-AutonomousRuntimePaths { return $script:RuntimeExactPaths }
+
+function ConvertTo-RepoPath([string]$Path) { return ($Path -replace '\\', '/').TrimStart('/') }
+
+function Test-RuntimePath([string]$Path) {
+    $p = ConvertTo-RepoPath $Path
+    if ($script:RuntimeExactPaths -contains $p) { return $true }
+    if ($p -like '.autonomous-dev/logs/*' -and $p -ne '.autonomous-dev/logs/README.md') { return $true }
+    return $false
+}
+
+function Test-AutonomousRecordPath([string]$Path) {
+    $p = ConvertTo-RepoPath $Path
+    if ($script:RecordExactPaths -contains $p) { return $true }
+    if ($p -like '.autonomous-dev/reviews/*') { return $true }
+    return $false
+}
+
+function Get-AutonomousStatePaths([string]$ProjectRoot) {
+    $stateDir = Join-Path $ProjectRoot '.autonomous-dev'
+    return [pscustomobject]@{
+        StateDir      = $stateDir
+        LogsDir       = Join-Path $stateDir 'logs'
+        Stop          = Join-Path $stateDir 'STOP'
+        Lock          = Join-Path $stateDir 'RUNNING.lock'
+        RunState      = Join-Path $stateDir 'RUN_STATE.md'
+        RunCounter    = Join-Path $stateDir 'RUN_COUNTER.json'
+        RunnerEvents  = Join-Path $stateDir 'RUNNER_EVENTS.md'
+        Ownership     = Join-Path $stateDir 'WORKTREE_OWNERSHIP.json'
+    }
+}
+
+function Write-RunState {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [Parameter(Mandatory)][string]$State,
+        [string]$Details = '',
+        [hashtable]$Config
+    )
+    $paths = Get-AutonomousStatePaths $ProjectRoot
+    New-Item -ItemType Directory -Force -Path $paths.StateDir | Out-Null
+    $window = if ($null -ne $Config) { "$($Config.StartAt)-$($Config.EndAt)" } else { 'unknown' }
+    $overrides = if ($null -ne $Config -and @($Config.LocalOverrides).Count -gt 0) { ($Config.LocalOverrides -join ', ') } else { 'none' }
+    @"
+# RUN_STATE (runtime file — Git-ignored, rewritten by the runner)
+
+- State: $State
+- Updated: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')
+- ProjectRoot: $ProjectRoot
+- RunnerPID: $PID
+- WorkWindow: $window
+- LocalConfigOverrides: $overrides
+- Details: $Details
+- StopSwitch: $(if (Test-Path -LiteralPath $paths.Stop) { 'PRESENT' } else { 'ABSENT' })
+"@ | Set-Content -LiteralPath $paths.RunState -Encoding utf8
+}
+
+function Add-RunnerEvent {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [Parameter(Mandatory)][string]$Message
+    )
+    $paths = Get-AutonomousStatePaths $ProjectRoot
+    New-Item -ItemType Directory -Force -Path $paths.StateDir | Out-Null
+    if (-not (Test-Path -LiteralPath $paths.RunnerEvents)) {
+        "# RUNNER_EVENTS (runtime file — Git-ignored)`n`nRunner-level events (preflight blockers, limits, stops). Development records stay in BLOCKERS.md / DAILY_REPORT.md." |
+            Set-Content -LiteralPath $paths.RunnerEvents -Encoding utf8
+    }
+    Add-Content -LiteralPath $paths.RunnerEvents -Value "- $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz') — $Message" -Encoding utf8
+}
+
+function Set-RunCounter {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$ProjectRoot, [Parameter(Mandatory)][datetime]$Date, [Parameter(Mandatory)][int]$Count)
+    $paths = Get-AutonomousStatePaths $ProjectRoot
+    @{ date = $Date.ToString('yyyy-MM-dd'); count = $Count } | ConvertTo-Json | Set-Content -LiteralPath $paths.RunCounter -Encoding utf8
+}
+
+# ---------------------------------------------------------------------------
+# Git worktree classification
+# ---------------------------------------------------------------------------
+
+function Invoke-GitText {
+    param([Parameter(Mandatory)][string]$ProjectRoot, [Parameter(Mandatory)][string[]]$GitArgs, [switch]$AllowFailure)
+    $previous = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $output = & git -C $ProjectRoot @GitArgs 2>&1
+        $code = $LASTEXITCODE
+    } finally {
+        [Console]::OutputEncoding = $previous
+    }
+    $text = (@($output) | ForEach-Object { [string]$_ }) -join "`n"
+    if ($code -ne 0 -and -not $AllowFailure) { throw "git $($GitArgs -join ' ') failed (exit=$code): $text" }
+    return [pscustomobject]@{ ExitCode = $code; Text = $text.Trim() }
+}
+
+# Returns every non-ignored changed path (tracked modifications, staged changes,
+# deletions and untracked files) relative to the repository root.
+function Get-GitDirtyPaths {
+    param([Parameter(Mandatory)][string]$ProjectRoot)
+    $previous = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        $raw = & git -C $ProjectRoot -c core.quotepath=off status --porcelain=v1 -z --untracked-files=all 2>$null
+        $code = $LASTEXITCODE
+    } finally {
+        [Console]::OutputEncoding = $previous
+    }
+    if ($code -ne 0) { throw "git status failed in $ProjectRoot (exit=$code)." }
+    $tokens = @(((@($raw) | ForEach-Object { [string]$_ }) -join "`n") -split "`0" | Where-Object { $_ -ne '' })
+    $paths = [System.Collections.Generic.List[string]]::new()
+    for ($i = 0; $i -lt $tokens.Count; $i++) {
+        $token = $tokens[$i]
+        if ($token.Length -lt 4) { continue }
+        $xy = $token.Substring(0, 2)
+        $paths.Add((ConvertTo-RepoPath $token.Substring(3)))
+        if ($xy[0] -in @('R', 'C')) { $i++ }   # skip the rename/copy source path
+    }
+    # Emit paths one by one (callers wrap with @()); `return ,@()` would make foreach see one array item.
+    return @($paths | Select-Object -Unique)
+}
+
+function Get-WorktreeFileHash([string]$ProjectRoot, [string]$RepoPath) {
+    $full = Join-Path $ProjectRoot $RepoPath
+    if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { return 'DELETED' }
+    return (Get-FileHash -LiteralPath $full -Algorithm SHA256).Hash
+}
+
+# Snapshot of non-runtime dirty paths and their content hashes.
+function Get-WorktreeSnapshot {
+    param([Parameter(Mandatory)][string]$ProjectRoot)
+    $snapshot = @{}
+    foreach ($path in @(Get-GitDirtyPaths -ProjectRoot $ProjectRoot)) {
+        if (Test-RuntimePath $path) { continue }
+        $snapshot[$path] = Get-WorktreeFileHash $ProjectRoot $path
+    }
+    return $snapshot
+}
+
+function Read-WorktreeOwnership {
+    param([Parameter(Mandatory)][string]$ProjectRoot)
+    $path = (Get-AutonomousStatePaths $ProjectRoot).Ownership
+    if (-not (Test-Path -LiteralPath $path)) { return @{} }
+    try {
+        $data = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -AsHashtable
+        if ($null -eq $data -or -not $data.ContainsKey('files') -or $null -eq $data['files']) { return @{} }
+        $files = @{}
+        foreach ($key in $data['files'].Keys) { $files[[string]$key] = [string]$data['files'][$key] }
+        return $files
+    } catch {
+        # A corrupt manifest must never widen what is treated as autonomous: fall back to "nothing owned".
+        return @{}
+    }
+}
+
+# Called by the runner right after a Claude run. A dirty record file becomes
+# autonomous-owned only if it was clean before the run, or was already owned and
+# unchanged since. Files that were user-dirty before the run never become owned.
+# Non-record paths (code, docs, config) are never owned: a run that leaves them
+# uncommitted requires human review.
+function Update-WorktreeOwnership {
+    param(
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [Parameter(Mandatory)][hashtable]$Before
+    )
+    $previousOwned = Read-WorktreeOwnership -ProjectRoot $ProjectRoot
+    $after = Get-WorktreeSnapshot -ProjectRoot $ProjectRoot
+    $owned = [ordered]@{}
+    foreach ($path in ($after.Keys | Sort-Object)) {
+        if (-not (Test-AutonomousRecordPath $path)) { continue }
+        $wasDirty = $Before.ContainsKey($path)
+        $wasOwned = $wasDirty -and $previousOwned.ContainsKey($path) -and $previousOwned[$path] -eq $Before[$path]
+        if (-not $wasDirty -or $wasOwned) { $owned[$path] = $after[$path] }
+    }
+    $manifestPath = (Get-AutonomousStatePaths $ProjectRoot).Ownership
+    [ordered]@{
+        version = 1
+        updated = (Get-Date -Format o)
+        note    = 'Runtime file (Git-ignored). Uncommitted record changes made by autonomous Claude runs, with content hashes.'
+        files   = $owned
+    } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+    return $owned
+}
+
+function Get-WorktreeClassification {
+    param([Parameter(Mandatory)][string]$ProjectRoot)
+    $owned = Read-WorktreeOwnership -ProjectRoot $ProjectRoot
+    $runtime = [System.Collections.Generic.List[string]]::new()
+    $records = [System.Collections.Generic.List[string]]::new()
+    $user = [System.Collections.Generic.List[string]]::new()
+    foreach ($path in @(Get-GitDirtyPaths -ProjectRoot $ProjectRoot)) {
+        if (Test-RuntimePath $path) { $runtime.Add($path); continue }
+        if ((Test-AutonomousRecordPath $path) -and $owned.ContainsKey($path) -and $owned[$path] -eq (Get-WorktreeFileHash $ProjectRoot $path)) {
+            $records.Add($path); continue
+        }
+        $user.Add($path)
+    }
+    $state = if ($user.Count -gt 0) { 'USER_CHANGES' } elseif ($records.Count -gt 0) { 'AUTONOMOUS_RECORDS_ONLY' } else { 'CLEAN' }
+    return [pscustomobject]@{
+        State             = $state
+        Runtime           = @($runtime)
+        AutonomousRecords = @($records)
+        UserChanges       = @($user)
+    }
+}
+
+# ---------------------------------------------------------------------------
+# GitHub main branch protection (read-only, fail closed)
+# ---------------------------------------------------------------------------
+
+function Invoke-GhCapture {
+    param([Parameter(Mandatory)][string[]]$GhArgs)
+    $global:LASTEXITCODE = 0
+    $output = & gh @GhArgs 2>&1
+    $code = $LASTEXITCODE
+    $text = (@($output) | ForEach-Object { [string]$_ }) -join "`n"
+    return [pscustomobject]@{ ExitCode = $code; Text = $text.Trim() }
+}
+
+# Pure evaluation, separated for tests.
+#   $Classic: @{ Status = 'OK'|'NOT_PROTECTED'|'ERROR'; Data = <protection object or $null> }
+#   $Rules:   @{ Status = 'OK'|'ERROR'; Data = <array of active branch rules> }
+# Required (user decision 2026-12-08): PR required, required status check, force push blocked.
+# Recommended (warn only): branch deletion blocked, administrators cannot bypass.
+function Test-MainProtectionData {
+    param(
+        [Parameter(Mandatory)][hashtable]$Classic,
+        [Parameter(Mandatory)][hashtable]$Rules,
+        [Parameter(Mandatory)][string]$RequiredCheck
+    )
+    $missing = [System.Collections.Generic.List[string]]::new()
+    $warnings = [System.Collections.Generic.List[string]]::new()
+    $errors = [System.Collections.Generic.List[string]]::new()
+
+    if ($Classic.Status -eq 'ERROR') { $errors.Add('Classic branch protection could not be read (permission or API error).') }
+    if ($Rules.Status -eq 'ERROR') { $errors.Add('Repository rulesets for main could not be read (permission or API error).') }
+    if ($errors.Count -gt 0) {
+        return [pscustomobject]@{ Result = 'UNVERIFIABLE'; Missing = @(); Warnings = @(); Errors = @($errors) }
+    }
+
+    # NB: PowerShell variables are case-insensitive; do not reuse the name of the [hashtable]$Classic parameter.
+    $classicData = if ($Classic.Status -eq 'OK') { $Classic.Data } else { $null }
+    $ruleList = @($Rules.Data | Where-Object { $null -ne $_ })
+    $ruleTypes = @($ruleList | ForEach-Object { [string]$_.type })
+
+    if ($null -eq $classicData -and $ruleList.Count -eq 0) {
+        return [pscustomobject]@{ Result = 'NOT_CONFIGURED'; Missing = @('pull_request', "required_status_check:$RequiredCheck", 'force_push_blocked'); Warnings = @(); Errors = @() }
+    }
+
+    function Get-Prop($Object, [string]$Name) {
+        if ($null -eq $Object) { return $null }
+        if ($Object -is [System.Collections.IDictionary]) { if ($Object.Contains($Name)) { return $Object[$Name] } else { return $null } }
+        $prop = $Object.PSObject.Properties[$Name]
+        if ($null -eq $prop) { return $null }
+        return $prop.Value
+    }
+
+    # 1. Pull request required
+    $prRequired = ($null -ne (Get-Prop $classicData 'required_pull_request_reviews')) -or ($ruleTypes -contains 'pull_request')
+    if (-not $prRequired) { $missing.Add('pull_request') }
+
+    # 2. Required status check
+    $contexts = [System.Collections.Generic.List[string]]::new()
+    $rsc = Get-Prop $classicData 'required_status_checks'
+    foreach ($c in @(Get-Prop $rsc 'contexts')) { if ($null -ne $c) { $contexts.Add([string]$c) } }
+    foreach ($c in @(Get-Prop $rsc 'checks')) { if ($null -ne $c) { $contexts.Add([string](Get-Prop $c 'context')) } }
+    foreach ($rule in @($ruleList | Where-Object { [string]$_.type -eq 'required_status_checks' })) {
+        foreach ($c in @(Get-Prop (Get-Prop $rule 'parameters') 'required_status_checks')) {
+            if ($null -ne $c) { $contexts.Add([string](Get-Prop $c 'context')) }
+        }
+    }
+    if ($contexts -notcontains $RequiredCheck) { $missing.Add("required_status_check:$RequiredCheck") }
+
+    # 3. Force push blocked
+    $classicForceAllowed = $true
+    if ($null -ne $classicData) {
+        $afp = Get-Prop $classicData 'allow_force_pushes'
+        $classicForceAllowed = [bool](Get-Prop $afp 'enabled')
+    }
+    $forceBlocked = ($null -ne $classicData -and -not $classicForceAllowed) -or ($ruleTypes -contains 'non_fast_forward')
+    if (-not $forceBlocked) { $missing.Add('force_push_blocked') }
+
+    # Recommended settings (do not block)
+    $deletionBlocked = ($null -ne $classicData -and -not [bool](Get-Prop (Get-Prop $classicData 'allow_deletions') 'enabled')) -or ($ruleTypes -contains 'deletion')
+    if (-not $deletionBlocked) { $warnings.Add('Branch deletion of main is not blocked (recommended).') }
+    if ($null -ne $classicData) {
+        if (-not [bool](Get-Prop (Get-Prop $classicData 'enforce_admins') 'enabled')) { $warnings.Add('Classic protection does not include administrators (recommended: enable "Do not allow bypassing the above settings").') }
+    }
+    if ($ruleList.Count -gt 0) { $warnings.Add('Ruleset bypass lists cannot be read with this check; confirm in GitHub Settings > Rules that no bypass actor is configured.') }
+
+    $result = if ($missing.Count -eq 0) { 'VERIFIED' } else { 'INCOMPLETE' }
+    return [pscustomobject]@{ Result = $result; Missing = @($missing); Warnings = @($warnings); Errors = @() }
+}
+
+function Get-MainProtectionStatus {
+    param(
+        [Parameter(Mandatory)][string]$BaseBranch,
+        [Parameter(Mandatory)][string]$RequiredCheck
+    )
+    $classic = @{ Status = 'ERROR'; Data = $null }
+    $response = Invoke-GhCapture @('api', '-H', 'Accept: application/vnd.github+json', "repos/{owner}/{repo}/branches/$BaseBranch/protection")
+    if ($response.ExitCode -eq 0) {
+        try { $classic = @{ Status = 'OK'; Data = ($response.Text | ConvertFrom-Json) } } catch { $classic = @{ Status = 'ERROR'; Data = $null } }
+    } elseif ($response.Text -match 'Branch not protected' -and $response.Text -match 'HTTP 404') {
+        $classic = @{ Status = 'NOT_PROTECTED'; Data = $null }
+    }
+
+    $rules = @{ Status = 'ERROR'; Data = @() }
+    $response = Invoke-GhCapture @('api', '-H', 'Accept: application/vnd.github+json', "repos/{owner}/{repo}/rules/branches/$BaseBranch")
+    if ($response.ExitCode -eq 0) {
+        try {
+            $parsed = if ([string]::IsNullOrWhiteSpace($response.Text)) { @() } else { @($response.Text | ConvertFrom-Json) }
+            $rules = @{ Status = 'OK'; Data = $parsed }
+        } catch { $rules = @{ Status = 'ERROR'; Data = @() } }
+    }
+
+    return Test-MainProtectionData -Classic $classic -Rules $rules -RequiredCheck $RequiredCheck
+}
+
+function Format-MainProtectionReport($Status) {
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add("MAIN_PROTECTION=$($Status.Result)")
+    foreach ($m in @($Status.Missing)) { $lines.Add("MISSING=$m") }
+    foreach ($e in @($Status.Errors)) { $lines.Add("ERROR=$e") }
+    foreach ($w in @($Status.Warnings)) { $lines.Add("WARNING=$w") }
+    return @($lines)
+}
+
+# Merge gate: anything except VERIFIED stops the merge.
+function Assert-MainProtectionForMerge {
+    param([Parameter(Mandatory)][string]$BaseBranch, [Parameter(Mandatory)][string]$RequiredCheck)
+    $status = Get-MainProtectionStatus -BaseBranch $BaseBranch -RequiredCheck $RequiredCheck
+    if ($status.Result -ne 'VERIFIED') {
+        $detail = (@($status.Missing) + @($status.Errors)) -join '; '
+        throw "Merge denied: main branch protection is $($status.Result) ($detail). Configure it in GitHub (docs/16 §14.5) or grant read access; no bypass was attempted."
+    }
+    return $status
+}
+
+function Get-MainCiStatus {
+    param([Parameter(Mandatory)][string]$BaseBranch)
+    $response = Invoke-GhCapture @('run', 'list', '--branch', $BaseBranch, '--workflow', 'ci.yml', '--limit', '1', '--json', 'status,conclusion,headSha')
+    if ($response.ExitCode -ne 0) { return 'UNKNOWN' }
+    try { $runs = @($response.Text | ConvertFrom-Json) } catch { return 'UNKNOWN' }
+    if ($runs.Count -eq 0) { return 'NONE' }
+    if ([string]$runs[0].status -ne 'completed') { return 'PENDING' }
+    if ([string]$runs[0].conclusion -eq 'success') { return 'SUCCESS' }
+    return "FAILURE($($runs[0].conclusion))"
+}
+
+# ---------------------------------------------------------------------------
+# Guarded transition to the task branch
+# ---------------------------------------------------------------------------
+
+# Never stages, commits, stashes, discards, deletes or force-updates anything.
+# Autonomous-owned record changes are carried across `git switch`; if Git refuses
+# because of a conflict, nothing is changed and the result is STOP_*.
+function Invoke-PrepareTaskBranch {
+    param(
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [Parameter(Mandatory)][string]$TaskId,
+        [Parameter(Mandatory)][string]$Slug,
+        [Parameter(Mandatory)][hashtable]$Config,
+        [switch]$SkipGitHub
+    )
+    $messages = [System.Collections.Generic.List[string]]::new()
+    $prefix = [string]$Config.GitHubBranchPrefix
+    $base = [string]$Config.GitHubBaseBranch
+    $result = [ordered]@{ Result = ''; Branch = ''; PreviousBranch = ''; CarriedRecords = @(); MainProtection = 'NOT_CHECKED'; MainCi = 'NOT_CHECKED'; Messages = $messages }
+    function Stop-Prepare([string]$Code, [string]$Message) { $result.Result = $Code; $messages.Add($Message); return [pscustomobject]$result }
+
+    if ($TaskId -notmatch '^T-\d{3}[A-Z]?$') { return Stop-Prepare 'STOP_INVALID_ARGUMENT' "TaskId '$TaskId' must look like T-000 or T-000A." }
+    if ($Slug -notmatch '^[a-z0-9][a-z0-9-]{1,40}$') { return Stop-Prepare 'STOP_INVALID_ARGUMENT' "Slug '$Slug' must be lowercase letters, digits and hyphens." }
+
+    $classification = Get-WorktreeClassification -ProjectRoot $ProjectRoot
+    if ($classification.State -eq 'USER_CHANGES') {
+        return Stop-Prepare 'STOP_USER_CHANGES' "User changes present; nothing was switched, staged, stashed or discarded: $($classification.UserChanges -join ', ')"
+    }
+    $result.CarriedRecords = @($classification.AutonomousRecords)
+
+    $current = (Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('branch', '--show-current')).Text
+    $result.PreviousBranch = $current
+    $target = "$prefix/$TaskId-$Slug"
+
+    if (-not $SkipGitHub) {
+        $fetch = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('fetch', '--quiet', 'origin') -AllowFailure
+        if ($fetch.ExitCode -ne 0) { return Stop-Prepare 'STOP_FETCH_FAILED' 'git fetch origin failed; remote URL and output suppressed.' }
+    }
+    $originBase = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', '--verify', '--quiet', "refs/remotes/origin/$base") -AllowFailure
+    if ($originBase.ExitCode -ne 0) { return Stop-Prepare 'STOP_NO_BASELINE' "origin/$base does not exist. The initial baseline must be pushed to $base by the user." }
+
+    # Resume an existing branch for this task instead of creating a second one.
+    $taskPattern = "$prefix/$TaskId-*"
+    $localMatches = @((Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('for-each-ref', '--format=%(refname:short)', "refs/heads/$taskPattern")).Text -split "`n" | Where-Object { $_ })
+    $remoteMatches = @((Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('for-each-ref', '--format=%(refname:short)', "refs/remotes/origin/$taskPattern")).Text -split "`n" | Where-Object { $_ } | ForEach-Object { $_ -replace '^origin/', '' })
+    $candidates = @(@($localMatches) + @($remoteMatches) | Select-Object -Unique)
+    if ($candidates.Count -gt 1) { return Stop-Prepare 'STOP_AMBIGUOUS_TASK_BRANCH' "More than one branch exists for ${TaskId}: $($candidates -join ', '). Nothing was changed." }
+
+    if ($candidates.Count -eq 1) {
+        $existing = $candidates[0]
+        $result.Branch = $existing
+        if ($current -ne $existing) {
+            $switchArgs = if ($localMatches -contains $existing) { @('switch', $existing) } else { @('switch', '--track', '-c', $existing, "origin/$existing") }
+            $switch = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs $switchArgs -AllowFailure
+            if ($switch.ExitCode -ne 0) { return Stop-Prepare 'STOP_SWITCH_FAILED' "git switch to $existing was refused; working tree left unchanged. $($switch.Text)" }
+        }
+        $result.Result = 'RESUMED'
+        $messages.Add("Resumed existing task branch $existing (previous branch: $current).")
+    } else {
+        # Fast-forward local main when possible; never rewrite it.
+        $localBase = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', '--verify', '--quiet', "refs/heads/$base") -AllowFailure
+        if ($localBase.ExitCode -eq 0) {
+            $ff = if ($current -eq $base) {
+                Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('pull', '--ff-only', '--quiet', 'origin', $base) -AllowFailure
+            } else {
+                Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('fetch', '--quiet', '.', "refs/remotes/origin/${base}:refs/heads/$base") -AllowFailure
+            }
+            if ($ff.ExitCode -ne 0) { return Stop-Prepare 'STOP_BASE_DIVERGED' "Local $base cannot be fast-forwarded to origin/$base. Inspect it manually; nothing was rewritten." }
+        }
+        $create = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('switch', '--no-track', '-c', $target, "origin/$base") -AllowFailure
+        if ($create.ExitCode -ne 0) { return Stop-Prepare 'STOP_SWITCH_FAILED' "Could not create $target from origin/$base; working tree left unchanged. $($create.Text)" }
+        $result.Branch = $target
+        $result.Result = 'CREATED'
+        $messages.Add("Created $target from origin/$base (previous branch: $current, left untouched).")
+    }
+
+    if (-not $SkipGitHub) {
+        $protection = Get-MainProtectionStatus -BaseBranch $base -RequiredCheck ([string]$Config.GitHubRequiredCheck)
+        $result.MainProtection = $protection.Result
+        foreach ($line in Format-MainProtectionReport $protection) { if ($line -notlike 'MAIN_PROTECTION=*') { $messages.Add($line) } }
+        if ($protection.Result -ne 'VERIFIED') { $messages.Add('Main protection is not verified: push/PR are allowed, but merge-approved-pr.ps1 will refuse to merge.') }
+        $result.MainCi = Get-MainCiStatus -BaseBranch $base
+    }
+    return [pscustomobject]$result
+}

@@ -1,14 +1,14 @@
 # PROGRESS
 
 - Project: RIASEC診断
-- Updated: 2026-12-07 (v0.6.1-draft: GitHub push/PR merge policy harmonized)
+- Updated: 2026-12-08 (v0.6.2-draft: T-000-BLOCK-001 structural fix, T-000A)
 - State: 自律ランナー未インストール・未起動。GitHubへの`autonomous/*` pushとPR経由main squash mergeはユーザー許可済み（初回main baseline・gh認証・branch protection設定は利用者作業）
 - Current phase: Phase 0（初期資料レビュー・自律実行準備）
 - Completed: 初期設計書13件、追加質問バンク・権利調査書の初稿
-- Active: なし
-- Next: GitHubリポジトリの初期baselineをmainへpushし、gh認証・quality CI・main保護ルールを確認後、T-000から開始
-- Current branch: 未確認（初回実行時に確認）
-- Last commit: 未確認（初回実行時に確認）
+- Active: T-000A（自律環境v0.6.2修正。実装・テスト済み、PRのmain反映待ち）
+- Next: 利用者がmain保護ルール（必須3項目）を設定/確認し、ガードスクリプト許可ルールを追加、T-000A PRをmainへ反映後、`start.ps1`で再開しT-000から初回2回テストを再実施
+- Current branch: `autonomous/T-000A-runtime-state-fix`
+- Last commit: DAILY_REPORT 2026-12-08 T-000A参照
 - Human review: 毎朝にPROGRESS/DAILY_REPORT/BLOCKERS/差分を確認
 - Release gate: CLOSED（LC-001〜LC-008未解決）
 

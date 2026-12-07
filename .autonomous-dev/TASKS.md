@@ -4,12 +4,20 @@
 
 ## Ordered tasks
 
+### T-000A 自律開発環境v0.6.2修正（T-000-BLOCK-001の再発防止）
+- Priority: P0
+- Status: IN_PROGRESS（2026-12-08 実装・テスト済み。PR作成済み・main反映待ち）
+- Depends: none
+- Branch: `autonomous/T-000A-runtime-state-fix`
+- Scope: ランタイム状態のGit管理外化（RUN_STATE追跡解除）、共通/ローカル設定分離、worktree分類（ランタイム／自律記録／利用者変更）、`bootstrap-ci`からのタスクブランチ遷移、main保護ルールの読み取り専用・fail-closed確認、回帰テスト、設計書更新（ADR-011、docs/16 §14.5・§15）
+- Acceptance: `autonomous/tests/run-tests.ps1`全Pass、`scripts/validate_project.py` Pass、PRの`quality` Pass、mainへ反映。mainへの反映後にDONE。main保護ルールが`VERIFIED`でない間は自律mergeされないため、利用者がGitHub画面でPRをmergeするか、保護ルール設定後に`merge-approved-pr.ps1`でmergeする
+
 ### T-000 Git作業基盤・自律開発ブランチの確認
 - Priority: P0
 - Status: TODO
-- Depends: none
-- Scope: 現在のフォルダーがGitHubからcloneされたGitリポジトリであること、初期ベースラインがmainへpush済みで作業ツリーがcleanであること、`origin`・GitHub CLI認証・default branch=`main`を確認。その後、`main`を`git pull --ff-only origin main`で最新化し、`autonomous/T-000-git-baseline`ブランチを作成/切替。Git管理外または未コミット変更がある場合はstage/commit/pushせず、BLOCKERSに記録して停止する
-- Acceptance: `git status`がclean、`main`の初期ベースラインとGitHub remoteが存在、`gh auth status`成功、default branchが`main`、専用ローカルブランチ上であることを確認。mainの保護ルールでPR必須・required `quality`・force push禁止・branch deletion禁止・管理者バイパス禁止が確認できること。保護ルールが未設定/利用不可ならpush/PR作成は可能でもmain mergeは行わずBLOCKERSに残す。初回baseline pushは利用者が一度だけ行う。以降の自律push/PR/mergeはADR-007とdocs/16に従う
+- Depends: T-000A（main反映）
+- Scope: 現在のフォルダーがGitHubからcloneされたGitリポジトリであること、初期ベースラインがmainへpush済みであること、`origin`・GitHub CLI認証・default branch=`main`を確認。`autonomous/worktree-status.ps1`で変更を分類し、`USER_CHANGES`ならstage/commit/stash/pushせずBLOCKERSに記録して停止する（ランタイムファイルと`config.local.psd1`はGit管理外で判定対象外。`AUTONOMOUS_RECORDS_ONLY`は持ち越し可）。現在ブランチが`autonomous/bootstrap-ci`等であることは停止理由にしない。`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`で`origin/main`から`autonomous/T-000-git-baseline`を作成/再開する
+- Acceptance: worktree分類が`CLEAN`または`AUTONOMOUS_RECORDS_ONLY`、`main`の初期ベースラインとGitHub remoteが存在、`gh auth status`成功、default branchが`main`、専用ブランチ上であることを確認。`autonomous/check-main-protection.ps1`で必須3項目（PR必須・required `quality`・force push禁止）が`VERIFIED`であること。推奨2項目（branch deletion禁止・管理者バイパス禁止）は警告として記録。`UNVERIFIABLE`/`INCOMPLETE`/`NOT_CONFIGURED`ならpush/PR作成は可能でもmain mergeは行わずBLOCKERSに残す（権限不足を成功扱いにしない）。初回baseline pushは利用者が一度だけ行う。以降の自律push/PR/mergeはADR-007（GitHub）・ADR-011とdocs/16に従う
 
 ### T-001 初期設計と質問バンクの整合レビュー
 - Priority: P0

@@ -26,6 +26,8 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 | ADR-008 | アクセス解析にApplication Insightsを使用 | 承認（ユーザー決定） |
 | ADR-009 | 上位2タイプを診断コードとして表示 | 承認（ユーザー決定） |
 | ADR-010 | 同点時の上位2タイプ抽出 | 承認（ユーザー決定） |
+| ADR-007（GitHub） | GitHub feature-branch pushとPR経由main mergeの自律化（※ID重複。`docs/records/work_log.md` 2026-12-08参照） | 承認（ユーザー決定） |
+| ADR-011 | 自律ランナーのランタイム状態・ローカル設定分離とworktree分類 | 承認（2026-12-08 利用者指示に基づく修正） |
 
 ## ADR-001: アプリケーション技術スタック
 - ステータス: 承認（ユーザー決定・2026-12-07）
@@ -145,3 +147,22 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - トレードオフ: GitHub CLI認証、PR、Actionsの`quality`チェックが必要。CI/保護ルールがない場合はmergeできない。
 - ガード: `autonomous/publish-pr.ps1`と`autonomous/merge-approved-pr.ps1`のみでリモート操作する。force push、main直push、`--admin`、直接mergeは禁止。
 - 影響を受ける設計書: `CLAUDE.md`, `.claude/settings.json`, `.claude/rules/autonomous-development.md`, `docs/12_implementation_plan.md`, `docs/16_autonomous_development.md`, `autonomous/*`, `.autonomous-dev/*`。
+
+
+## ADR-011: 自律ランナーのランタイム状態・ローカル設定分離とworktree分類
+- ステータス: 承認（2026-12-08 利用者の不具合修正指示「M&U自律開発環境 v0.6.1 不具合修正指示」に基づく）
+- 決定日: 2026-12-08
+- 背景: 初回起動時にT-000-BLOCK-001が発生。ランナーが更新する`.autonomous-dev/RUN_STATE.md`がGit追跡されており、利用者のローカル設定変更（`autonomous/config.psd1`の`StartAt`/`EndAt`/`MaxRunsPerDay`）と合わせて`git status`がdirtyとなり、T-000がclean前提で停止した。加えて、(a) ランナーが追跡対象の`DAILY_REPORT.md`/`BLOCKERS.md`へ追記する、(b) 停止したrunが残す記録の未コミット変更を次回runが利用者変更と区別できない、(c) `gh api`がdenyされ保護ルールを確認する経路がない、(d) `bootstrap-ci`からT-000ブランチへ遷移する手順が未定義、という構造的欠陥があった。
+- 検討した選択肢:
+  1. 都度、利用者が手動でcommit/stash/ignoreして再開する（一時回避。再発する）
+  2. clean判定から`.autonomous-dev/`全体を除外する（利用者の記録編集まで無視してしまう）
+  3. ランタイム生成物をGit管理外へ分離し、作業記録はハッシュ付き所有マニフェストで自律変更と利用者変更を区別する。設定は共通/ローカルに分離する
+- 採用した判断: 3。
+  - ランタイム（`RUN_STATE.md`, `RUN_COUNTER.json`, `RUNNING.lock`, `STOP`, `RUNNER_EVENTS.md`, `WORKTREE_OWNERSHIP.json`, `logs/*`）は`.gitignore`かつ未追跡。ランナーは作業記録を書かない。
+  - `autonomous/config.local.psd1`（Git管理外）がallowlistのキーだけを上書きする。GitHub安全設定は上書き不可。
+  - `worktree-status.ps1`が`CLEAN`/`AUTONOMOUS_RECORDS_ONLY`/`USER_CHANGES`に分類し、`USER_CHANGES`は安全停止（stage/commit/stash/破棄しない）。
+  - `prepare-task-branch.ps1`が任意のブランチ（`bootstrap-ci`含む）から`origin/main`ベースの`autonomous/<TASK-ID>-<slug>`へ遷移する（既存タスクブランチは再開、削除・上書きなし）。
+  - `check-main-protection.ps1`が読み取り専用で保護ルールを検証し、権限不足・APIエラーは`UNVERIFIABLE`。`merge-approved-pr.ps1`は`VERIFIED`以外でmergeしない。必須はPR必須・required `quality`・Force Push禁止（MU-D017）。
+- 採用理由: 利用者変更の保護（停止）を維持したまま、ランナー自身の生成物でclean判定が失敗する経路を除去できる。判定は内容ハッシュに基づき、利用者が後から編集した記録は再び保護対象になる。
+- トレードオフ: Claude run実行中に利用者が同じ記録ファイルを編集すると自律変更と区別できない（実行中は記録を編集しない運用で対処）。所有マニフェストはPCローカルで、別PCへは引き継がれない（その場合は利用者変更として安全側に停止する）。既存cloneでは本変更のmain反映後に`RUN_STATE.md`が未追跡化される。
+- 影響文書: `docs/16_autonomous_development.md` §3, §4, §6, §10, §14.5, §15、`docs/10_test_plan.md` §11、`docs/12_implementation_plan.md`、`docs/WORKFLOW.md`、`CLAUDE.md`、`.autonomous-dev/README.md`、`.autonomous-dev/TASKS.md`（T-000）、`autonomous/*`、`.gitignore`、`.github/workflows/ci.yml`、`scripts/validate_project.py`。

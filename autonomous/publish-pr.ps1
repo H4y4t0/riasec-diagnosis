@@ -12,7 +12,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$config = Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot 'config.psd1')
+. (Join-Path $PSScriptRoot 'lib/AutonomousCommon.ps1')
+$config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot
 $baseBranch = [string]$config.GitHubBaseBranch
 $branchPrefix = [string]$config.GitHubBranchPrefix
 
@@ -67,6 +68,11 @@ $forbiddenPath = '(?i)(^|/)(\.env($|\.)|\.claude/settings\.local\.json$|\.autono
 $unsafeFiles = @($changedFiles | Where-Object { $_ -match $forbiddenPath })
 if ($unsafeFiles.Count -gt 0) {
     throw "Push denied because the commit contains protected local/secret paths: $($unsafeFiles -join ', ')"
+}
+# Runtime files (RUN_STATE, RUN_COUNTER, lock, STOP, runner events, ownership manifest, config.local) must never be published.
+$runtimeFiles = @($changedFiles | Where-Object { Test-RuntimePath $_ })
+if ($runtimeFiles.Count -gt 0) {
+    throw "Push denied because the commit adds or changes runtime files that must stay local and Git-ignored: $($runtimeFiles -join ', ')"
 }
 
 # Normal fast-forward update only. This command never pushes main and never force-pushes.

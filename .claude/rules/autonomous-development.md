@@ -13,5 +13,6 @@
 - タスク完了時にPROGRESS/TASKS/DAILY_REPORT/必要なDECISIONS/BLOCKERSを更新し、テスト結果とコミットIDを残す。
 - 最終行は必ず`AUTONOMOUS_STATUS: DONE`、`AUTONOMOUS_STATUS: WAIT_UNTIL=<ISO-8601>`、`AUTONOMOUS_STATUS: STOP_BLOCKED`、`AUTONOMOUS_STATUS: STOP_NO_TASKS`のいずれかとする。
 
+- ランタイムファイル（RUN_STATE/RUN_COUNTER/RUNNING.lock/STOP/RUNNER_EVENTS/WORKTREE_OWNERSHIP/logs）と`autonomous/config.local.psd1`はGit管理外であり、clean判定に含めずcommitもしない。変更確認は`autonomous/worktree-status.ps1`、ブランチ遷移は`autonomous/prepare-task-branch.ps1`、保護ルール確認は`autonomous/check-main-protection.ps1`を使う（docs/16 §15、ADR-011）。
 - `.claude/settings.json`ではBashとPowerShellの両方で直接push/mergeコマンドをdenyし、ガードスクリプト2本だけをallowする。PowerShellツールは`CLAUDE_CODE_USE_POWERSHELL_TOOL=1`で有効化する。
 - GitHubのmain branch protection / rulesetが利用できない場合（例: GitHub Freeのprivate repository）は、required checkが検出できずmerge scriptが停止する。公開化・プラン変更はClaude Codeが判断しない。

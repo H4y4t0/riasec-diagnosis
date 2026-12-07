@@ -5,7 +5,8 @@ $ErrorActionPreference = 'Continue'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $stateDir = Join-Path $projectRoot '.autonomous-dev'
 $stopPath = Join-Path $stateDir 'STOP'
-$config = Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot 'config.psd1')
+. (Join-Path $PSScriptRoot 'lib/AutonomousCommon.ps1')
+$config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot
 $taskName = [string]$config.ScheduledTaskName
 New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
 Set-Content -Path $stopPath -Value "Emergency stop requested $(Get-Date -Format o)." -Encoding utf8

@@ -1,4 +1,7 @@
 @{
+    # Shared defaults (Git-managed). Per-PC overrides go in autonomous/config.local.psd1
+    # (Git-ignored; see config.local.example.psd1). Only an allowlist of keys may be overridden.
+
     # Local system time; set Windows timezone to Tokyo Standard Time for JST.
     StartAt = '09:00'
     EndAt = '18:00'

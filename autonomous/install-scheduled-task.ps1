@@ -4,7 +4,8 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$config = Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot 'config.psd1')
+. (Join-Path $PSScriptRoot 'lib/AutonomousCommon.ps1')
+$config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot
 $taskName = [string]$config.ScheduledTaskName
 $pwsh = (Get-Command pwsh.exe -ErrorAction Stop).Source
 $runner = Join-Path $PSScriptRoot 'autonomous-dev.ps1'

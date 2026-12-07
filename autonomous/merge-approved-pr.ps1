@@ -11,7 +11,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$config = Import-PowerShellDataFile -Path (Join-Path $PSScriptRoot 'config.psd1')
+. (Join-Path $PSScriptRoot 'lib/AutonomousCommon.ps1')
+$config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot
 $baseBranch = [string]$config.GitHubBaseBranch
 $branchPrefix = [string]$config.GitHubBranchPrefix
 $requiredCheckName = [string]$config.GitHubRequiredCheck
@@ -54,6 +55,11 @@ if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI is not authenticated. Run gh auth l
 
 $status = Invoke-Git @('status','--porcelain','--untracked-files=all')
 if (-not [string]::IsNullOrWhiteSpace($status)) { throw 'Merge denied: local working tree must be clean.' }
+
+# GitHub-side protection must be verified (PR required, required check, force push blocked).
+# Permission/API errors are UNVERIFIABLE and stop the merge (fail closed).
+$protection = Assert-MainProtectionForMerge -BaseBranch $baseBranch -RequiredCheck $requiredCheckName
+foreach ($w in @($protection.Warnings)) { Write-Warning $w }
 
 $pr = Get-Pr
 if ([string]$pr.baseRefName -ne $baseBranch) { throw "Merge denied: PR base must be '$baseBranch'." }

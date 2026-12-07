@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -16,6 +17,12 @@ REQUIRED_FILES = [
     "docs/16_autonomous_development.md",
     ".claude/settings.json",
     "autonomous/config.psd1",
+    "autonomous/config.local.example.psd1",
+    "autonomous/lib/AutonomousCommon.ps1",
+    "autonomous/worktree-status.ps1",
+    "autonomous/check-main-protection.ps1",
+    "autonomous/prepare-task-branch.ps1",
+    "autonomous/tests/run-tests.ps1",
 ]
 
 def fail(message: str) -> None:
@@ -61,6 +68,32 @@ for rule in required_deny:
 if settings.get("env", {}).get("CLAUDE_CODE_USE_POWERSHELL_TOOL") != "1":
     fail("PowerShell tool must be explicitly enabled because Bash deny rules alone do not restrict PowerShell.")
 
+# Runtime state must stay out of Git (ADR-011): ignored and untracked.
+RUNTIME_PATHS = [
+    ".autonomous-dev/STOP",
+    ".autonomous-dev/RUNNING.lock",
+    ".autonomous-dev/RUN_STATE.md",
+    ".autonomous-dev/RUN_COUNTER.json",
+    ".autonomous-dev/RUNNER_EVENTS.md",
+    ".autonomous-dev/WORKTREE_OWNERSHIP.json",
+    "autonomous/config.local.psd1",
+]
+gitignore_lines = {line.strip() for line in (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()}
+for rel in RUNTIME_PATHS:
+    if rel not in gitignore_lines:
+        fail(f"Runtime file must be listed in .gitignore: {rel}")
+if ".autonomous-dev/logs/*" not in gitignore_lines:
+    fail("Runner logs must be ignored: .autonomous-dev/logs/*")
+try:
+    tracked = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "--", *RUNTIME_PATHS],
+        capture_output=True, text=True, check=True,
+    ).stdout.split()
+except (OSError, subprocess.CalledProcessError):
+    tracked = None  # not a git checkout (e.g. extracted archive); the .gitignore check above still applies
+if tracked:
+    fail(f"Runtime files must not be tracked by Git: {', '.join(tracked)}")
+
 package_json = ROOT / "package.json"
 if package_json.exists():
     package = json.loads(package_json.read_text(encoding="utf-8"))
@@ -71,4 +104,4 @@ if package_json.exists():
     if not (ROOT / "package-lock.json").is_file():
         fail("package-lock.json is required when package.json exists")
 
-print("M&U project validation passed: required docs, 36 questions, 6 types x 6, unique IDs, Claude permissions.")
+print("M&U project validation passed: required docs, 36 questions, 6 types x 6, unique IDs, Claude permissions, runtime state untracked.")

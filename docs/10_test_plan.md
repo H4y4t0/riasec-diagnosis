@@ -100,3 +100,29 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 
 ## 10. 受入基準
 Must要件のテストがすべてPass。採点ロジックは全単体テストPass。主要E2EがPass。重大な表示崩れ・アクセシビリティ阻害・プライバシー漏えいがない。失敗は`docs/records/test_results.md`に記録し、未解決のまま完了扱いにしない。
+
+
+## 11. 自律ランナー回帰テスト（ADR-011）
+- 実行: `pwsh -NoProfile -File autonomous/tests/run-tests.ps1`（CIの`quality`でも実行）。依存パッケージなし。一時Gitリポジトリ（bare origin + clone、`main`ベースライン + `autonomous/bootstrap-ci`の空commit）とテスト用`gh`関数を使い、実リポジトリとGitHubに触れない。
+- 静的検査: `python scripts/validate_project.py`がランタイムファイルの`.gitignore`登録と未追跡を検査する。
+
+| ID | 検証内容 | 期待結果 |
+|---|---|---|
+| AR-1 | 起動直後にRUN_STATE/lock/STOP/RUNNER_EVENTS/所有マニフェストを書き込む | 分類`CLEAN`、`git status --porcelain`が空 |
+| AR-1b | 旧cloneでRUN_STATEが追跡されたまま更新される | 利用者変更にせず`RUNTIME`扱い |
+| AR-2 | `config.local.psd1`で`StartAt`/`EndAt`/`MaxRunsPerDay`を変更 | 実効値に反映、共通設定は不変、Git dirtyにならない |
+| AR-2b | ローカル設定でGitHub安全キー・不正値を指定 | 起動エラー（上書き拒否） |
+| AR-3 | 利用者が通常ファイルを編集・追加 | `USER_CHANGES`、ブランチ準備は`STOP_USER_CHANGES`、ブランチ/内容/stash/indexが不変 |
+| AR-3b | 作業記録の所有判定 | run中の記録変更のみ自律所有。run前からの利用者編集・run後の再編集・コード変更・破損マニフェストは`USER_CHANGES` |
+| AR-4 | RUN_COUNTERとログの反復更新 | `CLEAN` |
+| AR-5 | `bootstrap-ci`（PRなし）からT-000 | `origin/main`から`autonomous/T-000-git-baseline`を作成（upstreamなし）、`bootstrap-ci`不変、自律記録を持ち越し、2回目は`RESUMED` |
+| AR-5b | originだけに既存タスクブランチ | 追跡ブランチとして再開（重複作成しない） |
+| AR-6 | 保護ルールAPIが権限エラー | `UNVERIFIABLE`、merge gateが例外 |
+| AR-6b | `merge-approved-pr.ps1`を保護ルール未確認で実行 | PR参照・merge前に失敗終了 |
+| AR-6c | `check-main-protection.ps1`の終了コード | 権限エラー=3、検証済み=0 |
+| AR-6d | 未設定／不足／Rulesetのみ／Ruleset API失敗 | `NOT_CONFIGURED`／`INCOMPLETE`／`VERIFIED`／`UNVERIFIABLE` |
+| AR-6e | 保護ルール未確認時のT-000ブランチ作成 | 作成は可能、`UNVERIFIABLE`とmerge拒否を報告 |
+| AR-P | `autonomous/**/*.ps1`の構文解析 | エラー0 |
+| AR-R | 本リポジトリのランタイムファイル追跡 | 0件 |
+
+- 実機確認（Windows Task Scheduler経由の2回スモークテスト）は利用者PCで別途実施し、結果を`docs/records/test_results.md`に記録する。自動テストのPassを実機スモークテストのPassとして扱わない。
