@@ -9,9 +9,21 @@
 | `BLOCKERS.md` | 人手作業・法務・権利・外部依存 |
 | `DECISIONS.md` | 自律判断の記録 |
 | `DAILY_REPORT.md` | run単位の実績・テスト・コミット |
-| `RUN_STATE.md` | 現在のランナー状態 |
 | `reviews/` | 自律レビューの記録 |
-| `logs/` | Claude CLIログ。Git管理外・ローカル保存 |
+
+### ランタイムファイル（Git管理外・ランナーが自動更新・clean判定の対象外）
+
+| ファイル | 用途 |
+|---|---|
+| `RUN_STATE.md` | 現在のランナー状態 |
+| `RUN_COUNTER.json` | 当日のrun回数 |
+| `RUNNING.lock` | 二重起動防止ロック（実行中のみ） |
+| `STOP` | 停止要求 |
+| `RUNNER_EVENTS.md` | ランナー事象（CLI/認証/上限/停止/利用者変更検出）。`status.ps1`で表示 |
+| `WORKTREE_OWNERSHIP.json` | 自律runが残した未コミット作業記録のハッシュ（`docs/16` §15.3） |
+| `logs/` | Claude CLIログ（`logs/README.md`のみ管理） |
+
+ランナーは上記ランタイムファイルだけを書き、上表の作業記録は書かない。PC固有設定は`autonomous/config.local.psd1`（Git管理外）。
 
 `.autonomous-dev/STOP`が存在する場合は停止要求。通常はGit管理外とする。通常停止は`autonomous/stop.ps1`、即時中断が必要な場合のみ`autonomous/emergency-stop.ps1`を使用する。
 

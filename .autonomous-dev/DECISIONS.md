@@ -34,3 +34,14 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 - 制約: main直push、force push、remote branch deletion、`--admin`による保護回避、直接mergeは禁止。ガードスクリプト経由のみ。
 - 初回作業: GitHubリポジトリ作成・初期baselineのmain push・GitHub CLI認証・branch protection設定はセットアップ時に利用者が行う。
 - 影響: ADR-007、docs/16、CLAUDE.md、`.claude/settings.json`、自律ランナー、setup-check。
+
+## 2026-12-08 T-000A: T-000-BLOCK-001の構造的再発防止（ADR-011）
+
+| ID | 日付 | 判断 | 根拠 | 影響 |
+|---|---|---|---|---|
+| MU-D015 | 2026-12-08 | ランタイム状態（RUN_STATE/RUN_COUNTER/RUNNING.lock/STOP/RUNNER_EVENTS/WORKTREE_OWNERSHIP/logs）をGit管理外・未追跡とし、ランナーは作業記録（PROGRESS/TASKS/BLOCKERS/DECISIONS/DAILY_REPORT）を書かない。ランナー事象は`RUNNER_EVENTS.md`へ | 利用者の不具合修正指示§1・§3。ランナー自身の生成物でclean判定が失敗しないため | ランナー、status、.gitignore、validate_project |
+| MU-D016 | 2026-12-08 | 設定を共通`config.psd1`（Git）とPC固有`config.local.psd1`（Git管理外）に分離。ローカル上書きは運用キーのallowlistに限定し、GitHub安全設定は上書き不可 | 指示§2。ローカル設定でpush/merge条件を弱められないようにするため | 全autonomousスクリプト |
+| MU-D017 | 2026-12-08 | main保護ルールの必須項目をPR必須・required `quality`・Force Push禁止の3つとし、branch deletion禁止・管理者バイパス禁止は推奨（警告）とする。確認は読み取り専用の`check-main-protection.ps1`で行い、権限不足・APIエラーは`UNVERIFIABLE`（成功扱いにしない）。`merge-approved-pr.ps1`は`VERIFIED`以外でmergeしない | 指示§5で必須設定が3項目と明示された。T-000受入条件・docs/16 §14.5を更新 | merge、T-000、setup-check |
+| MU-D018 | 2026-12-08 | worktreeを`CLEAN`/`AUTONOMOUS_RECORDS_ONLY`/`USER_CHANGES`に分類。作業記録はrun前後のSHA-256比較で自律所有を判定し、run前からの利用者編集・run後の再編集・記録以外のファイルは利用者変更として安全停止する | 指示§3「単純に無視せず利用者変更とランタイム生成物を区別」。パスだけでは利用者の記録編集を区別できないため | ランナー、worktree-status、prepare-task-branch |
+| MU-D019 | 2026-12-08 | タスクブランチ遷移を`prepare-task-branch.ps1`に一本化。任意ブランチから`origin/main`ベースで`--no-track`作成、既存タスクブランチは再開、mainはfast-forwardのみ、ブランチ削除・reset・stashなし | 指示§4。`bootstrap-ci`にいることを停止理由にしない | T-000以降の全タスク |
+| MU-D020 | 2026-12-08 | CIの`quality`でランナー回帰テストを実行し、mainへのpush時にもCIを実行する。追跡されていた`scripts/__pycache__/*.pyc`（生成物）を追跡解除し`__pycache__/`をignore | 指示§6・§1（実行時生成物の方針統一）。main CI状態をT-000で確認可能にするため | ci.yml、FILE_INDEX |

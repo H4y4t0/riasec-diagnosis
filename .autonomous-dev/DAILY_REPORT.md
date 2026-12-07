@@ -38,3 +38,15 @@
 - 保護強化: main branch protection/rulesetで管理者によるバイパスも禁止するようセットアップ条件を明確化。
 - 検証: project validator PASS、JSON parse PASS、workflow YAML parse PASS、PowerShellの構造静的チェックを実施。Windows PowerShell 7実行・実GitHub操作は未実施。
 - 状態: GH-SETUP-001（GitHub repo/gh auth/main protection）解消待ち。
+
+
+## 2026-12-08 — T-000A 自律開発環境v0.6.2修正（T-000-BLOCK-001再発防止）
+- 作業ID: T-000A（利用者指示「M&U自律開発環境 v0.6.1 不具合修正指示」）
+- 事前対応: 待機中のランナー（2回目runが02:42予定）を`autonomous/stop.ps1`で停止（STOPファイル作成。作業中のツリーに対してrunさせないため）。`RUN_COUNTER.json`は当日count=1のまま。
+- 原因: `.autonomous-dev/BLOCKERS.md` T-000-BLOCK-001の原因分析を参照（RUN_STATE追跡、設定の共通/ローカル未分離、ランナーの記録追記、記録の自律/利用者未区別、保護ルール確認経路なし、bootstrap-ciからの遷移未定義）。
+- 変更: `.gitignore`、`autonomous/lib/AutonomousCommon.ps1`（新規）、`autonomous/{worktree-status,check-main-protection,prepare-task-branch}.ps1`（新規）、`autonomous/config.local.example.psd1`（新規）、`autonomous/tests/`（新規）、`autonomous/{autonomous-dev,setup-check,status,start,emergency-stop,install-scheduled-task,remove-scheduled-task,publish-pr,merge-approved-pr}.ps1`、`autonomous/config.psd1`（共通既定値09:00/18:00/100に戻し、利用者値はGit管理外の`config.local.psd1`へ移行）、`.github/workflows/ci.yml`、`scripts/validate_project.py`、`RUN_STATE.md`と`scripts/__pycache__/*.pyc`の追跡解除。
+- 設計書: ADR-011、docs/16（§3, §4, §6, §10, §14.5, §15）、docs/10 §11、docs/12、docs/WORKFLOW、CLAUDE.md、.claude/rules、.autonomous-dev/README・logs/README、TASKS（T-000A追加・T-000改訂）、BLOCKERS、DECISIONS（MU-D015〜D020）、CHANGELOG、FILE_INDEX、docs/records。
+- テスト: `pwsh -NoProfile -File autonomous/tests/run-tests.ps1` → 17 passed / 0 failed（Windows, PowerShell 7.7.0）。`.gitignore`のRUN_STATE行を一時削除するミューテーション確認でAR-1がFAILすることを確認（復元済み）。`python scripts/validate_project.py` → passed。全`autonomous/**/*.ps1`の構文解析エラー0。
+- publish時の修正: 既存のpublish guardが`.autonomous-dev/logs/`配下の変更を拒否したため`logs/README.md`の変更を取り消し（注記は`.autonomous-dev/README.md`に記載済み）。新設のランタイムファイル拒否が`RUN_STATE.md`の追跡解除（削除）まで拒否したため、削除は許可・追加/変更は拒否に修正しAR-7を追加。
+- 未実施: 実ランナーの起動スモーク（STOP存在下での起動）はauto modeで拒否され未実施。実GitHubに対する`check-main-protection.ps1`もauto modeで拒否され未実施（保護ルールはUNVERIFIED）。Task Scheduler経由の2回テストは利用者作業。
+- 利用者作業: (1) main保護ルール必須3項目の設定/確認（docs/16 §14.5）、(2) `.claude/settings.json`へのガードスクリプト許可ルール追加（T-000A-BLOCK-001）、(3) T-000A PRのmain反映、(4) `start.ps1`で再開。

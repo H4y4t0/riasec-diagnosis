@@ -1,4 +1,4 @@
-<!-- Project: RIASEC診断 / Version: 0.6.1-draft / Updated: 2026-12-07 -->
+<!-- Project: RIASEC診断 / Version: 0.6.2-draft / Updated: 2026-12-08 -->
 # 開発・設計変更ワークフロー
 
 ## 1. 正本と作業状態
@@ -10,10 +10,11 @@
 
 ## 2. 自律タスク開始
 1. `CLAUDE.md`、`docs/README.md`、対象設計書、関連ADRを読む。
-2. `git status`、現在ブランチ、直近の`git log`を確認する。
+2. `pwsh -NoProfile -File autonomous/worktree-status.ps1`で変更を分類し、現在ブランチ、直近の`git log`を確認する。`USER_CHANGES`は保護して停止する。ランタイムファイル（RUN_STATE等）と`config.local.psd1`はGit管理外で判定対象外。
 3. `.autonomous-dev/PROGRESS.md`、`TASKS.md`、`BLOCKERS.md`、`DECISIONS.md`を読む。
 4. 優先度・依存・ブロッカーを確認し、実行可能な最小タスクを1つ選ぶ。
 5. 目的、対象範囲、完了条件、テストを作業記録に明記する。
+6. `pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 -TaskId <ID> -Slug <slug>`でタスクブランチへ移る（既存なら再開）。現在ブランチが別の`autonomous/*`でも停止理由にしない。
 
 ## 3. 自律判断
 - 承認済み要件の範囲での設計・実装・テスト・レビュー判断はClaude Codeが行い、逐一ユーザー承認を待たない。
@@ -44,6 +45,7 @@
 - `main`への直接push、force push、直接`git merge`、`gh pr merge --admin`、remote branch deletionは禁止する。Azure公開・課金変更も引き続き禁止する。
 - GitHub Actionsのrequired `quality` checkがpassし、PRが`main`宛て・`autonomous/*`発・非Draft・MERGEABLEであることを確認してからmergeする。
 - ユーザーの未コミット変更を上書きしない。
+- ランタイムファイル（`.autonomous-dev/RUN_STATE.md`等、`autonomous/config.local.psd1`）をstage/commitしない。`git add -A`ではなくパスを明示してstageする。
 
 ## 7. 自律ランナーの状態
 Claude Codeは各タスク終了時、`.autonomous-dev/`を更新して次のいずれかを出力する。

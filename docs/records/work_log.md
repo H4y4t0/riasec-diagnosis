@@ -58,3 +58,10 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 検証: 質問数36、6タイプ各6問、ID重複なし、表示順欠落なし、同一タイプ連続なし。
 - 未解決: 質問文レビュー、J-PlatPat商標検索、予定本店所在地の商号調査、画像生成履歴/規約確認、専門家クリアランス。
 - アプリ実装・公開: 未実施。
+
+
+## 2026-12-08 T-000A 自律開発環境v0.6.2修正
+- 作業ID: T-000A
+- 実施内容: T-000-BLOCK-001の原因調査と構造的再発防止（ADR-011）。詳細は`.autonomous-dev/DAILY_REPORT.md`。
+- 文書とコードの差異（記録のみ・未修正）: `docs/11_adr.md`でADR-007のIDが「Azure Static Web Apps Freeによる静的公開」と「GitHub feature-branch pushとPR経由main mergeの自律化」に重複している。ADR番号の振り直しは参照元（CLAUDE.md、docs/12、DECISIONS等）に波及するため本作業では行わず、ADR一覧に重複注記を追加した。T-001（文書整合レビュー）で解消する。
+- 文書とコードの差異（解消）: `FILE_INDEX.md`に生成物`scripts/__pycache__/*.pyc`が登録・追跡されていたため、追跡解除し`.gitignore`へ追加。

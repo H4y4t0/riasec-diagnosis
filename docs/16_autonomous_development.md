@@ -1,9 +1,9 @@
-<!-- Project: RIASEC診断 / Version: 0.6.1-draft / Updated: 2026-12-07 -->
+<!-- Project: RIASEC診断 / Version: 0.6.2-draft / Updated: 2026-12-08 -->
 # 16. Claude Code日中自律開発・運用設計
 
 - プロジェクト: RIASEC診断（法人設立予定名称: M&U）
-- 文書バージョン: 0.6.1-draft
-- 更新日: 2026-12-07
+- 文書バージョン: 0.6.2-draft
+- 更新日: 2026-12-08
 - 状態: 運用設計案。Windows PCへのタスク登録は利用者が実施する
 
 ## 1. 目的
@@ -29,13 +29,14 @@
 |---|---|---|
 | OS | Windows 10/11 | 利用PCで確認 |
 | 開発環境 | VS Code | 既存環境を利用 |
-| 実行シェル | PowerShell 7 (`pwsh`) | `autonomous/config.psd1` |
+| 実行シェル | PowerShell 7 (`pwsh`) | — |
+| 設定ファイル | 共通: `autonomous/config.psd1`（Git管理）／PC固有: `autonomous/config.local.psd1`（Git管理外） | §15.2 |
 | Claude | Claude Code CLI（Pro OAuthログイン） | CLIの更新・再ログイン |
-| 実行時間 | 毎日 09:00〜18:00（PCのローカル時刻/JSTを想定） | `StartAt` / `EndAt` |
+| 実行時間 | 毎日 09:00〜18:00（PCのローカル時刻/JSTを想定） | `config.local.psd1`の`StartAt` / `EndAt` |
 | 再起動契機 | 09:00、30分ごとの再実行、Windowsログオン時 | タスクスケジューラ |
 | 同時実行 | 1プロセスのみ | 排他ロック + Task Scheduler IgnoreNew |
 | 1実行の上限 | 30 agentic turns | `MaxTurnsPerRun` |
-| 1日あたりの実行回数上限 | 100回（カウンタをファイルに保持） | `MaxRunsPerDay` |
+| 1日あたりの実行回数上限 | 100回（カウンタを`RUN_COUNTER.json`に保持） | `config.local.psd1`の`MaxRunsPerDay` |
 | 通常エラー | 5分後に再試行、3回連続でそのランナーを終了 | config |
 | 利用上限/ブロッカー | 最大60分間隔で再確認 | config |
 
@@ -47,7 +48,7 @@ PCがシャットダウン中は実行できない。スリープ中はTask Sche
 
 1. Windows Task Schedulerが09:00に起動する。
 2. 以後09:00から17:30まで30分ごと、およびユーザーログオン時に起動を試みる。すでにランナーが動作中ならTask Schedulerの`IgnoreNew`で重複起動しない。
-3. `autonomous/autonomous-dev.ps1`がSTOPファイル・ロック・時間・認証を確認する。
+3. `autonomous/autonomous-dev.ps1`がSTOPファイル・ロック・時間・認証・設定（共通＋ローカル）を確認し、Claude起動前にworktreeを分類する（§15.3）。利用者変更があればrunを消費せず待機する。
 4. Claude Codeを非対話CLI（`claude -p`）で1タスクだけ実行する。CLIセッション履歴は`--no-session-persistence`で保存せず、進捗・判断・再開情報は`.autonomous-dev/`の状態ファイルに残す。
 5. Claude CodeはCLAUDE.md、docs、TASKS、BLOCKERS、PROGRESSを読み、最優先の実行可能な作業を1つ選ぶ。
 6. 調査/実装/テスト/レビュー/文書更新を行い、作業記録とDAILY_REPORTを更新する。
@@ -95,7 +96,9 @@ Claude Codeの非対話実行は`claude -p`、権限モードは`--permission-mo
 - 本番公開・Azure変更・外部契約をしない。
 - 診断回答・スコア・2文字結果コードをApplication Insightsやログに送らない。
 - 既存の利用者変更・未コミット作業を確認せずに上書きしない。
-- 作業前に`git status`を確認し、想定外の変更があれば保護して別タスクへ進む。
+- 作業前に`autonomous/worktree-status.ps1`で変更を分類する。`USER_CHANGES`ならstage/commit/stash/破棄/上書きせず`STOP_BLOCKED`とする（§15.3）。
+- タスクブランチへの遷移は`autonomous/prepare-task-branch.ps1`だけで行う（§15.4）。ブランチの削除・reset・強制更新はしない。
+- ランナーは追跡対象の作業記録（PROGRESS/TASKS/BLOCKERS/DECISIONS/DAILY_REPORT）を書かない。ランナー事象はGit管理外の`RUNNER_EVENTS.md`へ記録する。
 
 ## 7. 状態マーカー
 
@@ -149,13 +152,17 @@ claude auth status
 claude
 # trust確認後、Claude Code内で /exit
 
-# 4. 事前確認（PowerShell 7。Git clean状態も検査）
+# 4. PC固有設定（任意。Git管理外）
+Copy-Item .\autonomous\config.local.example.psd1 .\autonomous\config.local.psd1
+#    StartAt / EndAt / MaxRunsPerDay 等を編集（config.psd1は編集しない）
+
+# 5. 事前確認（PowerShell 7。worktree分類・main保護ルールも検査）
 .\autonomous\setup-check.ps1
 
-# 5. スケジュール登録（ユーザー権限。管理者権限は原則不要）
+# 6. スケジュール登録（ユーザー権限。管理者権限は原則不要）
 .\autonomous\install-scheduled-task.ps1
 
-# 6. 今すぐ開始
+# 7. 今すぐ開始
 .\autonomous\start.ps1
 
 # 状態確認
@@ -178,7 +185,7 @@ claude
 
 Task Schedulerの実行時間上限は24時間に設定し、ログオン時刻が早くてもランナー側の09:00〜18:00判定を妨げないようにする。実際の自律開発時間はランナー側で制御する。
 
-スクリプトは初期雛形であり、Windows PC上でのPowerShell構文確認・Task Scheduler登録・2タスクのスモークテスト前に本番運用済みとは扱わない。初回は`autonomous/config.psd1`の`MaxRunsPerDay`を2にして、テスト用タスク2件だけで挙動を確認してから通常値に戻す。
+スクリプトは初期雛形であり、Windows PC上でのPowerShell構文確認・Task Scheduler登録・2タスクのスモークテスト前に本番運用済みとは扱わない。初回は`autonomous/config.local.psd1`（Git管理外）で`MaxRunsPerDay = 2`等を設定し、テスト用タスク2件だけで挙動を確認してから値を戻す。`autonomous/config.psd1`（共通設定）は編集しない。編集するとworktreeがdirtyになり、T-000が利用者変更として停止する。
 
 ## 11. 利用上限・課金
 - Claude Proの利用枠はClaudeアプリ/Claude Code間で共有される。日中の連続実行が常に可能とは限らない。
@@ -264,3 +271,85 @@ GitHub公式の現行案内では、protected branches / rulesetsはpublic repos
 | force push / remote branch deletion | 禁止 |
 | `--admin`による保護回避 | 禁止 |
 | Azure本番デプロイ・課金変更 | 禁止 |
+
+### 14.5 main保護ルールの確認（必須3項目・GitHub画面での確認手順）
+
+自律mergeの前提となる**必須設定**は次の3つ（2026-12-08 利用者指示、MU-D017）。
+
+| 必須設定 | ブランチ保護（classic）での名称 | Ruleset での名称 |
+|---|---|---|
+| PR必須 | Require a pull request before merging | Require a pull request before merging |
+| required status check `quality` | Require status checks to pass before merging → `quality` を追加 | Require status checks to pass → `quality` を追加 |
+| Force Push禁止 | Allow force pushes を**オフ** | Block force pushes を**オン** |
+
+推奨（未設定でも警告のみ）: branch deletion禁止（Allow deletionsオフ／Restrict deletionsオン）、管理者を含める（Do not allow bypassing the above settings／Rulesetのbypass listを空にする）。必須Approve数は0のままにする（1以上にすると自律mergeは止まる）。
+
+**自動確認**: `pwsh -NoProfile -File autonomous/check-main-protection.ps1`（読み取り専用のGETのみ）。classic保護とRulesetの両方を読み、どちらかで必須3項目が満たされれば`MAIN_PROTECTION=VERIFIED`（exit 0）。不足は`INCOMPLETE`／`NOT_CONFIGURED`（exit 2）。権限不足・APIエラーは成功扱いにせず`UNVERIFIABLE`（exit 3）。`merge-approved-pr.ps1`は`VERIFIED`以外ではmergeしない。`setup-check.ps1`と`prepare-task-branch.ps1`も結果を表示する。Claude Codeの対話/自律セッションは`gh api`を直接実行できない（denyルール）。確認はこのスクリプトを通す。
+
+**利用者がGitHub画面で確認する手順**（APIで確認できない場合）:
+1. ブラウザでリポジトリを開き、**Settings** → 左メニュー **Code and automation** → **Branches** を開く。
+2. **Branch protection rules** に `main` のルールがあれば **Edit** を開き、次を確認する。
+   - ☑ Require a pull request before merging（Required approvals は 0）
+   - ☑ Require status checks to pass before merging、検索欄で `quality` を選び一覧に表示されている（一度でも`quality`ジョブが実行済みでないと候補に出ない）
+   - ☐ Allow force pushes（オフ）
+   - 推奨: ☐ Allow deletions（オフ）、☑ Do not allow bypassing the above settings
+3. Rulesetを使う場合は **Settings** → **Rules** → **Rulesets** で、Target branchesに `main`（またはDefault）を含み **Enforcement status: Active** のRulesetを開き、次を確認する。
+   - ☑ Require a pull request before merging
+   - ☑ Require status checks to pass → `quality`
+   - ☑ Block force pushes
+   - 推奨: ☑ Restrict deletions、**Bypass list** が空
+4. 確認後、`.\autonomous\check-main-protection.ps1`（または`setup-check.ps1`）を利用者のターミナルで実行し、`MAIN_PROTECTION=VERIFIED`を確認する。画面で確認した結果は`.autonomous-dev/BLOCKERS.md`のGH-SETUP-001に日時と確認者を追記する。画面確認だけではガードスクリプトのmerge条件は満たされない（APIで`VERIFIED`となる必要がある）。
+
+
+
+## 15. ランタイム状態・ローカル設定・worktree判定（v0.6.2、ADR-011）
+
+T-000-BLOCK-001（2026-12-08初回起動時）では、ランナーが更新する`RUN_STATE.md`がGit追跡されており、利用者のローカル設定変更（`config.psd1`）と合わせてworktreeがdirtyと判定され、T-000が停止した。さらに、停止したrunが記録した`BLOCKERS.md`の未コミット変更が次回runで利用者変更と区別できない構造だった。以下で構造的に再発を防ぐ。
+
+### 15.1 ファイルの区分
+
+| 区分 | ファイル | Git | 書き込み主体 | clean判定 |
+|---|---|---|---|---|
+| ランタイム | `.autonomous-dev/RUN_STATE.md`, `RUN_COUNTER.json`, `RUNNING.lock`, `STOP`, `RUNNER_EVENTS.md`, `WORKTREE_OWNERSHIP.json`, `logs/*`（`logs/README.md`除く） | 管理外（`.gitignore`・未追跡） | ランナー・制御スクリプト | 対象外 |
+| PC固有設定 | `autonomous/config.local.psd1` | 管理外 | 利用者 | 対象外 |
+| 共通設定 | `autonomous/config.psd1`, `config.local.example.psd1` | 管理 | PR経由 | 対象（変更は利用者変更） |
+| 作業記録 | `.autonomous-dev/PROGRESS.md`, `TASKS.md`, `BLOCKERS.md`, `DECISIONS.md`, `DAILY_REPORT.md`, `reviews/*` | 管理 | Claude Codeセッション | 所有判定（§15.3） |
+| その他 | コード・docs等 | 管理 | タスク | 対象 |
+
+ランナーは作業記録を書かない。CLI未検出・認証・利用上限・STOP等のランナー事象は`RUNNER_EVENTS.md`（ローカル）に記録し、`status.ps1`で表示する。`publish-pr.ps1`はランタイムファイルを追加・変更するcommitのpushを拒否する（旧版で追跡されていたランタイムファイルの追跡解除＝削除は許可）。`scripts/validate_project.py`（CIの`quality`）はランタイムファイルが`.gitignore`に列挙され、追跡されていないことを検査する。
+
+### 15.2 共通設定とローカル設定
+
+- `autonomous/config.psd1`: 共通の既定値（Git管理）。利用者は編集しない。
+- `autonomous/config.local.psd1`: PC固有の上書き（Git管理外）。`config.local.example.psd1`をコピーして作成する。
+- 全スクリプトは`autonomous/lib/AutonomousCommon.ps1`の`Get-AutonomousConfig`で「共通→ローカル」の順に読み、ローカル値を優先する。
+- ローカルで上書きできるキーは`StartAt`, `EndAt`, `ScheduleIntervalMinutes`, `MaxTurnsPerRun`, `MaxRunsPerDay`, `Model`, `RetryDelayMinutes`, `MaxConsecutiveErrors`, `RecheckMinutes`, `LogRetentionDays`に限定する。`GitHubBaseBranch`, `GitHubBranchPrefix`, `GitHubRequiredCheck`等の安全設定は上書き不可（指定するとエラーで起動停止）。
+- 値検証: `StartAt`/`EndAt`は`HH:mm`かつ`EndAt > StartAt`、回数・分は正の整数。
+
+### 15.3 worktree分類（`autonomous/worktree-status.ps1`）
+
+`git status --porcelain -z --untracked-files=all`の各パスを次に分類する。
+
+| 結果 | 条件 | 動作 |
+|---|---|---|
+| `CLEAN` | 変更なし（ランタイムはignoreされ表示されない） | 続行 |
+| `AUTONOMOUS_RECORDS_ONLY` | 作業記録の未コミット変更で、`WORKTREE_OWNERSHIP.json`のハッシュと一致 | 続行。タスクブランチへ持ち越し、タスクと一緒にcommitしてよい |
+| `USER_CHANGES` | 上記以外の変更が1つでもある | 安全停止。stage/commit/stash/破棄/上書きをしない（exit 2） |
+
+所有判定: ランナーはClaude run直前に変更パスとSHA-256を記録し、run直後に`WORKTREE_OWNERSHIP.json`を更新する。作業記録のうち「run前はclean（またはrun前から自律所有かつ未編集）で、run中に変更されたもの」だけを自律所有とする。run前から利用者が編集していた記録、run後に利用者が再編集した記録（ハッシュ不一致）、作業記録以外のファイル（コード・docs・設定）は自律所有にしない。マニフェストが壊れている場合は「所有なし」として扱う（判定を緩めない）。制約: Claude run実行中に利用者が同じ記録ファイルを編集した場合は区別できないため、実行中（`RUNNING.lock`存在中）は作業記録を編集しない。
+
+ランナーはClaude起動前に分類し、`USER_CHANGES`ならrun回数を消費せず`RecheckMinutes`待機して再確認する（`RUN_STATE: WAITING / BLOCKED_USER_CHANGES`）。
+
+### 15.4 タスクブランチへの遷移（`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`）
+
+1. worktreeを分類し、`USER_CHANGES`なら何も変更せず`PREPARE=STOP_USER_CHANGES`（exit 2）。
+2. `git fetch origin`し、`origin/main`（初期ベースライン）が存在しなければ`STOP_NO_BASELINE`。
+3. 同じTask IDの`autonomous/<TASK-ID>-*`ブランチがローカルまたはoriginにあれば、それへ切り替えて再開（`RESUMED`）。複数あれば`STOP_AMBIGUOUS_TASK_BRANCH`。
+4. なければローカル`main`をfast-forwardのみで更新し（不可なら`STOP_BASE_DIVERGED`、書き換えない）、`origin/main`から`--no-track`で`autonomous/<TASK-ID>-<slug>`を作成（`CREATED`）。upstreamをmainにしないため、誤ってmainへpushする経路を作らない。
+5. main保護ルール（§14.5）と最新のmain CI（`quality`、mainへのpushでも実行）を表示する。保護ルールが`VERIFIED`でなくてもブランチ作成・push・PR作成は可能だが、mergeは拒否される。
+
+現在ブランチが`autonomous/bootstrap-ci`等であること自体は停止理由にしない。既存ブランチ・利用者の変更は削除・上書きしない（`bootstrap-ci`はそのまま残る）。
+
+### 15.5 回帰テスト
+
+`pwsh -NoProfile -File autonomous/tests/run-tests.ps1`（依存なし。一時Gitリポジトリとテスト用`gh`関数を使用し、実リポジトリ・GitHubに触れない）。CIの`quality`でも実行する。テスト項目は`docs/10_test_plan.md` §11。

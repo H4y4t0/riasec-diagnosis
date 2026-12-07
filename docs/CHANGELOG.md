@@ -1,4 +1,4 @@
-<!-- Project: RIASEC診断 / Version: 0.4.0-draft / Updated: 2026-12-07 -->
+<!-- Project: RIASEC診断 / Version: 0.6.2-draft / Updated: 2026-12-08 -->
 # ドキュメント変更履歴
 
 ## 0.1.0-draft - 2026-12-07
@@ -58,3 +58,12 @@
 - ユーザー許可により、日中自律開発で`autonomous/*`ブランチへのGitHub push、PR作成/更新、required `quality`チェック通過後のPR経由`main` squash mergeを許可。
 - push/mergeは専用PowerShellガードスクリプトに限定。`main`直接push、force push、直接merge、`--admin`、remote branch deletion、Azure公開・課金変更は禁止継続。
 - `docs/WORKFLOW.md`、`.autonomous-dev/DECISIONS.md`等に残っていたv0.5時点の旧禁止方針を履歴として明示し、現行ルールとの矛盾を解消。
+
+
+## 0.6.2-draft - 2026-12-08
+- T-000-BLOCK-001（初回起動時のdirty判定による停止）の構造的再発防止（ADR-011、`docs/16` §15）。
+- ランタイム状態（RUN_STATE/RUN_COUNTER/RUNNING.lock/STOP/RUNNER_EVENTS/WORKTREE_OWNERSHIP/logs）をGit管理外化し、`RUN_STATE.md`の追跡を解除。ランナーは作業記録を書かない。
+- 共通設定`autonomous/config.psd1`とPC固有設定`autonomous/config.local.psd1`（Git管理外、allowlist上書き）を分離。
+- worktree分類（CLEAN/AUTONOMOUS_RECORDS_ONLY/USER_CHANGES）、`bootstrap-ci`等からのタスクブランチ遷移、読み取り専用・fail-closedのmain保護ルール確認を追加。mergeは保護ルール`VERIFIED`時のみ。
+- main保護ルールの必須項目をPR必須・required `quality`・Force Push禁止の3つに整理し、GitHub画面での確認手順を追加（`docs/16` §14.5）。
+- ランナー回帰テスト（17件）を追加し、CIの`quality`で実行。mainへのpushでもCIを実行。

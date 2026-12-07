@@ -79,4 +79,5 @@ Must要件、全テスト、法務/権利/プライバシーチェック、免�
 - mainへの統合はPR経由のsquash mergeのみ。`autonomous/merge-approved-pr.ps1`は必須`quality`checkがpassし、PR head SHAが検証後に変わっていない場合だけ実行する。
 - mainへの直接push、force push、`--admin`、直接git mergeは禁止。
 - `.github/workflows/ci.yml`の`quality`をGitHub側のmain branch protectionでrequired status checkに設定する。
+- ランタイム状態（RUN_STATE等）・PC固有設定（`config.local.psd1`）はGit管理外とし、worktree分類・タスクブランチ遷移・保護ルール確認はガードスクリプトで行う（ADR-011、`docs/16` §15）。
 - 初期ベースラインをGitHubのmainへ置く作業、GitHub CLIのログイン、branch protection設定は初回セットアップ時の利用者作業とする。

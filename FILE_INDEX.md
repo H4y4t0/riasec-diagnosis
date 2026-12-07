@@ -5,7 +5,6 @@
 - `.autonomous-dev/DECISIONS.md`
 - `.autonomous-dev/PROGRESS.md`
 - `.autonomous-dev/README.md`
-- `.autonomous-dev/RUN_STATE.md`
 - `.autonomous-dev/TASKS.md`
 - `.autonomous-dev/logs/README.md`
 - `.autonomous-dev/reviews/README.md`
@@ -26,16 +25,23 @@
 - `assets/characters/source/R/README.md`
 - `assets/characters/source/S/README.md`
 - `autonomous/autonomous-dev.ps1`
+- `autonomous/check-main-protection.ps1`
+- `autonomous/config.local.example.psd1`
 - `autonomous/config.psd1`
 - `autonomous/emergency-stop.ps1`
 - `autonomous/install-scheduled-task.ps1`
+- `autonomous/lib/AutonomousCommon.ps1`
 - `autonomous/merge-approved-pr.ps1`
+- `autonomous/prepare-task-branch.ps1`
 - `autonomous/publish-pr.ps1`
 - `autonomous/remove-scheduled-task.ps1`
 - `autonomous/setup-check.ps1`
 - `autonomous/start.ps1`
 - `autonomous/status.ps1`
 - `autonomous/stop.ps1`
+- `autonomous/tests/fake-gh/gh.ps1`
+- `autonomous/tests/run-tests.ps1`
+- `autonomous/worktree-status.ps1`
 - `docs/01_requirements.md`
 - `docs/02_architecture.md`
 - `docs/03_basic_design.md`
@@ -65,7 +71,6 @@
 - `docs/review/initial_self_review.md`
 - `docs/templates/adr_template.md`
 - `docs/templates/work_record_template.md`
-- `scripts/__pycache__/validate_project.cpython-313.pyc`
 - `scripts/validate_project.py`
 
-合計: 67 files
+合計: 72 files

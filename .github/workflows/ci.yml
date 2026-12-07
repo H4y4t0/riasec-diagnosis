@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - "autonomous/**"
+      # Post-merge verification of main; prepare-task-branch.ps1 reports its latest result.
+      - main
   pull_request:
     branches:
       - main
@@ -31,6 +33,10 @@ jobs:
 
       - name: Validate project documents and policy
         run: python scripts/validate_project.py
+
+      - name: Autonomous runner regression tests
+        shell: pwsh
+        run: ./autonomous/tests/run-tests.ps1
 
       - name: Set up Node.js
         if: ${{ hashFiles('package.json') != '' }}

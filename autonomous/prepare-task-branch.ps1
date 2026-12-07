@@ -1,0 +1,32 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)][string]$TaskId,
+    [Parameter(Mandatory = $true)][string]$Slug
+)
+# Guarded transition to `autonomous/<TaskId>-<Slug>` from any branch (including autonomous/bootstrap-ci).
+# - Stops (exit 2) when user changes exist; never stages, commits, stashes, discards or deletes anything.
+# - Resumes an existing local/remote branch for the same task instead of creating a duplicate.
+# - Otherwise fast-forwards local main (if present) and creates the branch from origin/main without upstream tracking.
+# - Reports main protection and the latest main CI run. Unverified protection does not block branch creation,
+#   but merge-approved-pr.ps1 will refuse to merge.
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib/AutonomousCommon.ps1')
+$projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot
+Set-Location $projectRoot
+
+if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Write-Output 'PREPARE=STOP_GH_MISSING'; exit 2 }
+& gh auth status --hostname github.com *> $null
+if ($LASTEXITCODE -ne 0) { Write-Output 'PREPARE=STOP_GH_AUTH'; exit 2 }
+
+$r = Invoke-PrepareTaskBranch -ProjectRoot $projectRoot -TaskId $TaskId -Slug $Slug -Config $config
+Write-Output "PREPARE=$($r.Result)"
+Write-Output "BRANCH=$($r.Branch)"
+Write-Output "PREVIOUS_BRANCH=$($r.PreviousBranch)"
+Write-Output "MAIN_PROTECTION=$($r.MainProtection)"
+Write-Output "MAIN_CI=$($r.MainCi)"
+foreach ($p in $r.CarriedRecords) { Write-Output "CARRIED_RECORD=$p" }
+foreach ($m in $r.Messages) { Write-Output "NOTE=$m" }
+if ($r.Result -in @('CREATED', 'RESUMED')) { exit 0 }
+exit 2
