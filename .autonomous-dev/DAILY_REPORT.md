@@ -74,3 +74,10 @@
 - 設計書更新: なし（矛盾がなかったため）。
 - テスト: `python scripts/validate_project.py` Pass。
 - 次の作業: T-002 QBank-0.1の質問品質レビュー。
+
+## 2026-12-08 — T-002 QBank-0.1の質問品質レビュー
+- 作業ID: T-002（ブランチ`autonomous/T-002-qbank-quality-review`、`PREPARE=CREATED`、`MAIN_PROTECTION=VERIFIED`）。T-001をDONE（PR #4 merge済み）へ更新。
+- 変更: `.autonomous-dev/reviews/T-002_qbank_quality_review.md`（新規）、TASKS/PROGRESS/DECISIONS(MU-D022)/DAILY_REPORT。質問文・設計書は変更なし。
+- 結果: 36問評価。OK14／軽微13／推奨9（I-06, A-02, S-02, S-05, E-01, E-03, E-05, E-06, C-06）。複合文・難語・タイプ間重複・経験前提を指摘し、新規起草の修正案を記録。
+- テスト: `python scripts/validate_project.py` 実行（下記コミット前確認）。予備テストは未実施。
+- 次の作業: ユーザーによる修正案採否→QBank-0.2。独立タスクはT-003（結果コンテンツ）、T-004（Next.js基盤）、T-012。

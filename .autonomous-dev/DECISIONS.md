@@ -46,3 +46,4 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D019 | 2026-12-08 | タスクブランチ遷移を`prepare-task-branch.ps1`に一本化。任意ブランチから`origin/main`ベースで`--no-track`作成、既存タスクブランチは再開、mainはfast-forwardのみ、ブランチ削除・reset・stashなし | 指示§4。`bootstrap-ci`にいることを停止理由にしない | T-000以降の全タスク |
 | MU-D020 | 2026-12-08 | CIの`quality`でランナー回帰テストを実行し、mainへのpush時にもCIを実行する。追跡されていた`scripts/__pycache__/*.pyc`（生成物）を追跡解除し`__pycache__/`をignore | 指示§6・§1（実行時生成物の方針統一）。main CI状態をT-000で確認可能にするため | ci.yml、FILE_INDEX |
 | MU-D021 | 2026-12-08 | `merge-approved-pr.ps1`のmerge確認は`state=MERGED`（または`CLOSED`かつ`mergedAt`あり）を成功とし、最大約15秒再確認する。T-000Bとして別PRで修正 | PR #1で、GitHub上はmerge済みなのにスクリプトが`CLOSED`を要求して失敗終了した実績（`gh pr view`の実出力: state=MERGED） | merge、全タスクの完了処理 |
+| MU-D022 | 2026-12-08 | T-002では質問文を変更せず、36問の評価と修正案のみ`reviews/T-002_qbank_quality_review.md`へ記録する。採用はユーザーレビュー後にQBank-0.2として行う | docs/14 §8がユーザーレビュー後の変更をQBank-0.2と定める。質問文は権利・内容の公開前ゲート対象で、自律判断で確定しない | T-006, T-007, 質問バンク |
