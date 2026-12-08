@@ -111,3 +111,10 @@
 - 未実施: ブラウザーでの再読み込み復元・キーボード・モバイル幅の実機/E2E確認、実ネットワーク監視（Playwright導入はT-011）。ユニットテストはStorage注入でJSON検証・破棄・保存失敗まで確認済み。
 - 範囲外: 採点・結果（T-007/T-008）。完了画面は「結果は準備中」で、完了時にドラフトを削除する（結果計算への受け渡しはT-007/T-008で接続）。
 - 次: T-007（採点）。T-012も独立して実行可能。
+
+## 2026-12-08 T-007 採点・順位・上位2タイプ判定
+- 作業ID: T-007（ブランチ`autonomous/T-007-scoring`）。T-006をDONE（PR #10）へ更新。
+- 変更: `src/lib/diagnosis/scoring.ts`（`diagnose`純粋関数、`scoreFromSum`、`validateDefinition`、`ALGORITHM_VERSION=ALG-0.1`）、`scoring.test.ts`（T-SCORE-001〜012＋式・ランダム300件の不変条件）。順位は整数合計で比較し浮動小数点誤差を排除、同点はR→I→A→S→E→Cで固定、`tied`/`tieInTopTwo`を保持。不正入力（未回答・範囲外・未知ID・定義不備）はResult型で返し例外・ログなし。
+- テスト: `npm run lint`/`typecheck`/`test`(34件)/`build`、`validate_project.py` Pass。
+- 範囲外: 結果画面への接続（T-008）。Quizの完了画面は従来どおり暫定表示。
+- 次: T-008（結果画面）またはT-012。
