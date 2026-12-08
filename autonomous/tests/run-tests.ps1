@@ -239,6 +239,16 @@ try {
         Assert-Equal 0 (Invoke-Hook '{not json').Code 'malformed input fails open'
     }
 
+    Test-Case '3e. Base branch checked out in another worktree is detected (merge-approved-pr leaves that worktree alone)' {
+        $repo = New-TestRepo 'otherworktree'
+        Assert-True (-not (Test-BranchCheckedOutElsewhere -ProjectRoot $repo -Branch 'main')) 'main not checked out anywhere yet'
+        $second = Join-Path $tempRoot 'otherworktree-second'
+        Invoke-TestGit $repo @('worktree', 'add', '--quiet', $second, 'main') | Out-Null
+        Assert-True (Test-BranchCheckedOutElsewhere -ProjectRoot $repo -Branch 'main') 'main used by the second worktree'
+        Assert-True (-not (Test-BranchCheckedOutElsewhere -ProjectRoot $second -Branch 'main')) 'not "elsewhere" from the worktree that has it'
+        Assert-True (-not (Test-BranchCheckedOutElsewhere -ProjectRoot $repo -Branch 'autonomous/bootstrap-ci')) 'current branch of this worktree is not elsewhere'
+    }
+
     # 4. RUN_COUNTER and logs
     Test-Case '4. Repeated RUN_COUNTER updates, logs and the ownership manifest never make the tree dirty' {
         $repo = New-TestRepo 'counter'

@@ -111,11 +111,7 @@ if (-not (Test-PullRequestMerged $after)) {
 # If main is already checked out in another worktree (e.g. the runner's), git refuses to switch here:
 # the merge itself is confirmed, so report it and leave this worktree detached at the merged commit.
 $currentBranch = Invoke-Git @('branch','--show-current')
-$baseInOtherWorktree = $false
-if ($currentBranch -ne $baseBranch) {
-    $worktreeList = Invoke-Git @('worktree','list','--porcelain')
-    $baseInOtherWorktree = $worktreeList -match ("(?m)^branch refs/heads/" + [regex]::Escape($baseBranch) + "$")
-}
+$baseInOtherWorktree = ($currentBranch -ne $baseBranch) -and (Test-BranchCheckedOutElsewhere -ProjectRoot $projectRoot -Branch $baseBranch)
 if ($baseInOtherWorktree) {
     Invoke-Git @('fetch','--quiet','origin',$baseBranch) | Out-Null
     Invoke-Git @('switch','--detach',('origin/' + $baseBranch)) | Out-Null

@@ -482,6 +482,19 @@ function Get-MainCiStatus {
 # Never stages, commits, stashes, discards, deletes or force-updates anything.
 # Autonomous-owned record changes are carried across `git switch`; if Git refuses
 # because of a conflict, nothing is changed and the result is STOP_*.
+# True when $Branch is checked out in a worktree other than $ProjectRoot (git refuses to switch to it there).
+function Test-BranchCheckedOutElsewhere {
+    param([Parameter(Mandatory)][string]$ProjectRoot, [Parameter(Mandatory)][string]$Branch)
+    $here = ([IO.Path]::GetFullPath((Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', '--show-toplevel')).Text) -replace '\\', '/').TrimEnd('/')
+    $list = (Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('worktree', 'list', '--porcelain')).Text -split '\r?\n'
+    $path = $null
+    foreach ($line in $list) {
+        if ($line -like 'worktree *') { $path = ([IO.Path]::GetFullPath($line.Substring(9)) -replace '\\', '/').TrimEnd('/') }
+        elseif ($line -eq "branch refs/heads/$Branch" -and $null -ne $path -and $path -ne $here) { return $true }
+    }
+    return $false
+}
+
 function Invoke-PrepareTaskBranch {
     param(
         [Parameter(Mandatory)][string]$ProjectRoot,
