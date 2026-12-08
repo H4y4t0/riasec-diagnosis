@@ -139,3 +139,11 @@
 - 変更: `src/lib/analytics/{events,appinsights}.ts`、`src/components/Analytics.tsx`、layout/Quiz接続、`events.test.ts`、依存`@microsoft/applicationinsights-web@3.4.6`追加
 - テスト: lint/typecheck/vitest 47件/build すべてPass。実ブラウザーでのネットワーク・Cookie検証はT-011で実施（未実施）。Azureリソース作成・接続文字列設定は未実施（B-005）
 - 次: T-009、T-011
+
+## 2026-12-08 T-009 キャラクター個別素材・結果カードPNG
+- 作業ID: T-009（ブランチ`autonomous/T-009-character-card`）。T-010をDONE（PR #14）へ更新。
+- 変更: `scripts/crop_characters.mjs`（基準画像からラベル文字を除いた矩形クロップのみ。リサイズ・色変更・背景除去なし）、`assets/characters/source/{R..C}/riasec-*-crop.png`（作業用）、`public/images/characters/{r..c}/riasec-*-primary.png`（派生）、`src/lib/card/{layout,render}.ts`（1080×1350のCanvas描画、2位は上部帯の補助色、個人情報・回答明細なし）、`CharacterImage.tsx`、Result（1位キャラ表示、カード保存ボタン、`card_save`固定イベント接続、失敗時も結果画面は継続）、`layout.test.ts`。
+- テスト: lint/typecheck/vitest 50件/build、`validate_project.py` Pass。切り出しは目視で他キャラ・ラベル文字の混入なしを確認。
+- 未実施: 実ブラウザーでのPNG保存・日本語フォント・モバイル表示確認（T-011）。
+- 注意: 背景は不透明のまま（クリーム色）。透過化は造形に触れうるため行わない。画像は権利ゲートLC-001未解消のため公開不可（`public/`にあるが本番デプロイは人手ゲート）。
+- 次: T-011（品質検証）。

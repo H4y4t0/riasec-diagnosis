@@ -85,14 +85,14 @@
 
 ### T-009 キャラクター個別素材・カード画像
 - Priority: P2
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 実装・ローカルテストPass、PR merge後にDONE）
 - Depends: T-005,T-008
 - Scope: 提供された集合画像の構図/色/輪郭を維持した6体個別素材の切り出し方針、1080×1350カード、PNG保存
 - Acceptance: 原本を保持、造形変更なし、各キャラクターを個別表示できる。権利確認前は公開素材とみなさない
 
 ### T-010 Application Insights固定イベント
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-08 実装・ローカルテストPass、PR merge後にDONE）
+- Status: DONE（2026-12-08 PR #14 squash merge `a8ecf76`。`card_save`はT-009で接続）
 - Depends: T-004,T-006
 - Scope: ページビュー、診断開始、完了、カード保存等の固定イベント。Cookie/SDKストレージ無効化
 - Acceptance: 回答・スコア・2文字コードを送らない。ローカル設定で接続文字列がない場合もアプリが正常動作。Azureリソース作成・課金は行わない
