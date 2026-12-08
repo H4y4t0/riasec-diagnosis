@@ -1,2 +1,7 @@
 :root { color-scheme: light; }
-body { margin: 0; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; color: #1a1a1a; background: #fff; line-height: 1.7; }
+body { margin: 0; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; color: #263238; background: #fffdf9; line-height: 1.75; }
+a { color: #385b78; }
+a:focus-visible, button:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+h1 { font-size: 1.75rem; line-height: 1.4; }
+h2 { font-size: 1.3rem; line-height: 1.4; margin-top: 2rem; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

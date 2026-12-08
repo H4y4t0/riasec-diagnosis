@@ -96,3 +96,10 @@
 - テスト: `npm run lint`/`typecheck`/`test`/`build` Pass（ローカル、Node 24）。`out/`約0.65MB。CIはNode 22で実行（PR checkで確認）。
 - 範囲外: サーバー機能・DB・API・認証・解析SDKは追加していない。Node 22でのローカル実行は未実施。
 - 次: T-005（共通レイアウト・トップ）、T-006/T-007は依存するQBank-0.2の採否待ち。
+
+## 2026-12-08 T-005 共通レイアウト・トップ・タイプ紹介
+- 作業ID: T-005（ブランチ`autonomous/T-005-layout-top-types`）。T-004をDONE（PR #8）へ更新。
+- 変更: `src/components/SiteShell`（スキップリンク・ヘッダー・フッター、ランドマーク）、`src/content/types.ts`（6タイプ静的定義、docs/17 §2準拠）、`/`・`/types`・`/privacy`・`/terms`、グローバルCSS（フォーカス可視・reduced-motion）、Vitest。サービス名は「RIASEC診断」のみ表示し、M&Uは表示しない。キャラクター画像は権利ゲート未解消のため使用せず名称のみ表示。診断CTAは準備中表示（T-006まで無効）。
+- 範囲外/未実施: `/about`（理論説明）・`/contact`（U-009未決）、ブラウザーでの目視・キーボード・モバイル実機確認、axe等の自動a11y検査（T-011）。プライバシー/利用上の注意の文言は案で、公開前に実態と照合が必要。
+- テスト: `npm run lint`/`typecheck`/`test`(2件)/`build` Pass。静的出力に`/`,`/types`,`/privacy`,`/terms`を確認。
+- 次: T-012（権利調査整理）。T-006/T-007はQBank-0.2採否待ち。
