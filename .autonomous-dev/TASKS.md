@@ -57,14 +57,14 @@
 
 ### T-005 共通レイアウト・トップ・タイプ紹介
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE。範囲: 共通レイアウト/トップ/`/types`/`/privacy`/`/terms`。`/about`・`/contact`は対象外）
+- Status: DONE（2026-12-08 PR #9 squash merge `b06bf91`）
 - Depends: T-004
 - Scope: M&U法人名とサービス名RIASEC診断を混同しない表記、トップ、6タイプ紹介、免責・プライバシーのページ
 - Acceptance: モバイル/デスクトップ表示、アクセシビリティの基本テスト
 
 ### T-006 診断UIとsessionStorage
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE。QBank-0.1の質問文をそのまま使用し、QBank-0.2採否後に`docs/14`と`src/content/questions.ts`を同期する）
 - Depends: T-002,T-004
 - Scope: 36問、5段階、進捗、前後移動、入力検証、sessionStorage復元/消去
 - Acceptance: 同一タブ再読み込み復元、完了/再診断で消去、回答内容をネットワーク送信しないテスト

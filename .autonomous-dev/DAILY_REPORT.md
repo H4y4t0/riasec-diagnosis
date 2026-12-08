@@ -103,3 +103,11 @@
 - 範囲外/未実施: `/about`（理論説明）・`/contact`（U-009未決）、ブラウザーでの目視・キーボード・モバイル実機確認、axe等の自動a11y検査（T-011）。プライバシー/利用上の注意の文言は案で、公開前に実態と照合が必要。
 - テスト: `npm run lint`/`typecheck`/`test`(2件)/`build` Pass。静的出力に`/`,`/types`,`/privacy`,`/terms`を確認。
 - 次: T-012（権利調査整理）。T-006/T-007はQBank-0.2採否待ち。
+
+## 2026-12-08 T-006 診断UIとsessionStorage
+- 作業ID: T-006（ブランチ`autonomous/T-006-diagnosis-ui-session-storage`）。T-005をDONE（PR #9）へ更新。
+- 変更: `src/content/questions.ts`（QBank-0.1の36問・回答尺度・説明文、`docs/14`から転記）、`src/lib/quiz/session.ts`（sessionStorage保存/復元/検証/削除。純粋関数＋Storage注入）、`src/components/Quiz.tsx`（1画面1問・5段階ラジオ・進捗・戻る/次へ・未回答エラー・保存失敗通知・最初からやり直す・完了時削除）、`/diagnosis`、トップのCTA有効化。
+- テスト: `npm run lint`/`typecheck`/`test`(18件)/`build` Pass、`validate_project.py` Pass。静的検査で診断UI/保存モジュールにfetch/sendBeacon/localStorage/cookie/consoleが無いことを確認。
+- 未実施: ブラウザーでの再読み込み復元・キーボード・モバイル幅の実機/E2E確認、実ネットワーク監視（Playwright導入はT-011）。ユニットテストはStorage注入でJSON検証・破棄・保存失敗まで確認済み。
+- 範囲外: 採点・結果（T-007/T-008）。完了画面は「結果は準備中」で、完了時にドラフトを削除する（結果計算への受け渡しはT-007/T-008で接続）。
+- 次: T-007（採点）。T-012も独立して実行可能。

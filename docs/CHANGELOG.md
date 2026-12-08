@@ -75,3 +75,6 @@
 
 ## 0.1.0-draft(開発基盤) - 2026-12-08
 - T-004: Next.js Static Export開発基盤（TypeScript/CSS Modules/ESLint/Vitest）を追加。公開対象の機能は未実装。
+
+## 2026-12-08 - T-006 診断UI
+- `/diagnosis`（36問・5段階・sessionStorage一時保存/復元/削除）を実装。質問文はQBank-0.1のまま。設計書の仕様変更はなし。

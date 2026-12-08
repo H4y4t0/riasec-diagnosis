@@ -8,7 +8,7 @@ export default function Home() {
       <p className={styles.lead}>
         36の質問に5段階で答えて、6つの興味の方向のうち、どれに関心が向きやすいかを振り返るための診断です。
       </p>
-      <p className={styles.cta} aria-disabled="true">診断は準備中です</p>
+      <p><Link href="/diagnosis/" className={styles.cta}>診断をはじめる</Link></p>
       <p><Link href="/types/">6タイプの紹介を見る</Link></p>
       <section className={styles.notice} aria-labelledby="notice-title">
         <h2 id="notice-title">ご利用にあたって</h2>
