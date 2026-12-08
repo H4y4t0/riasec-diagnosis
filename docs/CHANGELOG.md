@@ -68,3 +68,4 @@
 - main保護ルールの必須項目をPR必須・required `quality`・Force Push禁止の3つに整理し、GitHub画面での確認手順を追加（`docs/16` §14.5）。
 - ランナー回帰テスト（17件）を追加し、CIの`quality`で実行。mainへのpushでもCIを実行。
 - `merge-approved-pr.ps1`がmerge済みPR（gh `state=MERGED`）を失敗と判定していた不具合を修正（T-000B、回帰テストAR-8）。
+- T-000A-BLOCK-001: `.claude/settings.json`の`permissions.allow`に、読み取り/ブランチ遷移ガードスクリプト3本（`worktree-status.ps1`、`check-main-protection.ps1`、`prepare-task-branch.ps1`）のBash/PowerShell許可ルール計6件を追加。既存のdeny/allowは変更なし。

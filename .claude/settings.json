@@ -33,11 +33,17 @@
     "allow": [
       "Bash(pwsh -NoProfile -File autonomous/publish-pr.ps1 *)",
       "Bash(pwsh -NoProfile -File autonomous/merge-approved-pr.ps1 *)",
+      "Bash(pwsh -NoProfile -File autonomous/worktree-status.ps1)",
+      "Bash(pwsh -NoProfile -File autonomous/check-main-protection.ps1)",
+      "Bash(pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 *)",
       "Bash(gh pr checks *)",
       "Bash(gh pr list *)",
       "Bash(gh pr view *)",
       "PowerShell(pwsh -NoProfile -File autonomous/publish-pr.ps1 *)",
       "PowerShell(pwsh -NoProfile -File autonomous/merge-approved-pr.ps1 *)",
+      "PowerShell(pwsh -NoProfile -File autonomous/worktree-status.ps1)",
+      "PowerShell(pwsh -NoProfile -File autonomous/check-main-protection.ps1)",
+      "PowerShell(pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 *)",
       "PowerShell(gh pr checks *)",
       "PowerShell(gh pr list *)",
       "PowerShell(gh pr view *)"
