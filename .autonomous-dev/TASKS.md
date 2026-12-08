@@ -71,14 +71,14 @@
 
 ### T-007 採点・順位・上位2タイプ判定
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE）
+- Status: DONE（2026-12-08 PR #11 squash merge `f5d7719`）
 - Depends: T-002,T-006
 - Scope: 6問平均を0〜100へ変換し、丸め前スコアの順位、同点時R>I>A>S>E>Cの固定順で上位2つを選ぶ。同点フラグを結果に保持
 - Acceptance: 36問テストケース、同点・小数差・0/100境界、2文字コードが常に生成されることを検証
 
 ### T-008 結果画面・30種類の説明
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE）
 - Depends: T-003,T-007
 - Scope: 6タイプスコア、2文字コード、1位キャラクター、2位の補助表現、30種類の説明
 - Acceptance: 30組み合わせを網羅。キャラクター差分を30体追加しない

@@ -6,6 +6,8 @@ import {
   clearSession, firstUnansweredIndex, getSessionStorage, isComplete, loadSession, saveSession,
   type AnswerMap, type AnswerValue,
 } from "../lib/quiz/session";
+import { diagnose, type DiagnosisResult } from "../lib/diagnosis/scoring";
+import { Result } from "./Result";
 import styles from "./Quiz.module.css";
 
 type Phase = "quiz" | "done";
@@ -24,6 +26,7 @@ function QuizBody() {
   const [phase, setPhase] = useState<Phase>("quiz");
   const [answers, setAnswers] = useState<AnswerMap>(restored?.answers ?? {});
   const [index, setIndex] = useState(restored?.currentQuestionIndex ?? 0);
+  const [result, setResult] = useState<DiagnosisResult | null>(null);
   const [error, setError] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -67,10 +70,16 @@ function QuizBody() {
       go(missing);
       return;
     }
-    // 診断完了：回答ドラフトを削除する（結果計算・表示はT-007/T-008）。
+    // 診断完了：結果をメモリー上で計算し、成功時のみ回答ドラフトを削除する。結果は保存・送信しない。
+    const outcome = diagnose(QUESTIONS, answers);
+    if (!outcome.ok) {
+      setError(true);
+      return;
+    }
     clearSession(getSessionStorage());
     moved.current = true;
     setSaveFailed(false);
+    setResult(outcome.result);
     setPhase("done");
   }
 
@@ -78,20 +87,15 @@ function QuizBody() {
     clearSession(getSessionStorage());
     moved.current = true;
     setAnswers({});
+    setResult(null);
     setIndex(0);
     setError(false);
     setSaveFailed(false);
     setPhase("quiz");
   }
 
-  if (phase === "done") {
-    return (
-      <section aria-labelledby="done-title">
-        <h1 id="done-title" ref={headingRef} tabIndex={-1}>回答が完了しました</h1>
-        <p>36問すべてに回答しました。結果の表示は現在準備中です。</p>
-        <button type="button" className={styles.secondary} onClick={restart}>最初からやり直す</button>
-      </section>
-    );
+  if (phase === "done" && result) {
+    return <Result result={result} headingRef={headingRef} onRestart={restart} />;
   }
 
   const q = QUESTIONS[index];

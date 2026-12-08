@@ -33,3 +33,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 実リポジトリ: `prepare-task-branch.ps1`で`MAIN_PROTECTION=VERIFIED`、`MAIN_CI=SUCCESS`、タスクブランチ作成を確認。
 - 不具合検出: `merge-approved-pr.ps1`のmerge後判定（state=CLOSED要求）がgh実出力`MERGED`と不一致 → T-000Bで修正。
 - T-000B: `run-tests.ps1` 18 passed / 0 failed（AR-8追加）。
+
+## 2026-12-08 T-008
+- `npm run lint`/`typecheck`/`test`(8ファイル40件)/`build`: Pass。`python scripts/validate_project.py`: Pass。
+- 未実施（Passとしない）: ブラウザー目視・キーボード・モバイル幅・a11y自動検査（T-011）。
