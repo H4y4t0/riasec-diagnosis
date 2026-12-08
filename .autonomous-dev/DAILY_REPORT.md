@@ -89,3 +89,10 @@
 - テスト: `python scripts/validate_project.py` Pass。`git diff --check`は下記コミット前確認。文言のユーザーレビューは未実施。
 - 備考: ローカル`autonomous/config-work-window-0800-2200`ブランチに利用者のconfig.psd1変更（`cbfa308`）が未PRで残る。ADR-011によりPC固有値は`config.local.psd1`が望ましい。T-003-BLOCK-001（main分岐）は解消済みとみなす（mainはorigin/mainと一致）。
 - 次の作業: T-004（Next.js基盤）またはT-012。
+
+## 2026-12-08 T-004 Next.js Static Export開発基盤
+- 作業ID: T-004（T-003はPR #7でmain反映済みのためDONEへ更新）
+- 変更: `package.json`/`package-lock.json`、`next.config.ts`（`output: 'export'`、`trailingSlash`、画像最適化なし）、`tsconfig.json`、`eslint.config.mjs`、`.nvmrc`（22）、`src/app`の最小プレースホルダー（robots noindex）、Vitest疎通テスト、`.gitignore`
+- テスト: `npm run lint`/`typecheck`/`test`/`build` Pass（ローカル、Node 24）。`out/`約0.65MB。CIはNode 22で実行（PR checkで確認）。
+- 範囲外: サーバー機能・DB・API・認証・解析SDKは追加していない。Node 22でのローカル実行は未実施。
+- 次: T-005（共通レイアウト・トップ）、T-006/T-007は依存するQBank-0.2の採否待ち。

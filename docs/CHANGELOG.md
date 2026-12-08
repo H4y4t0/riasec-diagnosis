@@ -72,3 +72,6 @@
 
 ## 0.1.0-draft(結果コンテンツ) - 2026-12-08
 - `17_result_content.md`を新規追加（ContentDraft-0.1）。上位2タイプ順序付き30コードの名称・紹介・興味の傾向・活動例・問いの初稿。未レビュー。`scripts/validate_project.py`に30コード網羅と断定表現の検査を追加。
+
+## 0.1.0-draft(開発基盤) - 2026-12-08
+- T-004: Next.js Static Export開発基盤（TypeScript/CSS Modules/ESLint/Vitest）を追加。公開対象の機能は未実装。
