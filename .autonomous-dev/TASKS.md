@@ -85,7 +85,7 @@
 
 ### T-009 キャラクター個別素材・カード画像
 - Priority: P2
-- Status: IN_PROGRESS（2026-12-08 実装・ローカルテストPass、PR merge後にDONE）
+- Status: DONE（2026-12-09 PR #15 squash merge `b0fde9f`。run 13がmain上に残した未コミット作業を`autonomous/T-009-character-card`へ移して統合。T-009-BLOCK-001は解消）
 - Depends: T-005,T-008
 - Scope: 提供された集合画像の構図/色/輪郭を維持した6体個別素材の切り出し方針、1080×1350カード、PNG保存
 - Acceptance: 原本を保持、造形変更なし、各キャラクターを個別表示できる。権利確認前は公開素材とみなさない
@@ -99,8 +99,8 @@
 
 ### T-011 品質・アクセシビリティ・プライバシー検証
 - Priority: P1
-- Status: TODO
-- Depends: T-005〜T-010
+- Status: TODO（2026-12-09 利用者承認D3: UI改修後に実施）
+- Depends: T-005〜T-010, T-015, T-020, T-023, T-024
 - Scope: Vitest、Playwright、モバイル幅、キーボード、コントラスト、外部通信、依存監査、`out/`容量
 - Acceptance: テスト結果を記録し、重大問題を解消。未実施テストはPassにしない
 
@@ -117,6 +117,75 @@
 - Depends: T-011,T-012
 - Scope: Azureリソース作成、ドメイン、料金・規約、権利ゲート、公開内容の最終判断
 - Acceptance: ユーザーが確認・実行するまで公開しない
+
+## 2026-12-09 全面改善（利用者承認 D1〜D10、提案書「RIASEC診断 全面改善提案」）
+改修の正本は`docs/18_redesign_plan.md`（T-025で作成）。「対話」と記したタスクは利用者との対話セッションのClaude Codeが実施中のため、ランナーは着手しない。
+
+### T-014 自律ランナー停止の再発防止（対話）
+- Priority: P0
+- Status: IN_PROGRESS（対話セッション）
+- Scope: main上のEdit/WriteをPreToolUse hookで拒否、run変更のハッシュ所有記録と`prepare-task-branch`での持ち越し、ログのUTF-8化、ADR-011改訂、回帰テスト
+- Acceptance: 利用者変更の保護停止を弱めない。既存回帰テストを維持し新規テストを追加
+
+### T-015 プライバシー文とApplication Insightsのリファラー修正（SRC-002）
+- Priority: P0
+- Status: TODO
+- Depends: なし
+- Scope: `trackPageView`に`refUri: ""`を渡しリファラーを送らない。`src/app/privacy/page.tsx`の「導入予定」表現を実装状態に合わせ、SDKが付与するブラウザー情報・IP由来の地域情報の扱いを記載。タブ複製時のsessionStorage複製を注記
+- Acceptance: テストでrefUri空を確認。回答・スコア・コードを送らない設計を維持
+
+### T-016 文書整合性修正（DOC-FIX）
+- Priority: P1
+- Status: TODO
+- Depends: なし
+- Scope: 提案書§3の「修正する」項目。ADR-007重複→GitHub側をADR-012へ振り直し参照更新（12:77, DECISIONS:36, TASKS:28）、03:26のU-009誤参照を新U-IDへ、U-014のドメイン部分分離、U-015/U-016欠番注記、docs/10にFR→設計→src→テスト対応表、docs/12にPhase状態欄と§番号修正、CHANGELOG見出し統一、ADR-004/005の状態と実装差異をrecordsへ記録、docs/15 §7に確認者・確認日・証跡列とT-012区分の統合、FILE_INDEX/README/work_log更新、07にALG-0.1明記
+- Acceptance: 仕様を変えない。validate_project.py pass
+
+### T-017 テスト強化（SRC-003/004、2-4）
+- Priority: P1
+- Status: TODO
+- Depends: なし
+- Scope: results.testで5項目すべてをdocs/17と照合し全項目非空検査、30コードのResult描画テスト、questions.testでID形式`Q-{type}-NN`・typeCode妥当性・docs/14との本文/順序同期、固定fixtureによる採点回帰テスト、docs/10へテストID登録。validate_project.pyで完了LCに確認者と証跡があることを検査
+- Acceptance: 既存テストを壊さない。QBank-0.2（T-018）との競合時は後勝ちで同期
+
+### T-018 質問バンクQBank-0.2と回答尺度変更（対話）
+- Priority: P1
+- Status: IN_PROGRESS（対話セッション）
+- Scope: 提案書§5の36問と「あてはまる」尺度。docs/14, 07, 10, ADR, questions.ts
+
+### T-019 デザインシステム（トークン・共通部品）
+- Priority: P1
+- Status: TODO
+- Depends: T-025
+- Scope: docs/18のトークン・書体・部品仕様
+
+### T-020 診断UI 6問×6ページ
+- Priority: P1
+- Status: TODO
+- Depends: T-018, T-019, T-025
+
+### T-021 キャラクター透過PNGとAの猫差し替え（対話）
+- Priority: P1
+- Status: IN_PROGRESS（対話セッション）
+
+### T-022 結果コンテンツContentDraft-0.2
+- Priority: P1
+- Status: TODO
+- Depends: T-025
+
+### T-023 結果画面リデザイン
+- Priority: P1
+- Status: TODO
+- Depends: T-019, T-021, T-022
+
+### T-024 SNS共有カード・OGP
+- Priority: P2
+- Status: TODO
+- Depends: T-019, T-021, T-022
+
+### T-025 改修仕様書docs/18作成（対話）
+- Priority: P0
+- Status: IN_PROGRESS（対話セッション）
 
 ## Task status values
 - TODO: 未着手
