@@ -92,3 +92,6 @@
 - Application Insights固定イベント実装（診断開始/完了、カード保存は定義のみ）。SDKは接続文字列設定時のみ読込、Cookie/ストレージ無効。MU-D028参照。
 
 - 2026-12-08 T-009: 6体個別素材（矩形クロップ、暫定）と1080×1350結果カードPNG保存を実装。docs/records/asset_manifest.md更新。
+
+## 2026-12-09 T-014
+- 自律ランナー停止（T-009-BLOCK-001）の再発防止（ADR-011改訂、`docs/16` §15.3/15.4）。runが残した未コミット変更を記録以外もハッシュで自律所有とし`AUTONOMOUS_CHANGES`としてタスクブランチへ持ち越す。main上の編集をPreToolUse hookで拒否。runログをUTF-8で保存。mainが別worktreeで使用中のときmerge後のローカル切替を省略。ランナー回帰テストAR-3c/AR-3dを追加（20件）。

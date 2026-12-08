@@ -27,6 +27,7 @@ Write-Output "PREVIOUS_BRANCH=$($r.PreviousBranch)"
 Write-Output "MAIN_PROTECTION=$($r.MainProtection)"
 Write-Output "MAIN_CI=$($r.MainCi)"
 foreach ($p in $r.CarriedRecords) { Write-Output "CARRIED_RECORD=$p" }
+foreach ($p in $r.CarriedChanges) { Write-Output "CARRIED_CHANGE=$p" }
 foreach ($m in $r.Messages) { Write-Output "NOTE=$m" }
 if ($r.Result -in @('CREATED', 'RESUMED')) { exit 0 }
 exit 2

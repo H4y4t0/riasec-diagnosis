@@ -238,7 +238,7 @@ Work autonomously within the user's already-approved scope. Do not ask for appro
 
 For the selected task:
 1. Define its scope and acceptance criteria in the work record.
-2. Run `pwsh -NoProfile -File autonomous/worktree-status.ps1`. Runtime files (RUN_STATE.md, RUN_COUNTER.json, RUNNING.lock, STOP, RUNNER_EVENTS.md, WORKTREE_OWNERSHIP.json, logs/, autonomous/config.local.psd1) are Git-ignored and never block. If it reports WORKTREE=USER_CHANGES, do not stage, commit, stash, revert or overwrite those files: record the blocker and end with STOP_BLOCKED. AUTONOMOUS_RECORD lines are uncommitted records from an earlier autonomous run and may be carried into the task branch and committed with the task. Then run `pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 -TaskId <TASK-ID> -Slug <slug>`; it resumes an existing `autonomous/<TASK-ID>-*` branch or creates one from the latest origin/main, from any current branch (including autonomous/bootstrap-ci). Being on another branch is not a blocker. Do not create, delete or reset branches yourself. Use `pwsh -NoProfile -File autonomous/check-main-protection.ps1` to check main protection; never call `gh api` directly.
+2. Run `pwsh -NoProfile -File autonomous/worktree-status.ps1`. Runtime files (RUN_STATE.md, RUN_COUNTER.json, RUNNING.lock, STOP, RUNNER_EVENTS.md, WORKTREE_OWNERSHIP.json, logs/, autonomous/config.local.psd1) are Git-ignored and never block. If it reports WORKTREE=USER_CHANGES, do not stage, commit, stash, revert or overwrite those files: record the blocker and end with STOP_BLOCKED. AUTONOMOUS_RECORD lines are uncommitted records from an earlier autonomous run and may be carried into the task branch and committed with the task. AUTONOMOUS_CHANGE lines are code/doc/asset changes an earlier autonomous run left uncommitted (unchanged since, verified by hash): never discard them; select the IN_PROGRESS task they belong to (see PROGRESS.md/DAILY_REPORT.md), let prepare-task-branch carry them into that task branch (CARRIED_CHANGE lines), review and test them, then commit them with that task. Always run prepare-task-branch BEFORE editing any file; editing files other than .autonomous-dev records on main is refused by a PreToolUse hook. Then run `pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 -TaskId <TASK-ID> -Slug <slug>`; it resumes an existing `autonomous/<TASK-ID>-*` branch or creates one from the latest origin/main, from any current branch (including autonomous/bootstrap-ci). Being on another branch is not a blocker. Do not create, delete or reset branches yourself. Use `pwsh -NoProfile -File autonomous/check-main-protection.ps1` to check main protection; never call `gh api` directly.
 3. Make only the necessary changes.
 4. Run relevant tests, lint, typecheck, build, and diff checks where applicable.
 5. Review the diff for requirement consistency, privacy, security, accessibility, and unintended files.
@@ -264,20 +264,25 @@ Do not output more than one status marker. Put it on the final line.
         $output = @()
         $exitCode = 1
         $snapshotBefore = Get-WorktreeSnapshot -ProjectRoot $ProjectRoot
+        $previousEncoding = [Console]::OutputEncoding
         try {
+            # Claude CLI writes UTF-8; decode it as UTF-8 so Japanese logs are not garbled (T-014).
+            [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
             $output = & claude -p --no-session-persistence --permission-mode auto --permission-prompts none --max-turns $maxTurns --model $model --output-format text $prompt 2>&1
             $exitCode = $LASTEXITCODE
         } catch {
             $output = @($_.Exception.Message)
             $exitCode = 1
+        } finally {
+            [Console]::OutputEncoding = $previousEncoding
         }
         $outputText = ($output | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
         Set-Content -Path $stdoutPath -Value $outputText -Encoding utf8
         try {
             $owned = Update-WorktreeOwnership -ProjectRoot $ProjectRoot -Before $snapshotBefore
-            if ($owned.Count -gt 0) { Add-RunnerReport "run=$runsToday left uncommitted autonomous records (tracked by hash): $(@($owned.Keys) -join ', ')" }
+            if ($owned.Count -gt 0) { Add-RunnerReport "run=$runsToday left uncommitted autonomous changes (tracked by hash; carried into the task branch by the next run): $(@($owned.Keys) -join ', ')" }
         } catch {
-            Add-RunnerReport "run=$runsToday could not update WORKTREE_OWNERSHIP.json; uncommitted records will be treated as user changes. $($_.Exception.Message)"
+            Add-RunnerReport "run=$runsToday could not update WORKTREE_OWNERSHIP.json; uncommitted changes will be treated as user changes. $($_.Exception.Message)"
         }
 
         if (Test-Path $stopPath) {

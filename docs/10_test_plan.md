@@ -113,7 +113,9 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | AR-2 | `config.local.psd1`で`StartAt`/`EndAt`/`MaxRunsPerDay`を変更 | 実効値に反映、共通設定は不変、Git dirtyにならない |
 | AR-2b | ローカル設定でGitHub安全キー・不正値を指定 | 起動エラー（上書き拒否） |
 | AR-3 | 利用者が通常ファイルを編集・追加 | `USER_CHANGES`、ブランチ準備は`STOP_USER_CHANGES`、ブランチ/内容/stash/indexが不変 |
-| AR-3b | 作業記録の所有判定 | run中の記録変更のみ自律所有。run前からの利用者編集・run後の再編集・コード変更・破損マニフェストは`USER_CHANGES` |
+| AR-3b | 所有判定 | run中の変更（記録・コードとも）は自律所有。run前からの利用者編集・run後の再編集・破損マニフェストは`USER_CHANGES` |
+| AR-3c | runがmain上に未コミットのコード・記録を残す（T-009-BLOCK-001） | `AUTONOMOUS_CHANGES`、ブランチ準備で`CREATED`し変更を持ち越す（stash・index・内容不変）。その後の利用者編集は`USER_CHANGES` |
+| AR-3d | PreToolUse hook | main上の通常ファイル編集・新規作成はexit 2、`.autonomous-dev/`記録・タスクブランチ・リポジトリ外・不正入力はexit 0 |
 | AR-4 | RUN_COUNTERとログの反復更新 | `CLEAN` |
 | AR-5 | `bootstrap-ci`（PRなし）からT-000 | `origin/main`から`autonomous/T-000-git-baseline`を作成（upstreamなし）、`bootstrap-ci`不変、自律記録を持ち越し、2回目は`RESUMED` |
 | AR-5b | originだけに既存タスクブランチ | 追跡ブランチとして再開（重複作成しない） |

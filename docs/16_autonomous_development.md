@@ -334,15 +334,18 @@ T-000-BLOCK-001（2026-12-08初回起動時）では、ランナーが更新す�
 |---|---|---|
 | `CLEAN` | 変更なし（ランタイムはignoreされ表示されない） | 続行 |
 | `AUTONOMOUS_RECORDS_ONLY` | 作業記録の未コミット変更で、`WORKTREE_OWNERSHIP.json`のハッシュと一致 | 続行。タスクブランチへ持ち越し、タスクと一緒にcommitしてよい |
+| `AUTONOMOUS_CHANGES` | 作業記録以外（コード・docs・素材）の未コミット変更で、`WORKTREE_OWNERSHIP.json`のハッシュと一致（中断したrunが残した作業） | 続行。破棄せず、その作業が属するIN_PROGRESSタスクのブランチへ持ち越し（`CARRIED_CHANGE`）、レビュー・テスト後にcommitする（T-014） |
 | `USER_CHANGES` | 上記以外の変更が1つでもある | 安全停止。stage/commit/stash/破棄/上書きをしない（exit 2） |
 
-所有判定: ランナーはClaude run直前に変更パスとSHA-256を記録し、run直後に`WORKTREE_OWNERSHIP.json`を更新する。作業記録のうち「run前はclean（またはrun前から自律所有かつ未編集）で、run中に変更されたもの」だけを自律所有とする。run前から利用者が編集していた記録、run後に利用者が再編集した記録（ハッシュ不一致）、作業記録以外のファイル（コード・docs・設定）は自律所有にしない。マニフェストが壊れている場合は「所有なし」として扱う（判定を緩めない）。制約: Claude run実行中に利用者が同じ記録ファイルを編集した場合は区別できないため、実行中（`RUNNING.lock`存在中）は作業記録を編集しない。
+所有判定: ランナーはClaude run直前に変更パスとSHA-256を記録し、run直後に`WORKTREE_OWNERSHIP.json`を更新する。ランタイム以外の全パスのうち「run前はclean（またはrun前から自律所有かつ未編集）で、run中に変更されたもの」だけを自律所有とする（2026-12-09 T-014で作業記録以外にも拡張。T-009-BLOCK-001でrunが残したコードを利用者変更と判定し半日停止したため）。run前から利用者が編集していたファイル、run後に利用者が再編集したファイル（ハッシュ不一致）は自律所有にしない。マニフェストが壊れている場合は「所有なし」として扱う（判定を緩めない）。制約: Claude run実行中に利用者が同じファイルを編集した場合は区別できないため、実行中（`RUNNING.lock`存在中）はランナーの作業ツリーを編集しない（利用者・対話セッションは別worktreeで作業する）。
+
+main上の編集防止: `.claude/settings.json`のPreToolUse hook（`autonomous/hooks/guard-base-branch-edit.ps1`）が、現在ブランチがbase branch（main）の作業ツリーにあるファイルへのEdit/Write/MultiEdit/NotebookEditを拒否する（`.autonomous-dev/`の作業記録は許可）。ブランチ準備前の実装を防ぎ、所有マニフェストは取りこぼし時の回復手段とする。run出力はUTF-8で読み取りログへ保存する。
 
 ランナーはClaude起動前に分類し、`USER_CHANGES`ならrun回数を消費せず`RecheckMinutes`待機して再確認する（`RUN_STATE: WAITING / BLOCKED_USER_CHANGES`）。
 
 ### 15.4 タスクブランチへの遷移（`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`）
 
-1. worktreeを分類し、`USER_CHANGES`なら何も変更せず`PREPARE=STOP_USER_CHANGES`（exit 2）。
+1. worktreeを分類し、`USER_CHANGES`なら何も変更せず`PREPARE=STOP_USER_CHANGES`（exit 2）。`AUTONOMOUS_RECORDS_ONLY`/`AUTONOMOUS_CHANGES`は未コミットのまま新ブランチへ持ち越す（`CARRIED_RECORD`/`CARRIED_CHANGE`。stash・破棄しない）。
 2. `git fetch origin`し、`origin/main`（初期ベースライン）が存在しなければ`STOP_NO_BASELINE`。
 3. 同じTask IDの`autonomous/<TASK-ID>-*`ブランチがローカルまたはoriginにあれば、それへ切り替えて再開（`RESUMED`）。複数あれば`STOP_AMBIGUOUS_TASK_BRANCH`。
 4. なければローカル`main`をfast-forwardのみで更新し（不可なら`STOP_BASE_DIVERGED`、書き換えない）、`origin/main`から`--no-track`で`autonomous/<TASK-ID>-<slug>`を作成（`CREATED`）。upstreamをmainにしないため、誤ってmainへpushする経路を作らない。
