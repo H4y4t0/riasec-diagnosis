@@ -50,14 +50,14 @@
 
 ### T-004 Next.js Static Export開発基盤
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-08 基盤実装・ローカル検証済み、PR merge後にDONE）
+- Status: DONE（2026-12-08 PR #8 squash merge `8f32cb3`）
 - Depends: T-001
 - Scope: Next.js + TypeScript + CSS Modules、静的出力、lint/typecheck/test/build、GitHub ActionsのCIを構築
 - Acceptance: ローカルbuildが成功し`out/`を生成。サーバー機能・DB・業務API・認証を追加しない。`out/`サイズを計測
 
 ### T-005 共通レイアウト・トップ・タイプ紹介
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE。範囲: 共通レイアウト/トップ/`/types`/`/privacy`/`/terms`。`/about`・`/contact`は対象外）
 - Depends: T-004
 - Scope: M&U法人名とサービス名RIASEC診断を混同しない表記、トップ、6タイプ紹介、免責・プライバシーのページ
 - Acceptance: モバイル/デスクトップ表示、アクセシビリティの基本テスト

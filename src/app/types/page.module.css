@@ -1,0 +1,8 @@
+.grid { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 768px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+.card { border: 1px solid #e7e4de; border-radius: 20px; padding: 1rem 1.25rem; background: #fff; }
+.code { display: inline-block; font-weight: 700; font-size: 1.25rem; border: 2px solid #385b78; border-radius: 8px; padding: 0 0.6rem; margin-right: 0.5rem; }
+.card h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+.card p { margin: 0.25rem 0; }
+.meta { color: #5a6472; font-size: 0.9rem; }
