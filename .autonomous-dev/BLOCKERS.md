@@ -26,7 +26,7 @@
 
 ### GH-SETUP-001 — GitHub自律PR運用の初期設定待ち
 - 内容: 初期baselineをmainへpushした専用GitHubリポジトリ、GitHub CLI認証、`quality` required checkを設定するmain branch protectionが必要。
-- 状態: OPEN（初回セットアップ前）
+- 状態: CLOSED（2026-12-08 対話セッションで`gh ruleset view`により確認: Ruleset `protect-main` は Bypass list空「This ruleset cannot be bypassed」、`deletion`ルール有効（Restrict deletions）。必須3項目もVERIFIED）
 - 対応: 利用者がGitHubリポジトリを準備し、初期baselineをmainへpush。`gh auth login`後に`autonomous/setup-check.ps1`を実行。mainの保護ルールでPR必須・`quality`必須・force push禁止・branch deletion禁止・管理者バイパス禁止を設定する。設定後にsetup-checkとPRのqualityチェックを確認して解消する。
 - 注意: 認証トークン、秘密情報、remote URLはこのファイルへ記録しない。
 
@@ -42,7 +42,7 @@
 ### T-000A-BLOCK-001 — ガードスクリプト3本の許可ルール追加（利用者作業）（2026-12-08）
 - 内容: `.claude/settings.json`の`permissions.allow`に、新しいガードスクリプトの許可ルールを追加する必要がある。Claude Codeによる許可ルールの自己変更はauto modeで拒否されたため、利用者が追加する。未追加の場合、自律runでスクリプト実行が拒否されSTOP_BLOCKEDになる可能性がある。
 - 追加するルール（Bash/PowerShell各3件）: `Bash(pwsh -NoProfile -File autonomous/worktree-status.ps1)`、`Bash(pwsh -NoProfile -File autonomous/check-main-protection.ps1)`、`Bash(pwsh -NoProfile -File autonomous/prepare-task-branch.ps1 *)`、および同じ3件の`PowerShell(...)`版。
-- 状態: OPEN
+- 状態: CLOSED（2026-12-08 PR #6 squash merge `e9e314d`で6件を追加）
 
 ### GH-SETUP-001 追記（2026-12-08）
 - `gh repo view`でリポジトリはpublic・default branch=`main`を確認（public repositoryのためGitHub Freeでも保護ルールを利用可能）。
@@ -58,4 +58,4 @@
 ### T-009-BLOCK-001 — 実装を先に作業ツリーへ作成し、タスクブランチ遷移が`STOP_USER_CHANGES`（2026-12-08）
 - 証拠: 私（自律セッション）がmain上で`prepare-task-branch.ps1`の実行より先に実装・doc更新を行ったため、`prepare-task-branch.ps1 -TaskId T-009 -Slug character-card`が`PREPARE=STOP_USER_CHANGES`で停止（ソース/画像変更は自律記録ではないため持ち越し不可）。手順違反は自律側の誤り。
 - 対応: 規定上ブランチの自作・stash・破棄をしないため、T-009の変更（lint/typecheck/vitest50件/build/validate Pass済み）をmain作業ツリーに未コミットで残して停止。利用者が`autonomous/T-009-character-card`へ変更を移す（例: `git switch -c autonomous/T-009-character-card`）か許可すれば、次回runでコミット→`publish-pr.ps1`→merge→TASKS更新を再開できる。
-- 状態: OPEN
+- 状態: CLOSED（2026-12-09 利用者承認D1により対話セッションが`git switch -c autonomous/T-009-character-card`で変更を保持したまま移し、PR #15 squash merge `b0fde9f`。再発防止はT-014（ADR-011改訂））

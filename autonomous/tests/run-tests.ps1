@@ -180,7 +180,7 @@ try {
         $owned = Update-WorktreeOwnership -ProjectRoot $repo -Before $before
         Assert-True ($owned.Contains('.autonomous-dev/BLOCKERS.md')) 'BLOCKERS change from the run is owned'
         Assert-True (-not $owned.Contains('.autonomous-dev/TASKS.md')) 'TASKS was user-dirty before the run and must not become owned'
-        Assert-True (-not $owned.Contains('docs/a.md')) 'non-record files are never owned'
+        Assert-True ($owned.Contains('docs/a.md')) 'a non-record file changed by the run is owned since T-014'
         Set-TestFile $repo 'docs/a.md' 'doc'                         # human reverts the stray code edit
         Invoke-TestGit $repo @('checkout', '--', '.autonomous-dev/TASKS.md') | Out-Null   # test setup only
         $c = Get-WorktreeClassification -ProjectRoot $repo
@@ -190,6 +190,53 @@ try {
         Assert-Equal 'USER_CHANGES' $c.State 'a user edit after the run must be protected'
         Set-Content -LiteralPath (Get-AutonomousStatePaths $repo).Ownership -Value '{not json' -Encoding utf8
         Assert-Equal 'USER_CHANGES' (Get-WorktreeClassification -ProjectRoot $repo).State 'corrupt manifest must not widen ownership'
+    }
+
+    Test-Case '3c. Code/assets left uncommitted on main by a run are AUTONOMOUS_CHANGES and carried into the task branch (T-009-BLOCK-001)' {
+        $env:FAKE_GH_MODE = 'verified'
+        $repo = New-TestRepo 'strandedwork'
+        Invoke-TestGit $repo @('switch', '--quiet', 'main') | Out-Null
+        $before = Get-WorktreeSnapshot -ProjectRoot $repo
+        # Simulated interrupted run: implements on main and records progress, but never commits.
+        Set-TestFile $repo 'docs/a.md' 'implemented on main'
+        Set-TestFile $repo 'src/new.ts' 'export const x = 1'
+        Add-Content -LiteralPath (Join-Path $repo '.autonomous-dev/TASKS.md') -Value 'T-009 IN_PROGRESS' -Encoding utf8
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $before | Out-Null
+        $c = Get-WorktreeClassification -ProjectRoot $repo
+        Assert-Equal 'AUTONOMOUS_CHANGES' $c.State "user=$($c.UserChanges -join ',')"
+        Assert-True (($c.AutonomousChanges -contains 'docs/a.md') -and ($c.AutonomousChanges -contains 'src/new.ts')) "changes: $($c.AutonomousChanges -join ',')"
+        Assert-True ($c.AutonomousRecords -contains '.autonomous-dev/TASKS.md') 'record still reported as record'
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-009' -Slug 'character-card' -Config $baseConfig -SkipGitHub
+        Assert-Equal 'CREATED' $r.Result "prepare: $($r.Messages -join ' | ')"
+        Assert-Equal 'autonomous/T-009-character-card' (Invoke-TestGit $repo @('branch', '--show-current')) 'moved to the task branch'
+        Assert-True ($r.CarriedChanges -contains 'src/new.ts') 'carried change reported'
+        Assert-Equal 'implemented on main' (Get-Content -Raw (Join-Path $repo 'docs/a.md')).Trim() 'work preserved'
+        Assert-Equal '' (Invoke-TestGit $repo @('stash', 'list')) 'nothing stashed'
+        Assert-Equal '' (Invoke-TestGit $repo @('diff', '--cached', '--name-only')) 'nothing staged'
+        # A human touching the stranded work afterwards makes it a protected user change again.
+        Add-Content -LiteralPath (Join-Path $repo 'src/new.ts') -Value '// user' -Encoding utf8
+        Assert-Equal 'USER_CHANGES' (Get-WorktreeClassification -ProjectRoot $repo).State 'later user edit is protected'
+    }
+
+    Test-Case '3d. PreToolUse hook blocks edits on main except .autonomous-dev records; allows task branches and fails open' {
+        $repo = New-TestRepo 'hook'
+        $hook = Join-Path $autonomousDir 'hooks/guard-base-branch-edit.ps1'
+        function Invoke-Hook([string]$Json) {
+            $out = $Json | & pwsh -NoProfile -NonInteractive -File $hook 2>&1
+            return [pscustomobject]@{ Code = $LASTEXITCODE; Text = (($out | ForEach-Object { [string]$_ }) -join ' ') }
+        }
+        function New-Payload([string]$Path) { return (@{ tool_name = 'Edit'; cwd = $repo; tool_input = @{ file_path = $Path } } | ConvertTo-Json -Compress) }
+        Invoke-TestGit $repo @('switch', '--quiet', 'main') | Out-Null
+        $r = Invoke-Hook (New-Payload (Join-Path $repo 'docs/a.md'))
+        Assert-Equal 2 $r.Code "main edit must be blocked: $($r.Text)"
+        Assert-True ($r.Text -match 'prepare-task-branch') 'block message explains the fix'
+        Assert-Equal 2 (Invoke-Hook (New-Payload (Join-Path $repo 'src/deep/new/file.ts'))).Code 'new file in a new folder on main is blocked'
+        Assert-Equal 2 (Invoke-Hook (New-Payload 'docs/a.md')).Code 'relative path resolved against cwd'
+        Assert-Equal 0 (Invoke-Hook (New-Payload (Join-Path $repo '.autonomous-dev/BLOCKERS.md'))).Code 'records may be written on main'
+        Invoke-TestGit $repo @('switch', '--quiet', 'autonomous/bootstrap-ci') | Out-Null
+        Assert-Equal 0 (Invoke-Hook (New-Payload (Join-Path $repo 'docs/a.md'))).Code 'task branch edit allowed'
+        Assert-Equal 0 (Invoke-Hook (New-Payload (Join-Path $tempRoot 'outside.txt'))).Code 'outside any repo allowed'
+        Assert-Equal 0 (Invoke-Hook '{not json').Code 'malformed input fails open'
     }
 
     # 4. RUN_COUNTER and logs

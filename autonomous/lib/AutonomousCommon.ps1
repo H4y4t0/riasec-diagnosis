@@ -256,11 +256,13 @@ function Read-WorktreeOwnership {
     }
 }
 
-# Called by the runner right after a Claude run. A dirty record file becomes
+# Called by the runner right after a Claude run. A dirty path becomes
 # autonomous-owned only if it was clean before the run, or was already owned and
 # unchanged since. Files that were user-dirty before the run never become owned.
-# Non-record paths (code, docs, config) are never owned: a run that leaves them
-# uncommitted requires human review.
+# Since T-014 this covers every non-runtime path (records, code, docs, assets), so
+# work left uncommitted by an interrupted run can be carried into its task branch
+# instead of blocking the runner as a "user change" (T-009-BLOCK-001). Any later
+# edit changes the hash and makes the path a protected user change again.
 function Update-WorktreeOwnership {
     param(
         [Parameter(Mandatory)][string]$ProjectRoot,
@@ -270,7 +272,6 @@ function Update-WorktreeOwnership {
     $after = Get-WorktreeSnapshot -ProjectRoot $ProjectRoot
     $owned = [ordered]@{}
     foreach ($path in ($after.Keys | Sort-Object)) {
-        if (-not (Test-AutonomousRecordPath $path)) { continue }
         $wasDirty = $Before.ContainsKey($path)
         $wasOwned = $wasDirty -and $previousOwned.ContainsKey($path) -and $previousOwned[$path] -eq $Before[$path]
         if (-not $wasDirty -or $wasOwned) { $owned[$path] = $after[$path] }
@@ -279,7 +280,7 @@ function Update-WorktreeOwnership {
     [ordered]@{
         version = 1
         updated = (Get-Date -Format o)
-        note    = 'Runtime file (Git-ignored). Uncommitted record changes made by autonomous Claude runs, with content hashes.'
+        note    = 'Runtime file (Git-ignored). Uncommitted changes made by autonomous Claude runs (records and other files), with content hashes.'
         files   = $owned
     } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $manifestPath -Encoding utf8
     return $owned
@@ -290,19 +291,25 @@ function Get-WorktreeClassification {
     $owned = Read-WorktreeOwnership -ProjectRoot $ProjectRoot
     $runtime = [System.Collections.Generic.List[string]]::new()
     $records = [System.Collections.Generic.List[string]]::new()
+    $changes = [System.Collections.Generic.List[string]]::new()
     $user = [System.Collections.Generic.List[string]]::new()
     foreach ($path in @(Get-GitDirtyPaths -ProjectRoot $ProjectRoot)) {
         if (Test-RuntimePath $path) { $runtime.Add($path); continue }
-        if ((Test-AutonomousRecordPath $path) -and $owned.ContainsKey($path) -and $owned[$path] -eq (Get-WorktreeFileHash $ProjectRoot $path)) {
-            $records.Add($path); continue
+        if ($owned.ContainsKey($path) -and $owned[$path] -eq (Get-WorktreeFileHash $ProjectRoot $path)) {
+            if (Test-AutonomousRecordPath $path) { $records.Add($path) } else { $changes.Add($path) }
+            continue
         }
         $user.Add($path)
     }
-    $state = if ($user.Count -gt 0) { 'USER_CHANGES' } elseif ($records.Count -gt 0) { 'AUTONOMOUS_RECORDS_ONLY' } else { 'CLEAN' }
+    $state = if ($user.Count -gt 0) { 'USER_CHANGES' }
+             elseif ($changes.Count -gt 0) { 'AUTONOMOUS_CHANGES' }
+             elseif ($records.Count -gt 0) { 'AUTONOMOUS_RECORDS_ONLY' }
+             else { 'CLEAN' }
     return [pscustomobject]@{
         State             = $state
         Runtime           = @($runtime)
         AutonomousRecords = @($records)
+        AutonomousChanges = @($changes)
         UserChanges       = @($user)
     }
 }
@@ -486,7 +493,7 @@ function Invoke-PrepareTaskBranch {
     $messages = [System.Collections.Generic.List[string]]::new()
     $prefix = [string]$Config.GitHubBranchPrefix
     $base = [string]$Config.GitHubBaseBranch
-    $result = [ordered]@{ Result = ''; Branch = ''; PreviousBranch = ''; CarriedRecords = @(); MainProtection = 'NOT_CHECKED'; MainCi = 'NOT_CHECKED'; Messages = $messages }
+    $result = [ordered]@{ Result = ''; Branch = ''; PreviousBranch = ''; CarriedRecords = @(); CarriedChanges = @(); MainProtection = 'NOT_CHECKED'; MainCi = 'NOT_CHECKED'; Messages = $messages }
     function Stop-Prepare([string]$Code, [string]$Message) { $result.Result = $Code; $messages.Add($Message); return [pscustomobject]$result }
 
     if ($TaskId -notmatch '^T-\d{3}[A-Z]?$') { return Stop-Prepare 'STOP_INVALID_ARGUMENT' "TaskId '$TaskId' must look like T-000 or T-000A." }
@@ -497,6 +504,7 @@ function Invoke-PrepareTaskBranch {
         return Stop-Prepare 'STOP_USER_CHANGES' "User changes present; nothing was switched, staged, stashed or discarded: $($classification.UserChanges -join ', ')"
     }
     $result.CarriedRecords = @($classification.AutonomousRecords)
+    $result.CarriedChanges = @($classification.AutonomousChanges)
 
     $current = (Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('branch', '--show-current')).Text
     $result.PreviousBranch = $current

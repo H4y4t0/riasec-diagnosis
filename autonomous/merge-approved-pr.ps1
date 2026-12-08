@@ -108,7 +108,23 @@ if (-not (Test-PullRequestMerged $after)) {
 }
 
 # Move the local checkout to the merged main using fast-forward only.
+# If main is already checked out in another worktree (e.g. the runner's), git refuses to switch here:
+# the merge itself is confirmed, so report it and leave this worktree detached at the merged commit.
 $currentBranch = Invoke-Git @('branch','--show-current')
+$baseInOtherWorktree = $false
+if ($currentBranch -ne $baseBranch) {
+    $worktreeList = Invoke-Git @('worktree','list','--porcelain')
+    $baseInOtherWorktree = $worktreeList -match ("(?m)^branch refs/heads/" + [regex]::Escape($baseBranch) + "$")
+}
+if ($baseInOtherWorktree) {
+    Invoke-Git @('fetch','--quiet','origin',$baseBranch) | Out-Null
+    Invoke-Git @('switch','--detach',('origin/' + $baseBranch)) | Out-Null
+    Write-Output "MERGED_PR_NUMBER=$PullRequestNumber"
+    Write-Output "MERGED_PR_URL=$($after.url)"
+    Write-Output "MERGE_COMMIT=$($after.mergeCommit.oid)"
+    Write-Output "LOCAL_BRANCH=DETACHED ($baseBranch is checked out in another worktree; it fast-forwards there on the next prepare-task-branch)"
+    exit 0
+}
 if ($currentBranch -ne $baseBranch) {
     $localMain = Invoke-Git @('branch','--list',$baseBranch)
     if ([string]::IsNullOrWhiteSpace($localMain)) {

@@ -20,7 +20,7 @@
 | `RUNNING.lock` | 二重起動防止ロック（実行中のみ） |
 | `STOP` | 停止要求 |
 | `RUNNER_EVENTS.md` | ランナー事象（CLI/認証/上限/停止/利用者変更検出）。`status.ps1`で表示 |
-| `WORKTREE_OWNERSHIP.json` | 自律runが残した未コミット作業記録のハッシュ（`docs/16` §15.3） |
+| `WORKTREE_OWNERSHIP.json` | 自律runが残した未コミット変更（作業記録・コード等）のハッシュ（`docs/16` §15.3） |
 | `logs/` | Claude CLIログ（`logs/README.md`のみ管理） |
 
 ランナーは上記ランタイムファイルだけを書き、上表の作業記録は書かない。PC固有設定は`autonomous/config.local.psd1`（Git管理外）。
