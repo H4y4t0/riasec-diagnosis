@@ -64,14 +64,14 @@
 
 ### T-006 診断UIとsessionStorage
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE。QBank-0.1の質問文をそのまま使用し、QBank-0.2採否後に`docs/14`と`src/content/questions.ts`を同期する）
+- Status: DONE（2026-12-08 PR #10 squash merge `9344d74`。QBank-0.1の質問文をそのまま使用し、QBank-0.2採否後に`docs/14`と`src/content/questions.ts`を同期する）
 - Depends: T-002,T-004
 - Scope: 36問、5段階、進捗、前後移動、入力検証、sessionStorage復元/消去
 - Acceptance: 同一タブ再読み込み復元、完了/再診断で消去、回答内容をネットワーク送信しないテスト
 
 ### T-007 採点・順位・上位2タイプ判定
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE）
 - Depends: T-002,T-006
 - Scope: 6問平均を0〜100へ変換し、丸め前スコアの順位、同点時R>I>A>S>E>Cの固定順で上位2つを選ぶ。同点フラグを結果に保持
 - Acceptance: 36問テストケース、同点・小数差・0/100境界、2文字コードが常に生成されることを検証

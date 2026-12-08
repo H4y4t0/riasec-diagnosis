@@ -52,3 +52,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D024 | 2026-12-08 | T-004でNext.js 16 + React 19 + Vitest + ESLint flat configを採用。Node 22を`.nvmrc`/CIで固定、`output:'export'`・`trailingSlash:true`・`images.unoptimized`。プレースホルダーは`noindex`で公開ゲートを閉じたまま | ADR-002/U-005の範囲内。Azure SWAでの静的配信とローカル検証の再現性 | `package.json`、`next.config.ts`、CI |
 
 | MU-D025 | 2026-12-08 | 診断UIはクライアントコンポーネントとし、hydration差異回避のため`useSyncExternalStore`でブラウザー確定後に本体を描画、復元は本体の初期化時に1回だけ行う。保存はStorage注入の純粋モジュールに分離し、不正データは破棄して新規開始。完了時・やり直し時に削除。結果計算が未実装の間は完了画面を暫定表示 | docs/04 §6、docs/14 §6。lint(`react-hooks/set-state-in-effect`)に適合しつつ復元を実現。追加依存なし | Quiz、T-007/T-008の結果接続 |
+
+| MU-D026 | 2026-12-08 | 採点は`src/lib/diagnosis/scoring.ts`に集約。順位は整数合計で比較（全タイプ6問のため合計順=スコア順）し、表示用スコアのみ式で算出。同点フラグはタイプごと（`tied`）と上位2タイプ（`tieInTopTwo`）で保持。不正入力は例外でなくResult型。`algorithmVersion`は`ALG-0.1` | docs/07 §4–5、docs/04 §3–7。浮動小数点誤差で丸め前順位が変わらないことを保証 | T-008、テスト |
