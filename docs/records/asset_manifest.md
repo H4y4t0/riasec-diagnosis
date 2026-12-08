@@ -51,3 +51,11 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 | `assets/brand/MU_logo_upscale_candidate.png` | 1528×1029px、PNG/RGBA、約506KB | 高解像度化候補・正式採用未確定 | ユーザーによる形状確認・正式採用可否。原本を置き換えない |
 
 キャラクター画像は内部メタデータがなく、ファイル名だけでAdobe Express Photosの利用や生成AI利用を断定できない。M&Uロゴ原本にはAdobe Express Photosでの保存履歴があるが、それだけでは元デザインの作成方法を証明しない。いずれも元の作成方法と入力素材の確認が必要。
+
+
+## 2026-12-08 個別素材（T-009・暫定）
+| ファイル | 元 | 加工 | 状態 |
+|---|---|---|---|
+| `assets/characters/source/{R,I,A,S,E,C}/riasec-{x}-crop.png` | `assets/characters/reference/riasec-six-characters-provisional.png` | `scripts/crop_characters.mjs`による矩形クロップのみ（ラベル文字除外） | 作業用・暫定 |
+| `public/images/characters/{x}/riasec-{x}-primary.png` | 同上 | 上記と同一内容 | ローカル/プレビュー用。権利ゲートLC-001未解消のため公開不可 |
+背景は不透明のまま。原本は未変更。生成履歴・利用条件は未確認（B-001）。

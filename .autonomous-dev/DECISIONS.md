@@ -58,3 +58,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D027 | 2026-12-08 | 結果は`/diagnosis`の完了状態としてメモリー上で表示し、`/result`ルートは作らない。結果文は`docs/17`を正本とし`src/content/results.ts`へ機械変換、一致をテストで検査。キャラクター画像は権利ゲート未解消のため使わず名称のみ表示 | 結果の保存・URL共有はMVP範囲外（docs/03 §2）で、`/result`直アクセス時は状態がなくトップへ戻すだけになるため。CLAUDE.md §4/§8 | T-009、docs/03 SCR-005 |
 
 | MU-D028 | 2026-12-08 | Application Insights SDK(`@microsoft/applicationinsights-web` 3.4.6, 完全固定)を、`NEXT_PUBLIC_APPINSIGHTS_CONNECTION_STRING`設定時のみ動的importする。Cookie/SDKストレージ/Ajax・Fetch・例外自動収集を無効化。イベントは`diagnosis_start`/`diagnosis_complete`/`card_save`のプロパティなし固定のみ、ページビューはパス部分のみ。開始は新規セッションの最初の回答時、完了は採点成功時。`card_save`はT-009で接続 | ADR-008/NFR-005。未設定時は読込・通信なしで診断が動作。接続文字列は環境変数でGit外に置く | `src/lib/analytics/`、`Analytics.tsx`、Quiz |
+
+| MU-D029 | 2026-12-08 | 個別素材は基準画像の矩形クロップのみで作成（背景透過化・リサイズ・色補正なし）。カードはCanvasで直接描画し1位キャラ+コード+6スコア、2位は帯の補助色で表現。`sharp`は`next`の推移的依存を素材生成スクリプトでのみ利用し、package.jsonに追加しない。`card_save`はPNG生成成功時のみ送信 | docs/08 §6・13、CLAUDE.md §4（造形不変）、依存最小化 | `scripts/crop_characters.mjs`、Result、T-011 |

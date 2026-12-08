@@ -13,3 +13,5 @@
 .small { margin-top: 1.5rem; color: #475467; font-size: 0.9rem; }
 .restart { min-height: 3rem; min-width: 7rem; margin-top: 1.5rem; padding: 0 1.5rem; border-radius: 0.5rem; border: 2px solid #385b78; background: #385b78; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .restart:focus-visible { outline: 3px solid #1d2939; outline-offset: 2px; }
+.character { display: block; margin: 0 auto 0.5rem; }
+.restart + .restart { margin-left: 0.75rem; }

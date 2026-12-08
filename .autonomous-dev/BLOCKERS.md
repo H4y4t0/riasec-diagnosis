@@ -54,3 +54,8 @@
 - 対応: 自律側はmainの書き換え・reset・force pushをしない。利用者が `7552a91` を扱う（例: `autonomous/*`ブランチ経由のPRとして出す、またはローカルで破棄/rebase）。なお`config.psd1`はPC固有値を編集しない方針（ADR-011）のため、作業時間は`config.local.psd1`で設定するのが望ましい。
 - 残作業: T-002のDONE反映（TASKS）、T-001のDONE反映の確認、次はT-003。
 - 状態: CLOSED（2026-12-08 mainはorigin/mainと一致。利用者のconfig変更は`autonomous/config-work-window-0800-2200`ブランチに退避済み）
+
+### T-009-BLOCK-001 — 実装を先に作業ツリーへ作成し、タスクブランチ遷移が`STOP_USER_CHANGES`（2026-12-08）
+- 証拠: 私（自律セッション）がmain上で`prepare-task-branch.ps1`の実行より先に実装・doc更新を行ったため、`prepare-task-branch.ps1 -TaskId T-009 -Slug character-card`が`PREPARE=STOP_USER_CHANGES`で停止（ソース/画像変更は自律記録ではないため持ち越し不可）。手順違反は自律側の誤り。
+- 対応: 規定上ブランチの自作・stash・破棄をしないため、T-009の変更（lint/typecheck/vitest50件/build/validate Pass済み）をmain作業ツリーに未コミットで残して停止。利用者が`autonomous/T-009-character-card`へ変更を移す（例: `git switch -c autonomous/T-009-character-card`）か許可すれば、次回runでコミット→`publish-pr.ps1`→merge→TASKS更新を再開できる。
+- 状態: OPEN
