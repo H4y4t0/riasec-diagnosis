@@ -48,3 +48,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D021 | 2026-12-08 | `merge-approved-pr.ps1`のmerge確認は`state=MERGED`（または`CLOSED`かつ`mergedAt`あり）を成功とし、最大約15秒再確認する。T-000Bとして別PRで修正 | PR #1で、GitHub上はmerge済みなのにスクリプトが`CLOSED`を要求して失敗終了した実績（`gh pr view`の実出力: state=MERGED） | merge、全タスクの完了処理 |
 | MU-D022 | 2026-12-08 | T-002では質問文を変更せず、36問の評価と修正案のみ`reviews/T-002_qbank_quality_review.md`へ記録する。採用はユーザーレビュー後にQBank-0.2として行う | docs/14 §8がユーザーレビュー後の変更をQBank-0.2と定める。質問文は権利・内容の公開前ゲート対象で、自律判断で確定しない | T-006, T-007, 質問バンク |
 | MU-D023 | 2026-12-08 | 結果コンテンツ30コードを`docs/17_result_content.md`に新規起草し、見出し名称は固定の性格ラベルでなく表示用見出しと位置づける。`validate_project.py`で30コード網羅・必須項目・断定表現を機械検査する | docs/07 §6が組合せラベルの根拠・誤解リスクのレビューを要求。T-003受入条件（30コード網羅、1位/2位の区別、断定回避） | T-008, 結果画面実装 |
+
+| MU-D024 | 2026-12-08 | T-004でNext.js 16 + React 19 + Vitest + ESLint flat configを採用。Node 22を`.nvmrc`/CIで固定、`output:'export'`・`trailingSlash:true`・`images.unoptimized`。プレースホルダーは`noindex`で公開ゲートを閉じたまま | ADR-002/U-005の範囲内。Azure SWAでの静的配信とローカル検証の再現性 | `package.json`、`next.config.ts`、CI |

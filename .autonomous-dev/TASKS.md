@@ -43,14 +43,14 @@
 
 ### T-003 RIASEC診断30種類の結果コンテンツ初稿
 - Priority: P0
-- Status: IN_PROGRESS（2026-12-08 `docs/17_result_content.md`初稿作成・検証済み、PR merge後にDONE。名称・文言の採否はユーザーレビュー）
+- Status: DONE（2026-12-08 PR #7 squash merge `ca3318d`。名称・文言の採否はユーザーレビュー）
 - Depends: T-001
 - Scope: 上位2タイプの順序付き30コードに対し、名称、短い紹介、興味傾向、活動例、自己理解の問いを作成
 - Acceptance: 30コード（6×5、同一タイプ重複なし）を網羅。1位/2位を逆にした説明を区別。職業適性・能力・人格を断定しない
 
 ### T-004 Next.js Static Export開発基盤
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 基盤実装・ローカル検証済み、PR merge後にDONE）
 - Depends: T-001
 - Scope: Next.js + TypeScript + CSS Modules、静的出力、lint/typecheck/test/build、GitHub ActionsのCIを構築
 - Acceptance: ローカルbuildが成功し`out/`を生成。サーバー機能・DB・業務API・認証を追加しない。`out/`サイズを計測
