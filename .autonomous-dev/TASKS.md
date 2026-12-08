@@ -78,7 +78,7 @@
 
 ### T-008 結果画面・30種類の説明
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-08 実装・ローカル検証済み、PR merge後にDONE）
+- Status: DONE（2026-12-08 PR #12 squash merge `d7c4ff1`）
 - Depends: T-003,T-007
 - Scope: 6タイプスコア、2文字コード、1位キャラクター、2位の補助表現、30種類の説明
 - Acceptance: 30組み合わせを網羅。キャラクター差分を30体追加しない
@@ -106,7 +106,7 @@
 
 ### T-012 権利調査の未解決事項整理
 - Priority: P0
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 整理記録作成済み、PR merge後にDONE。LC-001〜LC-008自体は人手待ちで未完了）
 - Depends: T-001
 - Scope: LC-001〜LC-008の根拠を更新し、J-PlatPat/商号/画像生成元など人手確認が必要な項目を特定
 - Acceptance: 調査済みと未確認を分離し、公式出典と調査日を記録。商標・法的クリアランスをAI判断で「問題なし」にしない

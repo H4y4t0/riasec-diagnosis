@@ -159,6 +159,10 @@ AdobeのGenerative AI Product Specific Terms（2026-04-23発効）は、生成AI
 | 未確認 | キャラクター・ロゴの元データ、生成/編集機能、参照画像、当時の契約プラン・利用規約、入力素材の権利は未確認。 |
 | 未確認 | 日本語利用者・中高生を含む対象者における質問の理解度、信頼性、妥当性は未検証。 |
 
+## 8.1 T-012整理結果（2026-12-08）
+
+LC-001〜LC-008ごとの調査済み/未確認/人手作業は`.autonomous-dev/reviews/T-012_rights_open_items.md`に整理した。全項目は未完了で公開ゲートは閉じたまま。追加確認として、O*NETのContent Licenseページは無改変複製にCC BY-ND 4.0、改変にDeveloper Licenseを案内する一方、Interest Profilerを「License Exceptions」に挙げ、他ページではCC BY 4.0と表記されており、ページ間で表記が一致しない。M&UはO*NET素材を使わないため方針は変わらないが、将来利用する場合は原文を再確認する。J-PlatPatは称呼（類似検索）を全角カタカナ・類似群コードで複数の読みについて検索し、検索漏れの可能性を踏まえ民間DB併用や弁理士確認を検討する。
+
 ## 9. 参照した一次資料・公式資料
 
 詳細なURLと参照用途は`docs/records/references.md`に記載する。主な資料:

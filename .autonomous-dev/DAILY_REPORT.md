@@ -126,3 +126,10 @@
 - 未実施: ブラウザー実機での目視・キーボード・モバイル幅確認（T-011）。
 - 範囲外: キャラクター画像（権利ゲート、T-009）、結果カードPNG・共有（T-009以降）。`/result`の独立ルートは作らず、結果は診断画面内で表示（保存しない仕様のため。MU-D027）。
 - 次: T-012、T-010、またはT-009（権利ゲートに注意）。
+
+## 2026-12-08 T-012 権利調査の未解決事項整理
+- 作業ID: T-012（ブランチ`autonomous/T-012-rights-open-items`）。T-008をDONE（PR #12）へ更新。
+- 変更: `.autonomous-dev/reviews/T-012_rights_open_items.md`（LC-001〜008の調査済み/未確認/人手作業の分離、出典・調査日）、`docs/15` §8.1追記。O*NETライセンスページの表記不一致（CC BY-ND/CC BY、IPのLicense Exceptions）とJ-PlatPat称呼検索手順を再確認。
+- 判断: 商標・法的クリアランスをAIが「問題なし」と判断しない。LC-001〜008は全て未完了、公開ゲートCLOSED。コード変更なし。
+- テスト: `validate_project.py`・`git diff --check`の結果は下記コミット前確認。
+- 次: T-010（Application Insights固定イベント）またはT-009。
