@@ -81,3 +81,11 @@
 - 結果: 36問評価。OK14／軽微13／推奨9（I-06, A-02, S-02, S-05, E-01, E-03, E-05, E-06, C-06）。複合文・難語・タイプ間重複・経験前提を指摘し、新規起草の修正案を記録。
 - テスト: `python scripts/validate_project.py` 実行（下記コミット前確認）。予備テストは未実施。
 - 次の作業: ユーザーによる修正案採否→QBank-0.2。独立タスクはT-003（結果コンテンツ）、T-004（Next.js基盤）、T-012。
+
+## 2026-12-08 — T-003 RIASEC診断30種類の結果コンテンツ初稿
+- 作業ID: T-003（ブランチ`autonomous/T-003-result-content-draft`、`PREPARE=CREATED`、`MAIN_PROTECTION=VERIFIED`、`MAIN_CI=SUCCESS`）。T-002をDONE（PR #5 merge済み）へ更新。
+- 変更: `docs/17_result_content.md`（新規、30コード×名称/紹介/興味の傾向/活動例/問い、共通補足文）、`scripts/validate_project.py`（30コード網羅・必須項目・断定表現検査）、docs/README・CHANGELOG・records/work_log、TASKS/PROGRESS/DECISIONS(MU-D023)。質問・採点・キャラクターは変更なし。
+- 結果: 6×5=30コード、重複・同一タイプなし。1位/2位を逆にしたコードは紹介文の主従で区別。職業適否・能力・人格の断定なし。
+- テスト: `python scripts/validate_project.py` Pass。`git diff --check`は下記コミット前確認。文言のユーザーレビューは未実施。
+- 備考: ローカル`autonomous/config-work-window-0800-2200`ブランチに利用者のconfig.psd1変更（`cbfa308`）が未PRで残る。ADR-011によりPC固有値は`config.local.psd1`が望ましい。T-003-BLOCK-001（main分岐）は解消済みとみなす（mainはorigin/mainと一致）。
+- 次の作業: T-004（Next.js基盤）またはT-012。

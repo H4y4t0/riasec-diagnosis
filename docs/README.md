@@ -32,7 +32,8 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 13. `10_test_plan.md`
 14. `12_implementation_plan.md`
 15. `16_autonomous_development.md`
-16. `WORKFLOW.md`
+16. `17_result_content.md`
+17. `WORKFLOW.md`
 
 ## 3. 文書責務
 要件は「何を/なぜ」、アーキテクチャは「システム全体をどう構成」、基本設計は「利用者から見える画面」、詳細設計は「モジュール内部」、API/DBは外部・永続データ契約、診断ロジックは質問・採点、ADRは判断履歴、実装計画は作業順序を管理する。

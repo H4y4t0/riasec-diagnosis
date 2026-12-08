@@ -15,6 +15,7 @@ REQUIRED_FILES = [
     "docs/14_question_bank.md",
     "docs/15_rights_research.md",
     "docs/16_autonomous_development.md",
+    "docs/17_result_content.md",
     ".claude/settings.json",
     "autonomous/config.psd1",
     "autonomous/config.local.example.psd1",
@@ -59,6 +60,22 @@ claude_text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
 for needle in ("((sum / 6) - 1) / 4 * 100", "R→I→A→S→E→C"):
     if needle not in claude_text:
         fail(f"CLAUDE.md must state the approved rule: {needle}")
+
+# Result content (docs/17): all 30 ordered two-type codes, each with the required fields.
+content_text = (ROOT / "docs/17_result_content.md").read_text(encoding="utf-8")
+content_blocks = re.split(r"(?m)^#### ", content_text)[1:]
+content_codes = [b[:2] for b in content_blocks]
+expected_codes = {a + b for a in "RIASEC" for b in "RIASEC" if a != b}
+if len(content_codes) != 30 or set(content_codes) != expected_codes:
+    fail("docs/17 must define exactly the 30 ordered two-type codes (no duplicates, no same-type codes)")
+for block in content_blocks:
+    for label in ("- 名称:", "- 紹介:", "- 興味の傾向:", "- 活動例:", "- 問い:"):
+        if label not in block:
+            fail(f"docs/17 code {block[:2]} is missing field {label}")
+content_body = "".join(content_blocks)
+for banned in ("適職", "天職", "向いています", "能力が高い", "あなたは.{0,12}な人です"):
+    if re.search(banned, content_body):
+        fail(f"docs/17 must not contain assertive expression: {banned}")
 
 settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
 permissions = settings.get("permissions", {})
@@ -120,4 +137,4 @@ if package_json.exists():
     if not (ROOT / "package-lock.json").is_file():
         fail("package-lock.json is required when package.json exists")
 
-print("M&U project validation passed: required docs, 36 questions, 6 types x 6, unique IDs, Claude permissions, runtime state untracked.")
+print("M&U project validation passed: required docs, 36 questions, 6 types x 6, unique IDs, 30 result codes, Claude permissions, runtime state untracked.")
