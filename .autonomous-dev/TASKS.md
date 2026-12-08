@@ -92,7 +92,7 @@
 
 ### T-010 Application Insights固定イベント
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-08 実装・ローカルテストPass、PR merge後にDONE）
 - Depends: T-004,T-006
 - Scope: ページビュー、診断開始、完了、カード保存等の固定イベント。Cookie/SDKストレージ無効化
 - Acceptance: 回答・スコア・2文字コードを送らない。ローカル設定で接続文字列がない場合もアプリが正常動作。Azureリソース作成・課金は行わない
@@ -106,7 +106,7 @@
 
 ### T-012 権利調査の未解決事項整理
 - Priority: P0
-- Status: IN_PROGRESS（2026-12-08 整理記録作成済み、PR merge後にDONE。LC-001〜LC-008自体は人手待ちで未完了）
+- Status: DONE（2026-12-08 PR #13 squash merge `aa656e1`。LC-001〜LC-008自体は人手待ちで未完了）
 - Depends: T-001
 - Scope: LC-001〜LC-008の根拠を更新し、J-PlatPat/商号/画像生成元など人手確認が必要な項目を特定
 - Acceptance: 調査済みと未確認を分離し、公式出典と調査日を記録。商標・法的クリアランスをAI判断で「問題なし」にしない

@@ -87,3 +87,6 @@
 
 ## 2026-12-08
 - T-012: `docs/15` §8.1にLC整理結果を追記（O*NETライセンス表記不一致、J-PlatPat手順）。詳細は`.autonomous-dev/reviews/T-012_rights_open_items.md`。
+
+## 2026-12-08 T-010
+- Application Insights固定イベント実装（診断開始/完了、カード保存は定義のみ）。SDKは接続文字列設定時のみ読込、Cookie/ストレージ無効。MU-D028参照。

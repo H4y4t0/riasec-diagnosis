@@ -133,3 +133,9 @@
 - 判断: 商標・法的クリアランスをAIが「問題なし」と判断しない。LC-001〜008は全て未完了、公開ゲートCLOSED。コード変更なし。
 - テスト: `validate_project.py`・`git diff --check`の結果は下記コミット前確認。
 - 次: T-010（Application Insights固定イベント）またはT-009。
+
+## 2026-12-08 T-010 Application Insights固定イベント
+- 作業ID: T-010（T-012はPR #13 mergeによりDONEへ更新）
+- 変更: `src/lib/analytics/{events,appinsights}.ts`、`src/components/Analytics.tsx`、layout/Quiz接続、`events.test.ts`、依存`@microsoft/applicationinsights-web@3.4.6`追加
+- テスト: lint/typecheck/vitest 47件/build すべてPass。実ブラウザーでのネットワーク・Cookie検証はT-011で実施（未実施）。Azureリソース作成・接続文字列設定は未実施（B-005）
+- 次: T-009、T-011
