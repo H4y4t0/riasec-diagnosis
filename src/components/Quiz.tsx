@@ -9,6 +9,7 @@ import {
 import { diagnose, type DiagnosisResult } from "../lib/diagnosis/scoring";
 import { Result } from "./Result";
 import styles from "./Quiz.module.css";
+import { trackEvent } from "../lib/analytics/events";
 
 type Phase = "quiz" | "done";
 
@@ -31,6 +32,7 @@ function QuizBody() {
   const [saveFailed, setSaveFailed] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
+  const startTracked = useRef(restored !== null); // 復元時は開始済みとして扱う
 
   // 質問切替後はフォーカスを質問見出しへ移す（初回表示を除く）。
   useEffect(() => {
@@ -43,6 +45,11 @@ function QuizBody() {
 
   function select(questionId: string, value: AnswerValue) {
     const next = { ...answers, [questionId]: value };
+    // 診断開始：新規セッション（復元なし）での最初の回答時に1回だけ。回答値は送らない。
+    if (Object.keys(answers).length === 0 && !startTracked.current) {
+      startTracked.current = true;
+      trackEvent("diagnosis_start");
+    }
     setAnswers(next);
     setError(false);
     persist(next, index);
@@ -77,6 +84,7 @@ function QuizBody() {
       return;
     }
     clearSession(getSessionStorage());
+    trackEvent("diagnosis_complete");
     moved.current = true;
     setSaveFailed(false);
     setResult(outcome.result);
@@ -85,6 +93,7 @@ function QuizBody() {
 
   function restart() {
     clearSession(getSessionStorage());
+    startTracked.current = false;
     moved.current = true;
     setAnswers({});
     setResult(null);

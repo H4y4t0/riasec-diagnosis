@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Analytics } from "../components/Analytics";
 import { SiteShell } from "../components/SiteShell";
 import "./globals.css";
 
@@ -14,6 +15,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ja">
       <body>
+        <Analytics />
         <SiteShell>{children}</SiteShell>
       </body>
     </html>
