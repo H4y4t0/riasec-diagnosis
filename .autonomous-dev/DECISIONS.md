@@ -50,3 +50,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D023 | 2026-12-08 | 結果コンテンツ30コードを`docs/17_result_content.md`に新規起草し、見出し名称は固定の性格ラベルでなく表示用見出しと位置づける。`validate_project.py`で30コード網羅・必須項目・断定表現を機械検査する | docs/07 §6が組合せラベルの根拠・誤解リスクのレビューを要求。T-003受入条件（30コード網羅、1位/2位の区別、断定回避） | T-008, 結果画面実装 |
 
 | MU-D024 | 2026-12-08 | T-004でNext.js 16 + React 19 + Vitest + ESLint flat configを採用。Node 22を`.nvmrc`/CIで固定、`output:'export'`・`trailingSlash:true`・`images.unoptimized`。プレースホルダーは`noindex`で公開ゲートを閉じたまま | ADR-002/U-005の範囲内。Azure SWAでの静的配信とローカル検証の再現性 | `package.json`、`next.config.ts`、CI |
+
+| MU-D025 | 2026-12-08 | 診断UIはクライアントコンポーネントとし、hydration差異回避のため`useSyncExternalStore`でブラウザー確定後に本体を描画、復元は本体の初期化時に1回だけ行う。保存はStorage注入の純粋モジュールに分離し、不正データは破棄して新規開始。完了時・やり直し時に削除。結果計算が未実装の間は完了画面を暫定表示 | docs/04 §6、docs/14 §6。lint(`react-hooks/set-state-in-effect`)に適合しつつ復元を実現。追加依存なし | Quiz、T-007/T-008の結果接続 |
