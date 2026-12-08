@@ -65,3 +65,6 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 実施内容: T-000-BLOCK-001の原因調査と構造的再発防止（ADR-011）。詳細は`.autonomous-dev/DAILY_REPORT.md`。
 - 文書とコードの差異（記録のみ・未修正）: `docs/11_adr.md`でADR-007のIDが「Azure Static Web Apps Freeによる静的公開」と「GitHub feature-branch pushとPR経由main mergeの自律化」に重複している。ADR番号の振り直しは参照元（CLAUDE.md、docs/12、DECISIONS等）に波及するため本作業では行わず、ADR一覧に重複注記を追加した。T-001（文書整合レビュー）で解消する。
 - 文書とコードの差異（解消）: `FILE_INDEX.md`に生成物`scripts/__pycache__/*.pyc`が登録・追跡されていたため、追跡解除し`.gitignore`へ追加。
+
+## 2026-12-08 T-003 結果コンテンツ初稿
+- 作業ID: T-003。`docs/17_result_content.md`新規作成（30コード）。質問文・採点・キャラクターは変更なし。詳細は`.autonomous-dev/DAILY_REPORT.md`。

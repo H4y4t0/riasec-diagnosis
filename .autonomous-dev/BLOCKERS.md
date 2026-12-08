@@ -48,3 +48,9 @@
 - `gh repo view`でリポジトリはpublic・default branch=`main`を確認（public repositoryのためGitHub Freeでも保護ルールを利用可能）。
 - main保護ルールはClaude Codeの対話セッションから直接は確認できなかった（`gh api`はdeny、`check-main-protection.ps1`の直接実行もauto modeで拒否）。その後、許可済みガードスクリプト`merge-approved-pr.ps1`（PR #1）と`prepare-task-branch.ps1`の内部確認で`MAIN_PROTECTION=VERIFIED`（Ruleset経由、必須3項目充足）を確認した（2026-12-08）。警告: Rulesetのbypass listはAPIで読めないため、利用者がGitHub画面で空であることを確認する。
 - 対応: 必須3項目はVERIFIED。残りは利用者による推奨項目の画面確認（`docs/16` §14.5手順3: Bypass listが空、Restrict deletions）。確認後、GH-SETUP-001をCLOSEDにする。
+
+### T-003-BLOCK-001 — ローカルmainがorigin/mainと分岐（2026-12-08）
+- 証拠: `prepare-task-branch.ps1 -TaskId T-003` が `PREPARE=STOP_BASE_DIVERGED`。ローカルmainに未pushのコミット `7552a91 chore: set autonomous work window to 08:00-22:00`（利用者のcommit、`autonomous/config.psd1`変更）があり、origin/mainは `5969d47`（PR #5、T-002）へ進んでいる。fast-forward不可。
+- 対応: 自律側はmainの書き換え・reset・force pushをしない。利用者が `7552a91` を扱う（例: `autonomous/*`ブランチ経由のPRとして出す、またはローカルで破棄/rebase）。なお`config.psd1`はPC固有値を編集しない方針（ADR-011）のため、作業時間は`config.local.psd1`で設定するのが望ましい。
+- 残作業: T-002のDONE反映（TASKS）、T-001のDONE反映の確認、次はT-003。
+- 状態: CLOSED（2026-12-08 mainはorigin/mainと一致。利用者のconfig変更は`autonomous/config-work-window-0800-2200`ブランチに退避済み）

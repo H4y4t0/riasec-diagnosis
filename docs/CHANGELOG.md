@@ -69,3 +69,6 @@
 - ランナー回帰テスト（17件）を追加し、CIの`quality`で実行。mainへのpushでもCIを実行。
 - `merge-approved-pr.ps1`がmerge済みPR（gh `state=MERGED`）を失敗と判定していた不具合を修正（T-000B、回帰テストAR-8）。
 - T-000A-BLOCK-001: `.claude/settings.json`の`permissions.allow`に、読み取り/ブランチ遷移ガードスクリプト3本（`worktree-status.ps1`、`check-main-protection.ps1`、`prepare-task-branch.ps1`）のBash/PowerShell許可ルール計6件を追加。既存のdeny/allowは変更なし。
+
+## 0.1.0-draft(結果コンテンツ) - 2026-12-08
+- `17_result_content.md`を新規追加（ContentDraft-0.1）。上位2タイプ順序付き30コードの名称・紹介・興味の傾向・活動例・問いの初稿。未レビュー。`scripts/validate_project.py`に30コード網羅と断定表現の検査を追加。
