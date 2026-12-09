@@ -302,6 +302,66 @@ try {
         Assert-Equal 'autonomous/T-001-review' (Invoke-TestGit $repo @('branch', '--show-current')) 'resumed existing branch name'
     }
 
+    # 5c/5d. A squash-merged task branch is retired, never resumed (T-022-BLOCK-001)
+    function New-SquashMergedTaskBranch([string]$Repo, [string]$Branch) {
+        Invoke-TestGit $Repo @('switch', '--quiet', '-c', $Branch, 'origin/main') | Out-Null
+        Set-TestFile $Repo 'src/part1.txt' 'part1'
+        Invoke-TestGit $Repo @('add', '-A') | Out-Null
+        Invoke-TestGit $Repo @('commit', '--quiet', '-m', 'part1') | Out-Null
+        Invoke-TestGit $Repo @('push', '--quiet', 'origin', $Branch) | Out-Null
+        $head = Invoke-TestGit $Repo @('rev-parse', 'HEAD')
+        # simulate the squash merge on GitHub: same content, different commit on main
+        Invoke-TestGit $Repo @('switch', '--quiet', 'main') | Out-Null
+        Set-TestFile $Repo 'src/part1.txt' 'part1'
+        Invoke-TestGit $Repo @('add', '-A') | Out-Null
+        Invoke-TestGit $Repo @('commit', '--quiet', '-m', 'part1 (#27)') | Out-Null
+        Invoke-TestGit $Repo @('push', '--quiet', 'origin', 'main') | Out-Null
+        Invoke-TestGit $Repo @('fetch', '--quiet', 'origin') | Out-Null
+        $env:FAKE_GH_MERGED = "$Branch=$head"
+        return $head
+    }
+
+    Test-Case '5c. Retired branch rebased onto main with a new local commit: new branch from origin/main, commit replayed, old branch untouched' {
+        $env:FAKE_GH_MODE = 'verified'
+        $repo = New-TestRepo 'retired-rebased'
+        $old = 'autonomous/T-022-result-content-02'
+        $remoteHead = New-SquashMergedTaskBranch $repo $old
+        Invoke-TestGit $repo @('switch', '--quiet', '-C', $old, 'origin/main') | Out-Null   # test setup: the runner's local rebase onto main
+        Set-TestFile $repo 'src/part3.txt' 'part3'
+        Invoke-TestGit $repo @('add', '-A') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '-m', 'part3') | Out-Null
+        $oldLocal = Invoke-TestGit $repo @('rev-parse', $old)
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-022' -Slug 'result-content-03' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal 'autonomous/T-022-result-content-03' (Invoke-TestGit $repo @('branch', '--show-current')) 'new branch'
+        Assert-Equal (Invoke-TestGit $repo @('rev-parse', 'origin/main')) (Invoke-TestGit $repo @('rev-parse', 'HEAD~1')) 'based on origin/main'
+        Assert-Equal 1 @($r.CarriedCommits).Count 'only the unmerged commit is replayed'
+        Assert-Equal 'part3' (Get-Content -Raw (Join-Path $repo 'src/part3.txt')).Trim() 'part3 content'
+        Assert-Equal $oldLocal (Invoke-TestGit $repo @('rev-parse', $old)) 'retired local branch not modified'
+        Assert-Equal $remoteHead (Invoke-TestGit $repo @('rev-parse', "origin/$old")) 'retired remote branch not modified'
+        Assert-True (-not ((Get-GhCalls) -match '^pr (create|merge)|^api .*-X|--method')) 'no mutating gh calls'
+    }
+
+    Test-Case '5d. Retired branch continued on its merged head with the same slug: numbered branch name, only new commit replayed' {
+        $env:FAKE_GH_MODE = 'verified'
+        $repo = New-TestRepo 'retired-continued'
+        $old = 'autonomous/T-022-result-content'
+        New-SquashMergedTaskBranch $repo $old | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', $old) | Out-Null
+        Set-TestFile $repo 'src/part2.txt' 'part2'
+        Invoke-TestGit $repo @('add', '-A') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '-m', 'part2') | Out-Null
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-022' -Slug 'result-content' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal 'autonomous/T-022-result-content-2' (Invoke-TestGit $repo @('branch', '--show-current')) 'numbered name avoids the retired one'
+        Assert-Equal 1 @($r.CarriedCommits).Count 'merged part1 is not replayed'
+        Assert-True (Test-Path (Join-Path $repo 'src/part2.txt')) 'part2 replayed'
+        $again = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-022' -Slug 'result-content' -Config $baseConfig
+        Assert-Equal 'RESUMED' $again.Result "the new branch is resumed on the next run: $($again.Messages -join ' | ')"
+        Assert-Equal 'autonomous/T-022-result-content-2' $again.Branch 'resumed branch'
+        $env:FAKE_GH_MERGED = ''
+    }
+
     # 6. Protection unverifiable -> safe stop
     Test-Case '6. Protection API permission error is UNVERIFIABLE and the merge gate refuses' {
         $env:FAKE_GH_MODE = 'forbidden'

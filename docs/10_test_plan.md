@@ -121,6 +121,8 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | AR-3b | 所有判定 | run中の変更（記録・コードとも）は自律所有。run前からの利用者編集・run後の再編集・破損マニフェストは`USER_CHANGES` |
 | AR-3c | runがmain上に未コミットのコード・記録を残す（T-009-BLOCK-001） | `AUTONOMOUS_CHANGES`、ブランチ準備で`CREATED`し変更を持ち越す（stash・index・内容不変）。その後の利用者編集は`USER_CHANGES` |
 | AR-3e | mainが別worktreeでチェックアウト済み | 別worktreeでの使用を検出し、merge後のローカル切替を行わない |
+| AR-5c | squash merge済みタスクブランチをmainへrebaseし新コミットを追加 | 引退扱いで新ブランチを`origin/main`から作成し、未mergeコミットだけを再適用。旧ブランチ（ローカル/remote）は不変 |
+| AR-5d | merge済みheadの上に続けてコミットし同じslugで呼ぶ | `-2`付きの名前で作成し、merge済みコミットは再適用しない。次回は新ブランチを再開 |
 | AR-3d | PreToolUse hook | main上の通常ファイル編集・新規作成はexit 2、`.autonomous-dev/`記録・タスクブランチ・リポジトリ外・不正入力はexit 0 |
 | AR-4 | RUN_COUNTERとログの反復更新 | `CLEAN` |
 | AR-5 | `bootstrap-ci`（PRなし）からT-000 | `origin/main`から`autonomous/T-000-git-baseline`を作成（upstreamなし）、`bootstrap-ci`不変、自律記録を持ち越し、2回目は`RESUMED` |

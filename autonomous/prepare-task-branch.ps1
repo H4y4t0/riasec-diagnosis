@@ -5,7 +5,9 @@ param(
 )
 # Guarded transition to `autonomous/<TaskId>-<Slug>` from any branch (including autonomous/bootstrap-ci).
 # - Stops (exit 2) when user changes exist; never stages, commits, stashes, discards or deletes anything.
-# - Resumes an existing local/remote branch for the same task instead of creating a duplicate.
+# - Resumes an existing local/remote branch for the same task instead of creating a duplicate,
+#   unless its PR is already merged (retired): then a new branch is created (numbered name if needed) and
+#   unmerged local commits of a retired current branch are replayed onto it.
 # - Otherwise fast-forwards local main (if present) and creates the branch from origin/main without upstream tracking.
 # - Reports main protection and the latest main CI run. Unverified protection does not block branch creation,
 #   but merge-approved-pr.ps1 will refuse to merge.
@@ -28,6 +30,7 @@ Write-Output "MAIN_PROTECTION=$($r.MainProtection)"
 Write-Output "MAIN_CI=$($r.MainCi)"
 foreach ($p in $r.CarriedRecords) { Write-Output "CARRIED_RECORD=$p" }
 foreach ($p in $r.CarriedChanges) { Write-Output "CARRIED_CHANGE=$p" }
+foreach ($c in $r.CarriedCommits) { Write-Output "CARRIED_COMMIT=$c" }
 foreach ($m in $r.Messages) { Write-Output "NOTE=$m" }
 if ($r.Result -in @('CREATED', 'RESUMED')) { exit 0 }
 exit 2

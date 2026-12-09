@@ -13,6 +13,15 @@ $forbidden = "{`"message`":`"Resource not accessible by integration`",`"status`"
 
 if ($call -match '^auth status') { exit 0 }
 if ($call -match '^run list') { '[]'; exit 0 }
+# FAKE_GH_MERGED="branch=headSha;branch2=headSha2" lists branches whose PR is merged.
+if ($call -match '^pr list --head (\S+) --state merged') {
+    $b = $Matches[1]
+    foreach ($pair in ([string]$env:FAKE_GH_MERGED -split ';' | Where-Object { $_ })) {
+        $k, $v = $pair -split '=', 2
+        if ($k -eq $b) { "[{`"number`":27,`"headRefOid`":`"$v`"}]"; exit 0 }
+    }
+    '[]'; exit 0
+}
 if ($call -match '^api .*branches/main/protection$') {
     switch ($mode) {
         'verified' { $classicVerified; exit 0 }

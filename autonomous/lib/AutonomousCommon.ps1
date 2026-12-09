@@ -495,6 +495,20 @@ function Test-BranchCheckedOutElsewhere {
     return $false
 }
 
+# Head commit of a merged pull request whose head branch is $Branch, or $null (not merged / gh unavailable).
+# A squash-merged task branch must never be resumed: its commits are not ancestors of main, so new work on it
+# cannot be pushed without force (T-022-BLOCK-001).
+function Get-MergedPullRequestHead {
+    param([Parameter(Mandatory)][string]$Branch)
+    try {
+        $json = & gh pr list --head $Branch --state merged --json 'number,headRefOid' --limit 1 2>$null
+        if ($LASTEXITCODE -ne 0 -or -not $json) { return $null }
+        $items = @(($json -join "`n") | ConvertFrom-Json)
+        if ($items.Count -eq 0) { return $null }
+        return [pscustomobject]@{ Number = [int]$items[0].number; HeadOid = [string]$items[0].headRefOid }
+    } catch { return $null }
+}
+
 function Invoke-PrepareTaskBranch {
     param(
         [Parameter(Mandatory)][string]$ProjectRoot,
@@ -506,7 +520,7 @@ function Invoke-PrepareTaskBranch {
     $messages = [System.Collections.Generic.List[string]]::new()
     $prefix = [string]$Config.GitHubBranchPrefix
     $base = [string]$Config.GitHubBaseBranch
-    $result = [ordered]@{ Result = ''; Branch = ''; PreviousBranch = ''; CarriedRecords = @(); CarriedChanges = @(); MainProtection = 'NOT_CHECKED'; MainCi = 'NOT_CHECKED'; Messages = $messages }
+    $result = [ordered]@{ Result = ''; Branch = ''; PreviousBranch = ''; CarriedRecords = @(); CarriedChanges = @(); CarriedCommits = @(); MainProtection = 'NOT_CHECKED'; MainCi = 'NOT_CHECKED'; Messages = $messages }
     function Stop-Prepare([string]$Code, [string]$Message) { $result.Result = $Code; $messages.Add($Message); return [pscustomobject]$result }
 
     if ($TaskId -notmatch '^T-\d{3}[A-Z]?$') { return Stop-Prepare 'STOP_INVALID_ARGUMENT' "TaskId '$TaskId' must look like T-000 or T-000A." }
@@ -535,6 +549,25 @@ function Invoke-PrepareTaskBranch {
     $localMatches = @((Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('for-each-ref', '--format=%(refname:short)', "refs/heads/$taskPattern")).Text -split "`n" | Where-Object { $_ })
     $remoteMatches = @((Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('for-each-ref', '--format=%(refname:short)', "refs/remotes/origin/$taskPattern")).Text -split "`n" | Where-Object { $_ } | ForEach-Object { $_ -replace '^origin/', '' })
     $candidates = @(@($localMatches) + @($remoteMatches) | Select-Object -Unique)
+    # Branches whose PR is already merged are retired: never resumed, modified or deleted.
+    $retired = @{}
+    if (-not $SkipGitHub) {
+        foreach ($c in $candidates) { $m = Get-MergedPullRequestHead -Branch $c; if ($m) { $retired[$c] = $m } }
+    }
+    if ($retired.Count -gt 0) {
+        $messages.Add("Retired (PR already merged, not resumed): $(@($retired.Keys | ForEach-Object { "$_ (#$($retired[$_].Number))" }) -join ', ').")
+        $candidates = @($candidates | Where-Object { -not $retired.ContainsKey($_) })
+    }
+    # Commits on a retired current branch that are not in main nor in the merged PR head are carried to the new branch.
+    $carryCommits = @()
+    if ($retired.ContainsKey($current)) {
+        $revArgs = @('rev-list', '--reverse', '--no-merges', $current, "^refs/remotes/origin/$base")
+        $headOid = $retired[$current].HeadOid
+        if ($headOid -and (Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('cat-file', '-e', "$headOid^{commit}") -AllowFailure).ExitCode -eq 0) { $revArgs += "^$headOid" }
+        $pending = @((Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs $revArgs).Text -split "`n" | Where-Object { $_ })
+        $inBase = @((Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('cherry', "refs/remotes/origin/$base", $current)).Text -split "`n" | Where-Object { $_ -match '^- ' } | ForEach-Object { $_.Substring(2).Trim() })
+        $carryCommits = @($pending | Where-Object { $inBase -notcontains $_ })
+    }
     if ($candidates.Count -gt 1) { return Stop-Prepare 'STOP_AMBIGUOUS_TASK_BRANCH' "More than one branch exists for ${TaskId}: $($candidates -join ', '). Nothing was changed." }
 
     if ($candidates.Count -eq 1) {
@@ -558,11 +591,26 @@ function Invoke-PrepareTaskBranch {
             }
             if ($ff.ExitCode -ne 0) { return Stop-Prepare 'STOP_BASE_DIVERGED' "Local $base cannot be fast-forwarded to origin/$base. Inspect it manually; nothing was rewritten." }
         }
-        $create = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('switch', '--no-track', '-c', $target, "origin/$base") -AllowFailure
-        if ($create.ExitCode -ne 0) { return Stop-Prepare 'STOP_SWITCH_FAILED' "Could not create $target from origin/$base; working tree left unchanged. $($create.Text)" }
-        $result.Branch = $target
+        # A retired branch may already use the plain name; pick the first free numbered name.
+        $taken = @(@($localMatches) + @($remoteMatches))
+        $name = $target
+        for ($n = 2; $taken -contains $name; $n++) { $name = "$target-$n" }
+        $create = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('switch', '--no-track', '-c', $name, "origin/$base") -AllowFailure
+        if ($create.ExitCode -ne 0) { return Stop-Prepare 'STOP_SWITCH_FAILED' "Could not create $name from origin/$base; working tree left unchanged. $($create.Text)" }
+        foreach ($sha in $carryCommits) {
+            $pick = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('cherry-pick', '--allow-empty', $sha) -AllowFailure
+            if ($pick.ExitCode -ne 0) {
+                Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('cherry-pick', '--abort') -AllowFailure | Out-Null
+                Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('switch', $current) -AllowFailure | Out-Null
+                Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('branch', '-D', $name) -AllowFailure | Out-Null
+                return Stop-Prepare 'STOP_CARRY_CONFLICT' "Unmerged commits on retired branch $current could not be replayed onto origin/$base (conflict at $sha). Returned to $current; nothing was rewritten or deleted."
+            }
+        }
+        $result.Branch = $name
         $result.Result = 'CREATED'
-        $messages.Add("Created $target from origin/$base (previous branch: $current, left untouched).")
+        $result.CarriedCommits = @($carryCommits)
+        $messages.Add("Created $name from origin/$base (previous branch: $current, left untouched).")
+        if ($carryCommits.Count -gt 0) { $messages.Add("Replayed $($carryCommits.Count) unmerged commit(s) from retired branch $current.") }
     }
 
     if (-not $SkipGitHub) {
