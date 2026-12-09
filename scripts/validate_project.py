@@ -77,6 +77,21 @@ for banned in ("適職", "天職", "向いています", "能力が高い", "あ
     if re.search(banned, content_body):
         fail(f"docs/17 must not contain assertive expression: {banned}")
 
+# Rights gate (docs/15 section 7): a completed LC row must name a reviewer, a date and an evidence location.
+rights_text = (ROOT / "docs/15_rights_research.md").read_text(encoding="utf-8")
+lc_rows = re.findall(r"(?m)^\|\s*(LC-\d{3})\s*\|(.*)\|\s*$", rights_text)
+if len(lc_rows) < 8:
+    fail("docs/15 section 7 must list LC-001..LC-008")
+for lc_id, rest in lc_rows:
+    cells = [c.strip() for c in rest.split("|")]
+    if len(cells) < 6:
+        continue
+    status, reviewer, date, evidence = cells[2], cells[3], cells[4], cells[5]
+    if re.search(r"(完了|解決|確認済)", status) and not re.search(r"(未完了|未確認|未解決)", status):
+        for label, value in (("reviewer", reviewer), ("date", date), ("evidence", evidence)):
+            if not value or "未" in value:
+                fail(f"{lc_id} is marked complete but its {label} is not recorded in docs/15 section 7")
+
 settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
 permissions = settings.get("permissions", {})
 allow = permissions.get("allow", [])

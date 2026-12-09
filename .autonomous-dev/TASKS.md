@@ -136,14 +136,14 @@
 
 ### T-016 文書整合性修正（DOC-FIX）
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-09 実装・検証済み、PR merge後にDONE）
+- Status: DONE（2026-12-09 PR #23 squash merge `610da28`）
 - Depends: なし
 - Scope: 提案書§3の「修正する」項目。ADR-007重複→GitHub側をADR-012へ振り直し参照更新（12:77, DECISIONS:36, TASKS:28）、03:26のU-009誤参照を新U-IDへ、U-014のドメイン部分分離、U-015/U-016欠番注記、docs/10にFR→設計→src→テスト対応表、docs/12にPhase状態欄と§番号修正、CHANGELOG見出し統一、ADR-004/005の状態と実装差異をrecordsへ記録、docs/15 §7に確認者・確認日・証跡列とT-012区分の統合、FILE_INDEX/README/work_log更新、07にALG-0.1明記
 - Acceptance: 仕様を変えない。validate_project.py pass
 
 ### T-017 テスト強化（SRC-003/004、2-4）
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-09 実装・検証済み、PR merge後にDONE）
 - Depends: なし
 - Scope: results.testで5項目すべてをdocs/17と照合し全項目非空検査、30コードのResult描画テスト、questions.testでID形式`Q-{type}-NN`・typeCode妥当性・docs/14との本文/順序同期、固定fixtureによる採点回帰テスト、docs/10へテストID登録。validate_project.pyで完了LCに確認者と証跡があることを検査
 - Acceptance: 既存テストを壊さない。QBank-0.2（T-018）との競合時は後勝ちで同期

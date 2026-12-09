@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { RESULT_CONTENT } from "../content/results";
 import { QUESTIONS } from "../content/questions";
 import { diagnose } from "../lib/diagnosis/scoring";
 import { Result } from "./Result";
@@ -26,5 +27,23 @@ describe("Result", () => {
     const h = html(answersFor({}));
     expect(h).toContain("同点のタイプがあり");
     expect(h).toContain("RI");
+  });
+  it("T-RESULT-003 30コードすべてで結果文と2文字コードを描画する", () => {
+    const types = ["R", "I", "A", "S", "E", "C"] as const;
+    let n = 0;
+    for (const a of types) {
+      for (const b of types) {
+        if (a === b) continue;
+        const h = html(answersFor({ [a]: 5, [b]: 4 }));
+        const c = RESULT_CONTENT[a + b];
+        expect(h, a + b).toContain(`aria-label="診断コード ${a}${b}"`);
+        expect(h, a + b).toContain(c.title);
+        expect(h, a + b).toContain(c.tendency);
+        expect(h, a + b).toContain(c.questions);
+        expect(h, a + b).not.toContain("同点のタイプがあり");
+        n++;
+      }
+    }
+    expect(n).toBe(30);
   });
 });
