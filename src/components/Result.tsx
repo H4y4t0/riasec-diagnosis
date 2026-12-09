@@ -3,7 +3,7 @@ import { COMBO_CONTENT, COMMON_NOTES, RESULT_CONTENT, TYPE_CONTENT } from "../co
 import { TYPE_DEFINITIONS, type TypeCode } from "../content/types";
 import type { DiagnosisResult } from "../lib/diagnosis/scoring";
 import { trackEvent } from "../lib/analytics/events";
-import { buildCardModel, cardFileName } from "../lib/card/layout";
+import { SHARE_TEXT, buildCardModel, cardFileName, shareUrl } from "../lib/card/layout";
 import { renderCardPng } from "../lib/card/render";
 import { Button, Card, ScoreBar, Sticker, typeStyle } from "./ui";
 import styles from "./Result.module.css";
@@ -27,21 +27,47 @@ export function Result({ result, headingRef, onRestart }: Props) {
   const first = def(result.primaryType);
   const second = def(result.secondaryType);
   const [saveError, setSaveError] = useState(false);
-  async function saveCard() {
+  const [showScores, setShowScores] = useState(false); // スコアは既定で共有カードに載せない
+  const canShareFiles = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+  async function makeCard() {
     setSaveError(false);
     try {
-      const blob = await renderCardPng(buildCardModel(result));
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = cardFileName(result);
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000); // クリック処理の完了後に解放
-      trackEvent("card_save"); // 固定イベントのみ。コード・スコアは送らない
+      return await renderCardPng(buildCardModel(result, showScores));
     } catch {
       setSaveError(true); // 失敗しても結果画面は使い続けられる
+      return null;
     }
   }
+  async function saveCard() {
+    const blob = await makeCard();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = cardFileName(result);
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // クリック処理の完了後に解放
+    trackEvent("card_save"); // 固定イベントのみ。コード・スコアは送らない
+  }
+  // Web Share APIは利用者の操作でのみ実行する。キャンセル（AbortError）はエラー扱いにしない。
+  async function shareCard() {
+    const blob = await makeCard();
+    if (!blob) return;
+    const file = new File([blob], cardFileName(result), { type: "image/png" });
+    if (!navigator.canShare?.({ files: [file] })) {
+      setSaveError(true);
+      return;
+    }
+    try {
+      await navigator.share({ files: [file], text: SHARE_TEXT, url: shareUrl(window.location.origin) });
+    } catch (e) {
+      if (!(e instanceof DOMException && e.name === "AbortError")) setSaveError(true);
+    }
+  }
+  // X・LINEへはトップページURLと固定文だけを渡す。結果コード・スコアは含めない。
+  const topUrl = typeof window === "undefined" ? "" : shareUrl(window.location.origin);
+  const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(SHARE_TEXT)}&url=${encodeURIComponent(topUrl)}`;
+  const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(topUrl)}`;
   return (
     <section aria-labelledby="result-title" className={styles.root}>
       <Card as="div" code={result.primaryType} className={styles.hero}>
@@ -106,11 +132,21 @@ export function Result({ result, headingRef, onRestart }: Props) {
       <p className={styles.small}>
         この診断は独自作成の簡易な質問による自己理解の参考であり、標準化された心理検査ではありません。回答と結果はこの端末のブラウザー内だけで処理され、送信・保存されません。
       </p>
+      <h2>結果カードを共有する</h2>
+      <label className={styles.small}>
+        <input type="checkbox" checked={showScores} onChange={(e) => setShowScores(e.target.checked)} /> 6タイプのスコアもカードに載せる（既定は載せません）
+      </label>
       <div className={styles.actions}>
-        <Button onClick={saveCard}>結果カードを画像で保存</Button>
+        <Button onClick={saveCard}>画像を保存</Button>
+        {canShareFiles && <Button variant="secondary" onClick={shareCard}>共有</Button>}
         <Button variant="secondary" onClick={onRestart}>もう一度診断する</Button>
       </div>
-      {saveError && <p role="alert" className={styles.small}>画像を作成できませんでした。結果はこの画面でご確認ください。</p>}
+      <p className={styles.small}>
+        テキスト共有（トップページのURLだけを渡します）:{" "}
+        <a href={xHref} target="_blank" rel="noopener noreferrer">Xで共有</a>{" / "}
+        <a href={lineHref} target="_blank" rel="noopener noreferrer">LINEで共有</a>
+      </p>
+      {saveError && <p role="alert" className={styles.small}>画像を作成・共有できませんでした。結果はこの画面でご確認ください。</p>}
     </section>
   );
 }

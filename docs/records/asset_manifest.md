@@ -71,3 +71,6 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 造形・色・輪郭線・頭身は変更していない（背景側の画素を透明にしただけ）。
 - 2026-12-08の矩形クロップ（`riasec-{x}-crop.png`、旧Aの猫を含む）と`scripts/crop_characters.mjs`は削除した（Git履歴に残る）。テスト`src/lib/card/characterAssets.test.ts`で再混入を防ぐ。
 - 既存の基準画像`riasec-six-characters-provisional.png`は未変更（旧Aの猫を含むが、派生素材には使わない）。
+
+## OGP画像（T-024）
+- `public/images/ogp.png`（1200×630）: `scripts/make_ogp.mjs`が6体の派生PNGとサービス名「RIASEC診断」を合成。キャラクターはLC-006未解消のため公開不可（ローカル/プレビュー用）。結果コード・スコアは含まない。
