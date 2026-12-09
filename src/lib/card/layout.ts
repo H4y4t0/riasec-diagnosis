@@ -7,15 +7,10 @@ export const CARD_HEIGHT = 1350;
 export const SERVICE_NAME = "RIASEC診断";
 export const CARD_NOTE = "自己理解の参考です。能力や適職を示すものではありません。";
 
-// 6タイプのテーマ色（docs/08 §3: ブルー/パープル/コーラル/グリーン/オレンジ/ティール）。文字用は暗めの同系色。
-export const TYPE_COLORS: Record<TypeCode, { accent: string; text: string }> = {
-  R: { accent: "#6f8bb8", text: "#2c4a78" },
-  I: { accent: "#9a74b8", text: "#5b3a7a" },
-  A: { accent: "#e98a86", text: "#9a3b36" },
-  S: { accent: "#7fa874", text: "#3c6a33" },
-  E: { accent: "#e8a24a", text: "#8a4d0a" },
-  C: { accent: "#5fb0b0", text: "#1f6666" },
-};
+// 6タイプのテーマ色。正本は types.ts（docs/18 §3.2）。文字用はink。
+export const TYPE_COLORS: Record<TypeCode, { accent: string; text: string }> = Object.fromEntries(
+  TYPE_DEFINITIONS.map((t) => [t.code, { accent: t.color.base, text: t.color.ink }]),
+) as Record<TypeCode, { accent: string; text: string }>;
 
 export function characterImagePath(code: TypeCode): string {
   return `/images/characters/${code.toLowerCase()}/riasec-${code.toLowerCase()}-primary.png`;

@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { Noto_Sans_JP, Zen_Maru_Gothic } from "next/font/google";
 import type { ReactNode } from "react";
 import { Analytics } from "../components/Analytics";
 import { SiteShell } from "../components/SiteShell";
 import "./globals.css";
+
+// ビルド時に取り込み、実行時に外部フォントサーバーへ通信しない（docs/18 §3.3）
+const zenMaru = Zen_Maru_Gothic({ weight: ["500", "700"], preload: false, display: "swap", variable: "--font-zen-maru" });
+const notoSans = Noto_Sans_JP({ weight: ["400", "500", "700"], preload: false, display: "swap", variable: "--font-noto-sans-jp" });
 
 export const metadata: Metadata = {
   title: { default: "RIASEC診断", template: "%s | RIASEC診断" },
@@ -13,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ja">
+    <html lang="ja" className={`${zenMaru.variable} ${notoSans.variable}`}>
       <body>
         <Analytics />
         <SiteShell>{children}</SiteShell>

@@ -1,0 +1,10 @@
+.card { background: var(--color-surface); border: var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-6); }
+.button { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-height: 48px; min-width: var(--tap-min); padding: 0 var(--space-6); border-radius: var(--radius-button); border: 2px solid var(--color-ink); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.primary { background: var(--color-ink); color: #fff; }
+.secondary { background: var(--color-surface); color: var(--color-ink); }
+.ghost { background: transparent; color: var(--color-ink); border-color: transparent; text-decoration: underline; }
+.button:disabled, .button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.sticker { display: inline-block; background: #fff; border: var(--border-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: var(--space-2); line-height: 0; }
+.sticker img { max-width: 100%; height: auto; }
+.badge { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; color: var(--type-ink); }
+.dot { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 28px; height: 28px; border-radius: 999px; background: var(--type-ink); color: #fff; font-size: var(--text-small); }

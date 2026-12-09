@@ -1,0 +1,28 @@
+/* デザイントークン。docs/18 §3。タイプ色は src/content/types.ts が正本で、CSSへ直書きしない。 */
+:root {
+  color-scheme: light;
+  --color-paper: #FBF8F3;
+  --color-surface: #FFFFFF;
+  --color-ink: #24212B;
+  --color-ink-muted: #5E5A66;
+  --color-line: #E7E1D8;
+  --color-focus: #1D4ED8;
+  --color-danger: #B42318;
+  --font-heading: var(--font-zen-maru), "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+  --font-body: var(--font-noto-sans-jp), "Hiragino Sans", "Yu Gothic", sans-serif;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-6: 24px; --space-8: 32px; --space-12: 48px; --space-16: 64px;
+  --radius-card: 20px;
+  --radius-button: 14px;
+  --border-card: 2px solid var(--color-line);
+  --shadow-card: 0 2px 0 rgba(36, 33, 43, .06), 0 8px 24px rgba(36, 33, 43, .06);
+  --text-display: 40px; --text-heading: 24px; --text-body: 17px; --text-small: 14px;
+  --tap-min: 44px;
+  --layout-max: 1080px;
+  --measure: 40em;
+  /* タイプ別（要素に --type-base 等を設定して使う。値は types.ts から注入） */
+  --type-base: var(--color-ink);
+  --type-ink: var(--color-ink);
+  --type-tint: var(--color-surface);
+}
+@media (max-width: 600px) { :root { --text-display: 32px; } }

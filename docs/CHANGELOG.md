@@ -112,3 +112,6 @@
 
 ## 2026-12-09 - T-016
 - ADR-007重複をADR-012へ振り直し、U-018/U-019追加、docs/10対応表、docs/12 Phase状態、docs/15 LC証跡列、docs/07 ALG-0.1を追記。
+
+## 2026-12-09 - T-019
+- デザインシステムを実装（`src/styles/tokens.css`、`src/components/ui/`、`next/font`）。タイプ色の正本を`types.ts`へ集約。トップ・タイプ紹介を`docs/18` §3/§4に更新。`ui.test.tsx`追加。

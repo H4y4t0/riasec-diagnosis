@@ -158,6 +158,8 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | T-RESULT-002 | `docs/17`の5項目（名称・紹介・興味の傾向・活動例・問い）との完全一致 | `results.test.ts` |
 | T-RESULT-003 | 30コードすべてでResultが結果文・2文字コードを描画 | `Result.test.tsx` |
 | T-QBANK-001 | ID形式`Q-{type}-NN`・type妥当性、6問ページ構成、`docs/14`の順序・本文・尺度同期 | `questions.test.ts`（個別ケースとして実装済み） |
+| T-DS-001 | タイプ色inkが白・紙色に対し4.5:1以上、カード色が`types.ts`と一致、基本トークンのコントラスト | `ui/ui.test.tsx` |
+| T-DS-002 | Button/Card/Sticker/TypeBadgeの描画とタイプ色変数（T-019） | `ui/ui.test.tsx` |
 | VAL-LC | 完了扱いのLCに確認者・確認日・証跡が記録されていること | `scripts/validate_project.py` |
 
 テストIDの個別登録はT-017で実施した（上表）。E2E・コントラスト・実機確認はT-011で実施し、未実施をPassとしない。

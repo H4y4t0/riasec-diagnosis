@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Card, Sticker, TypeBadge, typeStyle } from "../../components/ui";
 import { TYPE_DEFINITIONS } from "../../content/types";
 import styles from "./page.module.css";
 
@@ -13,14 +14,12 @@ export default function TypesPage() {
       </p>
       <ul className={styles.grid}>
         {TYPE_DEFINITIONS.map((t) => (
-          <li key={t.code} className={styles.card}>
-            <h2>
-              <span className={styles.code}>{t.code}</span>
-              {t.japanese}（{t.english}）
-            </h2>
+          <Card as="li" key={t.code} code={t.code} className={styles.card}>
+            <span style={typeStyle(t.code)} className={styles.tint}><Sticker code={t.code} /></span>
+            <h2><TypeBadge code={t.code} label={`${t.japanese}（${t.english}）`} /></h2>
             <p>{t.direction}ことに関心が向きやすい傾向。</p>
             <p className={styles.meta}>キーワード：{t.keywords}／キャラクター：{t.animal}</p>
-          </li>
+          </Card>
         ))}
       </ul>
     </>
