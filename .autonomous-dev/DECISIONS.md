@@ -74,3 +74,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D034 | 2026-12-09 | T-019: タイプ色の正本を`types.ts`（base/ink/tint）に置き、CSSは`--type-*`変数をインラインで受ける。フォントはnext/font/googleでビルド時取り込み（日本語は全スライス、`preload:false`）。ui部品はT-019ではButton/Card/Sticker/TypeBadgeのみ、他はT-020/T-023で実装 | docs/18 §3 |
 
 | MU-D035 | 2026-12-09 | T-020: フックを使うui部品（ScaleInput/Dialog）はサーバーコンポーネントから読まれる`ui/index.tsx`と分け`ui/client.tsx`（use client）に置く。ScaleInputはネイティブradio＋数字キー1〜5、DialogはネイティブをshowModal。回答時の次質問スクロールは`prefers-reduced-motion`時に行わない | docs/18 §5 |
+
+| MU-D036 | 2026-12-09 | T-022: docs/18 §6.2の分割許容に従い、第1弾はタイプ部（§2A、見出しは`##### <型>`で既存の`#### <コード>`検査と衝突させない）のみ。組み合わせ部は後続PRで改訂するまでContentDraft-0.1を維持 | docs/18 §6 |

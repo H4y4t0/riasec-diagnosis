@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COMMON_NOTES, RESULT_CONTENT } from "./results";
+import { COMMON_NOTES, RESULT_CONTENT, TYPE_CONTENT } from "./results";
 import { TYPE_DEFINITIONS } from "./types";
 
 const codes = TYPE_DEFINITIONS.map((t) => t.code);
@@ -38,6 +38,26 @@ describe("結果コンテンツ（docs/17との整合）", () => {
   it("断定表現を含まない", () => {
     const all = JSON.stringify([RESULT_CONTENT, COMMON_NOTES]);
     for (const w of ["あなたは.*人です", "向いています", "適職", "才能があ"]) {
+      expect(all).not.toMatch(new RegExp(w));
+    }
+  });
+});
+
+describe("タイプ別結果文（docs/17 §2Aとの整合）", () => {
+  const doc = readFileSync("docs/17_result_content.md", "utf-8").split("\r\n").join("\n");
+  it("6タイプすべてに全項目があり、docs/17と一致する", () => {
+    expect(Object.keys(TYPE_CONTENT).sort()).toEqual([...codes].sort());
+    for (const [code, c] of Object.entries(TYPE_CONTENT)) {
+      expect(c.features, code).toHaveLength(3);
+      expect(c.values, code).toHaveLength(3);
+      for (const f of [...c.features, ...c.values, c.strength, c.stress]) expect(f.trim().length, code).toBeGreaterThan(0);
+      const block = `##### ${code}\n- 特徴: ${c.features.join("／")}\n- 価値観: ${c.values.join("／")}\n- 強み: ${c.strength}\n- ストレス: ${c.stress}\n`;
+      expect(doc, code).toContain(block);
+    }
+  });
+  it("断定表現を含まない", () => {
+    const all = JSON.stringify(TYPE_CONTENT);
+    for (const w of ["あなたは.*人です", "向いています", "適職", "天職", "才能があ", "能力が高い"]) {
       expect(all).not.toMatch(new RegExp(w));
     }
   });
