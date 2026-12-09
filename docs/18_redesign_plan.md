@@ -119,7 +119,7 @@ Status: 利用者承認済みの改修方針（D1〜D10、2026-12-09）。画面
 - ページを完了するごとにシルエット1体に色が付く。どのキャラクターが付くかはページ番号で固定し（R,I,A,S,E,Cの順）、回答内容とは無関係にする（結果を示唆しない）。
 
 ### 5.5 一時保存
-- sessionStorageのキーを`riasec-diagnosis-session-v2`にし、保存内容は`{ version, questionBankVersion, answers: {questionId: value}, pageIndex, updatedAt }`。旧v1キーは読み込み時に削除する。
+- sessionStorageのキーは`riasec-diagnosis-session-v2`（T-018で導入済み）。保存内容は`{ schemaVersion: 2, questionBankVersion, answers: {questionId: value}, currentQuestionIndex, updatedAt }`で、ページ番号は`currentQuestionIndex`から算出する。旧v1キーは読み込み時・クリア時に削除する。
 - `questionBankVersion`が現行と異なる保存データは破棄する（QBank改訂時の誤復元防止）。
 - 完了・やり直し時に削除。サーバー送信なし（変更なし）。
 

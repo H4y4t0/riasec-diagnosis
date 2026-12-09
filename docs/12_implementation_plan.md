@@ -15,7 +15,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 
 ## 1. 実装着手前のゲート
 
-- 質問初稿は`14_question_bank.md`（QBank-0.1）を基にレビューし、結果を記録する。
+- 質問は`14_question_bank.md`（QBank-0.2、2026-12-09改訂）を正本とする。QBank-0.1のレビュー結果はT-002に記録済み。
 - 権利調査は`15_rights_research.md`を参照し、公開前にLC-001〜LC-008を解決する。
 - 質問バンクのレビュー、権利ゲートの解決、ローカルアプリ実装は独立した作業として管理する。
 Claude Codeは本書と`CLAUDE.md`を読み、決定済み仕様を再度ユーザーに確認しない。質問36問・各タイプ6問、5段階、平均点0〜100、上位2タイプ、同点時固定順、Next.js Static Export、Azure Static Web Apps Free、Application Insights固定イベント、sessionStorage一時保存、サービス名「RIASEC診断」は承認済み。残存するユーザー判断は、権利・商標確認結果と公開ドメイン等の公開準備事項に限る。

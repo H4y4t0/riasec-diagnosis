@@ -37,7 +37,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - `ScoreSet`: 6コードそれぞれの数値スコア
 - `RankedType`: `code`, `score`, `rank`
 - `DiagnosisResult`: `scores`, `ranking`, `primaryType`, `secondaryType`, `algorithmVersion`
-- `QuizSession`: `schemaVersion`, `answers`, `currentQuestionIndex`, `updatedAt`（sessionStorage用。個人情報を含めない）
+- `QuizSession`: `schemaVersion`, `questionBankVersion`, `answers`, `currentQuestionIndex`, `updatedAt`（sessionStorage用。個人情報を含めない）
 
 ## 3. 入力検証
 1. 質問定義に存在するQuestionIdのみを受理する。
@@ -64,12 +64,12 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 
 ## 6. 状態管理（sessionStorage採用・ユーザー決定）
 - 診断途中の回答と現在の質問位置を`sessionStorage`へ一時保存する。
-- 保存キーはアプリ専用の固定キー（例: `riasec-diagnosis-session-v1`）とし、データに`schemaVersion`を含める。
+- 保存キーはアプリ専用の固定キー`riasec-diagnosis-session-v2`とし、データに`schemaVersion`（2）と`questionBankVersion`を含める（2026-12-09 QBank-0.2で改訂）。旧キー`riasec-diagnosis-session-v1`は読み込み時とクリア時に削除する。ページ番号は`currentQuestionIndex`から算出する（6問×6ページ、`18` §5）。
 - 同一タブ内の再読み込みでは復元する。別ブラウザー・別端末・別タブへの同期は行わない。
 - 保存対象は質問ID・回答値・現在位置・更新時刻のみ。氏名等の個人情報は保存しない。
 - 全36問の回答完了後、結果計算が完了したら回答ドラフトを削除する。
 - 「最初からやり直す」操作時も保存データを削除する。
-- 不正なJSON、未知のschemaVersion、質問定義と不整合なID、範囲外回答を検出した場合は保存データを破棄し、新規診断を開始する。
+- 不正なJSON、未知のschemaVersion、現行と異なるquestionBankVersion（同じIDでも別の質問のため）、質問定義と不整合なID、範囲外回答を検出した場合は保存データを破棄し、新規診断を開始する。
 - localStorageやサーバー保存は行わない。
 - sessionStorage保存失敗時はメモリー上で診断を継続し、再読み込みで復元できない可能性を利用者に表示する。
 
