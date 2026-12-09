@@ -25,7 +25,7 @@
 - Status: DONE（2026-12-08 PR #3 squash merge `20e9d94`）
 - Depends: T-000A（main反映済み）, T-000B
 - Scope: 現在のフォルダーがGitHubからcloneされたGitリポジトリであること、初期ベースラインがmainへpush済みであること、`origin`・GitHub CLI認証・default branch=`main`を確認。`autonomous/worktree-status.ps1`で変更を分類し、`USER_CHANGES`ならstage/commit/stash/pushせずBLOCKERSに記録して停止する（ランタイムファイルと`config.local.psd1`はGit管理外で判定対象外。`AUTONOMOUS_RECORDS_ONLY`は持ち越し可）。現在ブランチが`autonomous/bootstrap-ci`等であることは停止理由にしない。`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`で`origin/main`から`autonomous/T-000-git-baseline`を作成/再開する
-- Acceptance: worktree分類が`CLEAN`または`AUTONOMOUS_RECORDS_ONLY`、`main`の初期ベースラインとGitHub remoteが存在、`gh auth status`成功、default branchが`main`、専用ブランチ上であることを確認。`autonomous/check-main-protection.ps1`で必須3項目（PR必須・required `quality`・force push禁止）が`VERIFIED`であること。推奨2項目（branch deletion禁止・管理者バイパス禁止）は警告として記録。`UNVERIFIABLE`/`INCOMPLETE`/`NOT_CONFIGURED`ならpush/PR作成は可能でもmain mergeは行わずBLOCKERSに残す（権限不足を成功扱いにしない）。初回baseline pushは利用者が一度だけ行う。以降の自律push/PR/mergeはADR-007（GitHub）・ADR-011とdocs/16に従う
+- Acceptance: worktree分類が`CLEAN`または`AUTONOMOUS_RECORDS_ONLY`、`main`の初期ベースラインとGitHub remoteが存在、`gh auth status`成功、default branchが`main`、専用ブランチ上であることを確認。`autonomous/check-main-protection.ps1`で必須3項目（PR必須・required `quality`・force push禁止）が`VERIFIED`であること。推奨2項目（branch deletion禁止・管理者バイパス禁止）は警告として記録。`UNVERIFIABLE`/`INCOMPLETE`/`NOT_CONFIGURED`ならpush/PR作成は可能でもmain mergeは行わずBLOCKERSに残す（権限不足を成功扱いにしない）。初回baseline pushは利用者が一度だけ行う。以降の自律push/PR/mergeはADR-012・ADR-011とdocs/16に従う
 
 ### T-001 初期設計と質問バンクの整合レビュー
 - Priority: P0
@@ -136,7 +136,7 @@
 
 ### T-016 文書整合性修正（DOC-FIX）
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-09 実装・検証済み、PR merge後にDONE）
 - Depends: なし
 - Scope: 提案書§3の「修正する」項目。ADR-007重複→GitHub側をADR-012へ振り直し参照更新（12:77, DECISIONS:36, TASKS:28）、03:26のU-009誤参照を新U-IDへ、U-014のドメイン部分分離、U-015/U-016欠番注記、docs/10にFR→設計→src→テスト対応表、docs/12にPhase状態欄と§番号修正、CHANGELOG見出し統一、ADR-004/005の状態と実装差異をrecordsへ記録、docs/15 §7に確認者・確認日・証跡列とT-012区分の統合、FILE_INDEX/README/work_log更新、07にALG-0.1明記
 - Acceptance: 仕様を変えない。validate_project.py pass

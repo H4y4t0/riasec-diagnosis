@@ -165,3 +165,8 @@
 - 変更: 新基準画像`assets/characters/reference/riasec-six-characters-four-legged-cat.png`（利用者提供、原本保存）、`scripts/extract_characters.mjs`、6体の`riasec-*-cutout.png`と`public/images/characters/*/riasec-*-primary.png`（透過）、旧クロップと`crop_characters.mjs`削除、`characterAssets.test.ts`、素材台帳、docs/10・18、CHANGELOG、DECISIONS（MU-D033、MU-D031重複をMU-D032へ振り直し）。
 - 確認: 6体を濃色・紙色背景に重ねて目視確認（造形・色・輪郭の変化なし、背景・影・効果線なし、帽子・筆・本・小物は残存）。
 - 未実施: 実ブラウザーでのカード保存表示（T-011）。LC-001未解消のため公開不可。
+
+## 2026-12-09 T-016 文書整合性修正
+- 変更: docs/01,03,07,10,11,12,15、CHANGELOG、records/work_log、DECISIONS/TASKSの参照（ADR-007重複→ADR-012、U-018/U-019追加、U-015/016欠番注記、対応表、Phase状態、LC証跡列）。コード変更なし・仕様変更なし。
+- テスト: `python scripts/validate_project.py` Pass、`git diff --check`異常なし。
+- 未解決: ADR-004/005は提案のまま（実装済み、形式承認待ち）。旧ブランチautonomous/T-015-privacy-referrerの競合記録コミットは不要（T-015はmain反映済み）で、PR #19はOPEN表示のまま残る。

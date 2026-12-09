@@ -135,3 +135,18 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | AR-R | 本リポジトリのランタイムファイル追跡 | 0件 |
 
 - 実機確認（Windows Task Scheduler経由の2回スモークテスト）は利用者PCで別途実施し、結果を`docs/records/test_results.md`に記録する。自動テストのPassを実機スモークテストのPassとして扱わない。
+
+## 12. 要件→設計→実装→テスト対応表（T-016）
+| 要件 | 設計 | 実装（src） | テスト |
+|---|---|---|---|
+| FR-001/011 | 03, 04 | `app/page.tsx`, `app/privacy`, `app/terms` | `Result.test.tsx`（免責表示）、E2EはT-011 |
+| FR-002 | 03, 08 | `content/types.ts`, `app/types` | `types.test.ts` |
+| FR-003/004/010 | 04 | `components/Quiz.tsx`, `content/questions.ts` | `questions.test.ts`, `session.test.ts` |
+| FR-005/006 | 07 | `lib/diagnosis/scoring.ts` | `scoring.test.ts`（T-SCORE系） |
+| FR-007 | 07, 17 | `components/Result.tsx`, `content/results.ts` | `results.test.ts`, `Result.test.tsx` |
+| FR-008/009 | 13 | `lib/card/layout.ts`, `render.ts` | `layout.test.ts`, `characterAssets.test.ts` |
+| FR-012 / NFR-005 | 02, 04 | `lib/quiz/session.ts`, `lib/analytics/appinsights.ts` | `privacy.test.ts`, `session.test.ts`, `events.test.ts` |
+| NFR-010 | 02 | `components/Analytics.tsx`, `lib/analytics` | `events.test.ts` |
+| 自律ランナー（ADR-011/012） | 16 | `autonomous/*` | `autonomous/tests/run-tests.ps1` |
+
+テストIDの個別登録はT-017で実施する。E2E・コントラスト・実機確認はT-011で実施し、未実施をPassとしない。

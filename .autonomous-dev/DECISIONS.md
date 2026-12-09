@@ -33,7 +33,7 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 - 実行方式: `autonomous/*` feature branch push → base `main`のPR → required `quality` check pass後にsquash merge。
 - 制約: main直push、force push、remote branch deletion、`--admin`による保護回避、直接mergeは禁止。ガードスクリプト経由のみ。
 - 初回作業: GitHubリポジトリ作成・初期baselineのmain push・GitHub CLI認証・branch protection設定はセットアップ時に利用者が行う。
-- 影響: ADR-007、docs/16、CLAUDE.md、`.claude/settings.json`、自律ランナー、setup-check。
+- 影響: ADR-012、docs/16、CLAUDE.md、`.claude/settings.json`、自律ランナー、setup-check。
 
 ## 2026-12-08 T-000A: T-000-BLOCK-001の構造的再発防止（ADR-011）
 
@@ -68,3 +68,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D032 | 2026-12-09 | QBank-0.2: 質問を「ふだんの自分にあてはまるか」形式へ全面改訂、尺度を「あてはまる」系へ変更、6問×6ページ順。sessionStorage v2で版不一致を破棄。ADR番号は012をT-016の振り直し用に空けADR-013とした | 利用者承認D4（2026-12-09）。ADR-013 |
 
 | MU-D033 | 2026-12-09 | T-021: 6体を透過PNG化。白背景の基準画像は「淡い無彩色以外」を境界とする塗りつぶしで背景を抜き、本体とつながらない効果線は除去。Aは利用者提供の四足の猫画像（元から透過）から輪郭線色を境界として影・効果線を除去し、元のアルファを保持。造形・色・輪郭は変更なし。旧矩形クロップと生成スクリプトは削除（旧Aの残存防止） | 利用者承認D7（2026-12-09）。docs/18 §8 |
+
+- 2026-12-09 T-016: ADR-007（GitHub）をADR-012へ振り直し、新U-ID（U-018問い合わせ窓口、U-019ドメイン）を採番。仕様は変更しない。

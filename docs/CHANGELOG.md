@@ -1,19 +1,19 @@
 <!-- Project: RIASEC診断 / Version: 0.6.2-draft / Updated: 2026-12-08 -->
 # ドキュメント変更履歴
 
-## 0.1.0-draft - 2026-12-07
+## 2026-12-07 - 0.1.0-draft
 - 初期要件・設計ドキュメント一式を作成。
 - 既存キャラクター資料の所在を確認し、6タイプと造形ルールを反映。
 - MVPはDB/APIなし・クライアント内診断を推奨案として記載。ユーザー承認前の確定仕様ではない。
 
-## 0.3.0-draft - 2026-12-07
+## 2026-12-07 - 0.3.0-draft
 - 36問・5段階回答・上位2タイプを基本仕様に反映。
 - Azure Static Web Apps Free、Next.js静的エクスポート、Application Insightsを候補として整理。
 - 中高生を対象から除外しない方針を反映。
 - サービス名「RIASEC診断」と法人設立予定名称「M&U」を区別。
 - Holland理論と具体的な検査コンテンツの権利を区別する初期調査を追加。
 
-## 0.4.0-draft - 2026-12-07
+## 2026-12-07 - 0.4.0-draft
 - 各タイプ6問、タイプ別平均点を0〜100点に正規化する採点式、丸め前スコア順位、固定順タイブレークを確定事項として反映。
 - Next.js Static Export + Azure Static Web Apps Free、Application InsightsのCookieなし・固定イベント方式を承認済み設計として反映。
 - 診断途中の回答をsessionStorageへ一時保存する仕様を反映。
@@ -26,7 +26,7 @@
 - 36問のID・タイプ数・表示順・重複を機械検査し、各タイプ6問・合計36問であることを確認。
 - 法的クリアランス、質問文レビュー、心理測定上の信頼性・妥当性検証、実装・公開は未完了として明記。
 
-## 0.5.0-draft - 2026-12-07
+## 2026-12-07 - 0.5.0-draft
 - 既存のシステム開発で利用中の自律運用パターン（TASKS/PROGRESS/BLOCKERS/DECISIONS/DAILY_REPORT、状態マーカー、停止スイッチ、二重起動防止、再試行、30分ごとの再起動）をM&U向けに追加。
 - 日中の初期稼働時間を09:00〜18:00 JSTとし、Windows Task Scheduler + PowerShell 7ランナーを追加。
 - `docs/16_autonomous_development.md`、`.autonomous-dev/`、`.claude/rules/autonomous-development.md`、`autonomous/`を追加。
@@ -60,7 +60,7 @@
 - `docs/WORKFLOW.md`、`.autonomous-dev/DECISIONS.md`等に残っていたv0.5時点の旧禁止方針を履歴として明示し、現行ルールとの矛盾を解消。
 
 
-## 0.6.2-draft - 2026-12-08
+## 2026-12-08 - 0.6.2-draft
 - T-000-BLOCK-001（初回起動時のdirty判定による停止）の構造的再発防止（ADR-011、`docs/16` §15）。
 - ランタイム状態（RUN_STATE/RUN_COUNTER/RUNNING.lock/STOP/RUNNER_EVENTS/WORKTREE_OWNERSHIP/logs）をGit管理外化し、`RUN_STATE.md`の追跡を解除。ランナーは作業記録を書かない。
 - 共通設定`autonomous/config.psd1`とPC固有設定`autonomous/config.local.psd1`（Git管理外、allowlist上書き）を分離。
@@ -70,42 +70,45 @@
 - `merge-approved-pr.ps1`がmerge済みPR（gh `state=MERGED`）を失敗と判定していた不具合を修正（T-000B、回帰テストAR-8）。
 - T-000A-BLOCK-001: `.claude/settings.json`の`permissions.allow`に、読み取り/ブランチ遷移ガードスクリプト3本（`worktree-status.ps1`、`check-main-protection.ps1`、`prepare-task-branch.ps1`）のBash/PowerShell許可ルール計6件を追加。既存のdeny/allowは変更なし。
 
-## 0.1.0-draft(結果コンテンツ) - 2026-12-08
+## 2026-12-08 - 0.1.0-draft(結果コンテンツ)
 - `17_result_content.md`を新規追加（ContentDraft-0.1）。上位2タイプ順序付き30コードの名称・紹介・興味の傾向・活動例・問いの初稿。未レビュー。`scripts/validate_project.py`に30コード網羅と断定表現の検査を追加。
 
-## 0.1.0-draft(開発基盤) - 2026-12-08
+## 2026-12-08 - 0.1.0-draft(開発基盤)
 - T-004: Next.js Static Export開発基盤（TypeScript/CSS Modules/ESLint/Vitest）を追加。公開対象の機能は未実装。
 
 ## 2026-12-08 - T-006 診断UI
 - `/diagnosis`（36問・5段階・sessionStorage一時保存/復元/削除）を実装。質問文はQBank-0.1のまま。設計書の仕様変更はなし。
 
-## T-007 - 2026-12-08
+## 2026-12-08 - T-007
 - 採点・順位・同点処理を`src/lib/diagnosis/scoring.ts`に実装（仕様変更なし、docs/07どおり）。
 
-## 2026-12-08 T-008
+## 2026-12-08 - T-008
 - 結果画面（2文字コード・6タイプスコア・30コード説明・同点注記・免責）を実装。`/result`独立ルートは設けず診断画面内で表示（MU-D027）。ブラウザー実機検証はT-011。
 
 ## 2026-12-08
 - T-012: `docs/15` §8.1にLC整理結果を追記（O*NETライセンス表記不一致、J-PlatPat手順）。詳細は`.autonomous-dev/reviews/T-012_rights_open_items.md`。
 
-## 2026-12-08 T-010
+## 2026-12-08 - T-010
 - Application Insights固定イベント実装（診断開始/完了、カード保存は定義のみ）。SDKは接続文字列設定時のみ読込、Cookie/ストレージ無効。MU-D028参照。
 
 - 2026-12-08 T-009: 6体個別素材（矩形クロップ、暫定）と1080×1350結果カードPNG保存を実装。docs/records/asset_manifest.md更新。
 
-## 2026-12-09 T-014
+## 2026-12-09 - T-014
 - 自律ランナー停止（T-009-BLOCK-001）の再発防止（ADR-011改訂、`docs/16` §15.3/15.4）。runが残した未コミット変更を記録以外もハッシュで自律所有とし`AUTONOMOUS_CHANGES`としてタスクブランチへ持ち越す。main上の編集をPreToolUse hookで拒否。runログをUTF-8で保存。mainが別worktreeで使用中のときmerge後のローカル切替を省略。ランナー回帰テストAR-3c/AR-3dを追加（20件）。
 - T-014追補: `merge-approved-pr.ps1`の別worktree判定がCRLF連結で失敗していたため、判定を`Test-BranchCheckedOutElsewhere`へ移し改行非依存にした（AR-3e）。
 
-## 2026-12-09 T-025
+## 2026-12-09 - T-025
 - `docs/18_redesign_plan.md`（全面改善仕様、利用者承認D1〜D10）を追加。デザイントークン、診断UI（6問×6ページ）、結果コンテンツ構成、共有カード・OGP、キャラクター素材の方針を定義。`.autonomous-dev/TASKS.md`のT-019〜T-024に範囲と受入基準を追記。
 
-## 2026-12-09 T-018
+## 2026-12-09 - T-018
 - 質問バンクをQBank-0.2へ改訂（ADR-013、利用者承認D4）。全36問を日常の場面での気持ちの動きを尋ねる文へ書き換え、回答尺度を「とてもあてはまる〜まったくあてはまらない」に変更。表示順を6問×6ページ（各ページにR/I/A/S/E/Cが1問ずつ）に変更。採点式・タイブレーク・30コードは不変。
 - sessionStorageをv2（`questionBankVersion`を保存し、版不一致・旧v1キーは破棄）に変更。
 - `questions.test.ts`にdocs/14との本文・順序・ID・尺度の同期、ID形式、ページ構成、能力語の不使用のテストを追加。
 
-## 2026-12-09 T-021
+## 2026-12-09 - T-021
 - キャラクター6体を透過PNG化し、Aを利用者提供の四足の猫へ差し替え（docs/18 §8、利用者承認D7）。新基準画像`riasec-six-characters-four-legged-cat.png`を追加（既存の基準画像は未変更）。
 - `scripts/extract_characters.mjs`を追加し、旧`scripts/crop_characters.mjs`と矩形クロップ素材を削除。素材台帳・テスト計画を更新し、`characterAssets.test.ts`を追加。
 - DECISIONSの番号重複（MU-D031がT-015とT-018で重複）を解消し、T-018分をMU-D032へ振り直した。
+
+## 2026-12-09 - T-016
+- ADR-007重複をADR-012へ振り直し、U-018/U-019追加、docs/10対応表、docs/12 Phase状態、docs/15 LC証跡列、docs/07 ALG-0.1を追記。
