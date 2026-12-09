@@ -123,7 +123,7 @@
 
 ### T-014 自律ランナー停止の再発防止（対話）
 - Priority: P0
-- Status: IN_PROGRESS（対話セッション）
+- Status: DONE（2026-12-09 PR #17 `ea66c1b`、追補PR #18 `fae975b`。ランナー回帰テスト21件pass）
 - Scope: main上のEdit/WriteをPreToolUse hookで拒否、run変更のハッシュ所有記録と`prepare-task-branch`での持ち越し、ログのUTF-8化、ADR-011改訂、回帰テスト
 - Acceptance: 利用者変更の保護停止を弱めない。既存回帰テストを維持し新規テストを追加
 
@@ -157,12 +157,15 @@
 - Priority: P1
 - Status: TODO
 - Depends: T-025
-- Scope: docs/18のトークン・書体・部品仕様
+- Scope: `docs/18` §3。`src/styles/tokens.css`、`next/font`による書体、`src/components/ui/`の共通部品、既存CSS Modulesの直書き色をトークンへ置換、トップ・タイプ紹介を§4どおりに更新（キャラクター画像はT-021完了前は現行素材で可）
+- Acceptance: コントラストAA、44pxタップ領域、reduced-motion対応、lint/typecheck/test/build pass
 
 ### T-020 診断UI 6問×6ページ
 - Priority: P1
 - Status: TODO
 - Depends: T-018, T-019, T-025
+- Scope: `docs/18` §5（ScaleInput、未回答案内、固定バー、進捗、sessionStorage v2、開始・完了画面）
+- Acceptance: キーボードのみで完走、未回答で進めない、再読み込み復元、テスト追加
 
 ### T-021 キャラクター透過PNGとAの猫差し替え（対話）
 - Priority: P1
@@ -172,20 +175,24 @@
 - Priority: P1
 - Status: TODO
 - Depends: T-025
+- Scope: `docs/18` §6。`docs/17`をタイプ6本＋組み合わせ30本の2部構成で全面改訂（ContentDraft-0.2）、validate_project.pyとresults.ts/results.testを新構成へ更新。1回のrunで終わらない場合はタイプ部→R/I→A/S→E/Cの順に分割PRでよい
+- Acceptance: 全30コード・全ブロックが揃う、禁止表現なし、既存文章の転載なし
 
 ### T-023 結果画面リデザイン
 - Priority: P1
 - Status: TODO
 - Depends: T-019, T-021, T-022
+- Scope: `docs/18` §6.1の画面構成、1位メイン・2位サブのヒーロー、スコアバーのタイプ色化
 
 ### T-024 SNS共有カード・OGP
 - Priority: P2
 - Status: TODO
 - Depends: T-019, T-021, T-022
+- Scope: `docs/18` §7（スコア既定非表示、Web Share、共通OGP、URLに結果コードを含めない）
 
 ### T-025 改修仕様書docs/18作成（対話）
 - Priority: P0
-- Status: IN_PROGRESS（対話セッション）
+- Status: DONE（2026-12-09 `docs/18_redesign_plan.md`）
 
 ## Task status values
 - TODO: 未着手
