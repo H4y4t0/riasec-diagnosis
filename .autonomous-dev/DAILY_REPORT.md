@@ -183,3 +183,9 @@
 - テスト: lint/typecheck/vitest 75件/build、`validate_project.py` Pass、`git diff --check`異常なし。
 - 未実施: 実ブラウザーでの目視・モバイル幅確認（T-011）、ステッカー貼付演出（診断完了演出と併せT-020/T-023）、ProgressBar/ScaleInput/ScoreBar/Dialog。
 - 判断: フォントは`subsets`を指定せず`preload:false`で日本語を含む全スライスを静的出力へ取り込む（`out/_next/static/media`約10MB）。容量はT-011で再評価。
+
+## 2026-12-09 T-020 診断UI 6問×6ページ
+- 作業ID: T-020（ブランチ`autonomous/T-020-quiz-ui-pages`）。T-019はPR #25でmain反映済み（TASKSをDONEへ）。
+- 変更: `src/lib/quiz/pages.ts`（ページ分割）、`src/components/ui/client.tsx`（ScaleInput・Dialog）、`ui/index.tsx`にProgressBar、`Quiz.tsx`/`Quiz.module.css`を開始画面＋6問×6ページ・固定バー・未回答案内・シルエット進捗・やり直し確認ダイアログへ全面更新。sessionStorageはv2のまま`currentQuestionIndex`=ページ先頭位置で保存。
+- テスト: lint/typecheck/vitest 81件/build Pass、`validate_project.py` Pass。
+- 未実施: 実ブラウザーでのキーボード完走・スクロール・フォーカス・モバイル幅確認（T-011のPlaywright）、診断完了の演出（T-023）。

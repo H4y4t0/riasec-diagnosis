@@ -32,3 +32,16 @@ export function Sticker({ code, className }: { code: TypeCode; className?: strin
 export function TypeBadge({ code, label }: { code: TypeCode; label?: string }) {
   return <span className={styles.badge} style={typeStyle(code)}><span className={styles.dot} aria-hidden="true">{code}</span>{label ? <span>{label}</span> : null}</span>;
 }
+
+/** 6セグメントの進捗。回答数に比例して埋まる（位置ではない）。 */
+export function ProgressBar({ answered, total, segments = 6, label }: { answered: number; total: number; segments?: number; label: string }) {
+  const per = total / segments;
+  return (
+    <div className={styles.progress} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={total} aria-valuenow={answered}>
+      {Array.from({ length: segments }, (_, i) => {
+        const fill = Math.min(1, Math.max(0, (answered - i * per) / per));
+        return <span key={i} className={styles.segment}><span className={styles.segmentFill} style={{ width: `${fill * 100}%` }} /></span>;
+      })}
+    </div>
+  );
+}

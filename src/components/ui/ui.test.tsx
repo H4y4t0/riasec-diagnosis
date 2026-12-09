@@ -38,3 +38,24 @@ describe("ui components", () => {
     expect(renderToStaticMarkup(<Sticker code="C" />)).toContain("リス");
   });
 });
+
+import { ProgressBar } from "./index";
+import { ScaleInput } from "./client";
+describe("ProgressBar / ScaleInput (docs/18 §5.3-5.4)", () => {
+  it("ProgressBar は回答数に比例して埋まる", () => {
+    const h = renderToStaticMarkup(<ProgressBar answered={9} total={36} label="進み" />);
+    expect(h).toContain('aria-valuenow="9"');
+    expect(h).toContain("width:100%"); // 1セグメント目（6問）
+    expect(h).toContain("width:50%"); // 2セグメント目（3/6）
+    expect(h).toContain("width:0%");
+  });
+  it("ScaleInput は radiogroup・5択・完全なラベルを持ち、選択は✓で示す", () => {
+    const h = renderToStaticMarkup(<ScaleInput name="q" value={4} onChange={() => {}} />);
+    expect(h).toContain('role="radiogroup"');
+    expect((h.match(/type="radio"/g) ?? []).length).toBe(5);
+    expect(h).toContain("とてもあてはまる（5）");
+    expect(h).toContain("まったくあてはまらない（1）");
+    expect(h).toContain("✓");
+    expect(h.indexOf("（5）")).toBeLessThan(h.indexOf("（1）")); // 左から5→1
+  });
+});

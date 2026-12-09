@@ -155,14 +155,14 @@
 
 ### T-019 デザインシステム（トークン・共通部品）
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-09 実装・検証済み、PR merge後にDONE。ProgressBar/ScaleInput/ScoreBar/DialogはT-020/T-023で実装）
+- Status: DONE（2026-12-09 PR #25 squash merge `17b0213`。ScoreBarはT-023で実装。ProgressBar/ScaleInput/DialogはT-020で実装）
 - Depends: T-025
 - Scope: `docs/18` §3。`src/styles/tokens.css`、`next/font`による書体、`src/components/ui/`の共通部品、既存CSS Modulesの直書き色をトークンへ置換、トップ・タイプ紹介を§4どおりに更新（キャラクター画像はT-021完了前は現行素材で可）
 - Acceptance: コントラストAA、44pxタップ領域、reduced-motion対応、lint/typecheck/test/build pass
 
 ### T-020 診断UI 6問×6ページ
 - Priority: P1
-- Status: TODO
+- Status: DONE（2026-12-09 実装・ローカルテストPass、PR merge後に確定。診断完了演出は未実装でT-023と併せて実施）
 - Depends: T-018, T-019, T-025
 - Scope: `docs/18` §5（ScaleInput、未回答案内、固定バー、進捗、sessionStorage v2、開始・完了画面）
 - Acceptance: キーボードのみで完走、未回答で進めない、再読み込み復元、テスト追加
