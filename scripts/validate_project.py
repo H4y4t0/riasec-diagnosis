@@ -77,6 +77,14 @@ for banned in ("適職", "天職", "向いています", "能力が高い", "あ
     if re.search(banned, content_body):
         fail(f"docs/17 must not contain assertive expression: {banned}")
 
+# Type-level result content (docs/17 section 2A, ContentDraft-0.2): exactly 6 type blocks with all fields.
+type_blocks = re.split(r"(?m)^##### ", content_text)[1:]
+if [b[0] for b in type_blocks] != list("RIASEC"):
+    fail("docs/17 section 2A must define the 6 types R/I/A/S/E/C in order")
+for block in type_blocks:
+    for label in ("- 特徴:", "- 価値観:", "- 強み:", "- ストレス:"):
+        if label not in block:
+            fail(f"docs/17 type {block[0]} is missing field {label}")
 # Rights gate (docs/15 section 7): a completed LC row must name a reviewer, a date and an evidence location.
 rights_text = (ROOT / "docs/15_rights_research.md").read_text(encoding="utf-8")
 lc_rows = re.findall(r"(?m)^\|\s*(LC-\d{3})\s*\|(.*)\|\s*$", rights_text)

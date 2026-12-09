@@ -158,6 +158,7 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | T-RESULT-001 | 30コード全ての5項目が非空 | `results.test.ts` |
 | T-RESULT-002 | `docs/17`の5項目（名称・紹介・興味の傾向・活動例・問い）との完全一致 | `results.test.ts` |
 | T-RESULT-003 | 30コードすべてでResultが結果文・2文字コードを描画 | `Result.test.tsx` |
+| T-RESULT-004 | タイプ別6本（特徴3・価値観3・強み・ストレス）が非空で`docs/17` §2Aと一致、断定表現なし | `results.test.ts` |
 | T-QBANK-001 | ID形式`Q-{type}-NN`・type妥当性、6問ページ構成、`docs/14`の順序・本文・尺度同期 | `questions.test.ts`（個別ケースとして実装済み） |
 | T-DS-001 | タイプ色inkが白・紙色に対し4.5:1以上、カード色が`types.ts`と一致、基本トークンのコントラスト | `ui/ui.test.tsx` |
 | T-DS-002 | Button/Card/Sticker/TypeBadgeの描画とタイプ色変数（T-019） | `ui/ui.test.tsx` |

@@ -173,7 +173,7 @@
 
 ### T-022 結果コンテンツContentDraft-0.2
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（第1弾 タイプ部 PRで反映。残り: 組み合わせ30本をR/I→A/S→E/Cで分割）
 - Depends: T-025
 - Scope: `docs/18` §6。`docs/17`をタイプ6本＋組み合わせ30本の2部構成で全面改訂（ContentDraft-0.2）、validate_project.pyとresults.ts/results.testを新構成へ更新。1回のrunで終わらない場合はタイプ部→R/I→A/S→E/Cの順に分割PRでよい
 - Acceptance: 全30コード・全ブロックが揃う、禁止表現なし、既存文章の転載なし

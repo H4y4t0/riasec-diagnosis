@@ -189,3 +189,9 @@
 - 変更: `src/lib/quiz/pages.ts`（ページ分割）、`src/components/ui/client.tsx`（ScaleInput・Dialog）、`ui/index.tsx`にProgressBar、`Quiz.tsx`/`Quiz.module.css`を開始画面＋6問×6ページ・固定バー・未回答案内・シルエット進捗・やり直し確認ダイアログへ全面更新。sessionStorageはv2のまま`currentQuestionIndex`=ページ先頭位置で保存。
 - テスト: lint/typecheck/vitest 81件/build Pass、`validate_project.py` Pass。
 - 未実施: 実ブラウザーでのキーボード完走・スクロール・フォーカス・モバイル幅確認（T-011のPlaywright）、診断完了の演出（T-023）。
+
+## 2026-12-09 T-022 結果コンテンツContentDraft-0.2（第1弾: タイプ部）
+- 作業ID: T-022第1弾（ブランチ`autonomous/T-022-result-content-02`）。T-020はPR #26でmain反映済み。
+- 変更: `docs/17` §2Aに6タイプ×（特徴3・価値観3・強み・ストレス）を追加、`results.ts`に`TYPE_CONTENT`、`results.test.ts`にdocs/17照合と断定表現検査、`validate_project.py`に§2A検査。
+- テスト: lint/typecheck/vitest 83件Pass、`validate_project.py` Pass、`git diff --check`異常なし。
+- 未実施/残り: 組み合わせ30本をdocs/18 §6.1の構成（ひと言・組み合わせ本文・こんなことありませんか3つ・相性環境3・キャリアのヒント3・問い2・2位による強み一文）へ改訂（R/I→A/S→E/Cの3分割PRを予定）。それまでT-022はIN_PROGRESS。
