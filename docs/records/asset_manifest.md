@@ -57,7 +57,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 | ファイル | 元 | 加工 | 状態 |
 |---|---|---|---|
 | `assets/characters/source/{R,I,A,S,E,C}/riasec-{x}-crop.png` | `assets/characters/reference/riasec-six-characters-provisional.png` | `scripts/crop_characters.mjs`による矩形クロップのみ（ラベル文字除外） | 作業用・暫定 |
-| `public/images/characters/{x}/riasec-{x}-primary.png` | 同上 | 上記と同一内容 | ローカル/プレビュー用。権利ゲートLC-001未解消のため公開不可 |
+| `public/images/characters/{x}/riasec-{x}-primary.png` | 同上 | 上記と同一内容 | ローカル/プレビュー用。権利ゲートLC-006未解消のため公開不可（2026-12-10訂正: 画像の権利ゲートはLC-006。旧表記LC-001は誤り） |
 背景は不透明のまま。原本は未変更。生成履歴・利用条件は未確認（B-001）。
 
 ## 2026-12-09 透過PNG化とAの差し替え（T-021・暫定）
@@ -66,7 +66,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 | `assets/characters/reference/riasec-six-characters-four-legged-cat.png` | 利用者提供「RIASECキャラクター図：四足の芸術猫.png」（1536×1024、PNG/RGBA、背景透過済み、約1.9MB） | なし（原本として保存・上書き禁止） | Aの新基準画像。生成方法・利用条件は未確認 |
 | `assets/characters/source/{R,I,S,E,C}/riasec-{x}-cutout.png` | `riasec-six-characters-provisional.png` | `scripts/extract_characters.mjs`: 背景（白・淡い無彩色）・ラベル文字・離れた効果線を透明化、外接矩形で切り詰め | 作業用・暫定 |
 | `assets/characters/source/A/riasec-a-cutout.png` | `riasec-six-characters-four-legged-cat.png` | 同スクリプト: 透明背景からたどれる影・効果線を透明化（輪郭線色で停止）、元のアルファを保持 | 作業用・暫定 |
-| `public/images/characters/{x}/riasec-{x}-primary.png` | 上記cutout | 透過PNG、長辺800px以内（現状は原寸のまま、拡大なし） | ローカル/プレビュー用。LC-001未解消のため公開不可 |
+| `public/images/characters/{x}/riasec-{x}-primary.png` | 上記cutout | 透過PNG、長辺800px以内（現状は原寸のまま、拡大なし） | ローカル/プレビュー用。LC-006未解消のため公開不可（2026-12-10訂正: 画像の権利ゲートはLC-006。旧表記LC-001は誤り） |
 
 - 造形・色・輪郭線・頭身は変更していない（背景側の画素を透明にしただけ）。
 - 2026-12-08の矩形クロップ（`riasec-{x}-crop.png`、旧Aの猫を含む）と`scripts/crop_characters.mjs`は削除した（Git履歴に残る）。テスト`src/lib/card/characterAssets.test.ts`で再混入を防ぐ。

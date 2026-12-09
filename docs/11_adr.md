@@ -186,3 +186,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 ### ADR-011 追補（2026-12-10、T-026）
 - merge済みPRのタスクブランチは「引退」扱いとし、`prepare-task-branch`は再開しない。1タスクを複数PRに分ける運用（MU-D036）と、squash mergeで元ブランチがmainの祖先にならない性質が組み合わさり、引退ブランチの再開→pushのnon-fast-forward拒否で自律実行が全停止した（T-022-BLOCK-001）。
 - 引退ブランチ上の未mergeコミットは新ブランチへcherry-pickで持ち越す。force push・remoteブランチ削除・履歴の書き換えはしない。
+
+### ADR-013 追補（2026-12-10、QBank-0.3）
+- LC-001の利用者判断により、Q-R-03とQ-C-04の文面を修正した（QBank-0.3）。質問形式・尺度・6問×6ページ・採点式は本ADRのまま変えない。
+- sessionStorageは保存スキーマを変えない（キー`riasec-diagnosis-session-v2`、`schemaVersion` 2のまま）。保存データの`questionBankVersion`が現行版と異なれば復元しない既存仕様により、QBank-0.2で途中まで回答したデータは破棄される。

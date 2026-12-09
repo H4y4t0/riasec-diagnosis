@@ -161,7 +161,7 @@ Status: 利用者承認済みの改修方針（D1〜D10、2026-12-09）。画面
 - 新しいAの基準画像: 利用者提供「RIASECキャラクター図：四足の芸術猫.png」（1536×1024）。`assets/characters/reference/riasec-six-characters-four-legged-cat.png`として保存し、既存の基準画像は上書きしない。
 - 6体それぞれを透過PNGにする（背景・ラベル文字・光彩を除く。輪郭線・色・形は変えない）。Aは新基準画像から、他5体は現行基準画像から切り出す。
 - 公開用派生素材: `public/images/characters/{r,i,a,s,e,c}/riasec-{x}-primary.png`（透過PNG、長辺最大800px）。作業用: `assets/characters/source/{X}/`。
-- 素材台帳（`docs/records/asset_manifest.md`）に出典（利用者提供）、生成方法（未確認）、加工内容、日付を記録する。LC-001は未解決のまま公開しない。
+- 素材台帳（`docs/records/asset_manifest.md`）に出典（利用者提供）、生成方法（未確認）、加工内容、日付を記録する。LC-006（キャラクター画像の生成経緯・商用利用条件）は未解決のまま公開しない（2026-12-10訂正: 旧表記LC-001は誤り）。
 - 古いAの素材が参照されていないことをテストで確認する。
 - 実装（2026-12-09）: `scripts/extract_characters.mjs`で生成。テストは`src/lib/card/characterAssets.test.ts`（RGBA・長辺800px以内・角が透明・旧クロップ不在）。
 

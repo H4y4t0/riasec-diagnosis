@@ -169,7 +169,7 @@
 
 ### T-021 キャラクター透過PNGとAの猫差し替え（対話）
 - Priority: P1
-- Status: DONE（2026-12-09 対話セッション。MU-D033。LC-001未解消のため公開不可は変わらない）
+- Status: DONE（2026-12-09 対話セッション。MU-D033。LC-006未解消のため公開不可は変わらない。2026-12-10訂正: 旧表記LC-001は誤り）
 
 ### T-022 結果コンテンツContentDraft-0.2
 - Priority: P1
@@ -193,6 +193,16 @@
 ### T-026 merge済みタスクブランチの再開による自律停止の修正（対話）
 - Priority: P0
 - Status: DONE（2026-12-10 対話セッション。T-022-BLOCK-001の原因修正。MU-D038）
+
+### T-027 LC-001調査記録・利用者判断によるクローズ（対話）
+- Priority: P0
+- Status: DONE（2026-12-10 対話セッション。QBank-0.3、MU-D039。LC-002〜LC-008・公開ゲートは変更なし）
+
+### T-028 worktreeからのprepare-task-branchがmainの誤った分岐停止になる問題
+- Priority: P2
+- Status: TODO
+- Scope: mainが別worktree（ランナーの作業ツリー）でチェックアウト済みのとき、`Invoke-PrepareTaskBranch`のmain fast-forward（`git fetch . origin/main:main`）がgitに拒否され、ローカルmainがorigin/mainと同一でも`STOP_BASE_DIVERGED`になる（2026-12-10 T-027開始時に発生）。mainが別worktreeでチェックアウト済みなら更新を省略する（`Test-BranchCheckedOutElsewhere`を利用）。回帰テストを追加
+- Acceptance: 別worktreeでmainがチェックアウト済みでもブランチ作成できる。真の分岐は従来どおり停止
 
 ### T-025 改修仕様書docs/18作成（対話）
 - Priority: P0

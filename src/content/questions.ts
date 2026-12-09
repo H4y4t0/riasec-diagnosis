@@ -1,4 +1,4 @@
-// 質問定義。正本: docs/14_question_bank.md（QBank-0.2）。質問文を変更する場合は正本を先に更新する。
+// 質問定義。正本: docs/14_question_bank.md（QBank-0.3）。質問文を変更する場合は正本を先に更新する。
 import type { TypeCode } from "./types";
 
 export interface Question {
@@ -8,7 +8,7 @@ export interface Question {
   text: string;
 }
 
-export const QUESTION_BANK_VERSION = "QBank-0.2";
+export const QUESTION_BANK_VERSION = "QBank-0.3";
 
 export const QUESTIONS: readonly Question[] = [
   { id: "Q-I-01", order: 1, typeCode: "I", text: "ニュースで気になる出来事を見ると、「なぜそうなったのか」まで調べたくなる。" },
@@ -23,7 +23,7 @@ export const QUESTIONS: readonly Question[] = [
   { id: "Q-I-02", order: 10, typeCode: "I", text: "家電や乗り物がどういう仕組みで動いているのか、気になることがある。" },
   { id: "Q-S-02", order: 11, typeCode: "S", text: "友人や家族から相談されると、じっくり話を聞きたくなる。" },
   { id: "Q-C-02", order: 12, typeCode: "C", text: "予定は手帳やアプリにまとめて、先の見通しを立てておきたい。" },
-  { id: "Q-R-03", order: 13, typeCode: "R", text: "調子の悪い道具や家電があると、まず自分で直せないか試してみたくなる。" },
+  { id: "Q-R-03", order: 13, typeCode: "R", text: "身の回りの物に使いにくいところがあると、もっと扱いやすくなるよう工夫したくなる。" },
   { id: "Q-A-03", order: 14, typeCode: "A", text: "文章を書くとき、ありきたりな言い回しより自分らしい表現を探したくなる。" },
   { id: "Q-S-03", order: 15, typeCode: "S", text: "困っていそうな人に気づくと、何か手伝えることはないかと考える。" },
   { id: "Q-E-03", order: 16, typeCode: "E", text: "自分がいいと思ったものを人にすすめ、実際に使ってもらえるとうれしい。" },
@@ -32,7 +32,7 @@ export const QUESTIONS: readonly Question[] = [
   { id: "Q-S-04", order: 19, typeCode: "S", text: "輪に入りづらそうな人がいると、声をかけたくなる。" },
   { id: "Q-E-04", order: 20, typeCode: "E", text: "意見が分かれたとき、自分の案に賛成してもらえるよう伝え方を工夫するのが好きだ。" },
   { id: "Q-I-04", order: 21, typeCode: "I", text: "パズルや謎解きは、答えを見るより自分で考え抜きたい。" },
-  { id: "Q-C-04", order: 22, typeCode: "C", text: "何かを提出する前に、誤字や抜けがないか一つずつ見直したくなる。" },
+  { id: "Q-C-04", order: 22, typeCode: "C", text: "作業を終えたあと、決められた項目がすべてそろっているか、順番に確認したくなる。" },
   { id: "Q-A-04", order: 23, typeCode: "A", text: "写真を撮るとき、構図や光の入り方を工夫したくなる。" },
   { id: "Q-R-04", order: 24, typeCode: "R", text: "新しい道具を手に入れたら、説明書を読むより先に触って使い方を覚えたい。" },
   { id: "Q-E-05", order: 25, typeCode: "E", text: "行事やイベントでは、全体を取りまとめる役割に気持ちが向く。" },

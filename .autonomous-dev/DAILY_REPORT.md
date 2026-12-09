@@ -207,3 +207,10 @@
 - 変更: `docs/17` §3のAR〜AC・SR〜SC 10コードに新項目6種を追加、`results.ts`の`COMBO_CONTENT`へ追加、`results.test.ts`を20コード照合へ拡張。
 - テスト: lint/typecheck/vitest 85件 Pass、`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。
 - 残り: E/Cが1位の10コード（次PR）。T-022はIN_PROGRESS。
+
+## 2026-12-10 T-027 LC-001の調査記録・利用者判断によるクローズ（対話セッション）
+- 作業ID: T-027（ブランチ`autonomous/T-027-lc-001-question-review`）。
+- 変更: LC-001調査記録の新規作成、QBank-0.3（Q-R-03・Q-C-04修正、Q-R-02維持）、`questions.ts`、docs/07・11・12・14・15、T-012レビュー、references（REF-022）、CHANGELOG、DECISIONS（MU-D039）、TASKS（T-027 DONE、T-028 TODO）。
+- O*NET IP-SFの項目文言は公式PDFで確認（"Build kitchen cabinets"・"Repair household appliances"はR、"Proofread records or forms"はC）。VRT・SDSの全項目照合は未実施（残存リスク）。
+- 訂正: 画像の公開不可理由をLC-001と記載していた箇所をLC-006へ訂正（過去のDAILY_REPORT記載は履歴として残す）。
+- 注意: worktreeからの`prepare-task-branch.ps1`がmainの誤った分岐停止（STOP_BASE_DIVERGED）になったため、同じ手順（origin/mainから`--no-track`）で手動作成し、修正をT-028に登録。

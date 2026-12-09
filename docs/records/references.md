@@ -24,6 +24,7 @@
 | REF-008 | O*NET Tools Developer License https://www.onetcenter.org/license_toolsdev.html | O*NETコンテンツの改変・一部利用時のDeveloper License条件 | 一部利用・改変内容についてValidation Study、帰属表示、変更通知等の条件を確認。M&Uはこのライセンスに依存しない。 |
 | REF-009 | PAR Self-Directed Search (SDS) https://www.parinc.com/product/groups/self-directed-search | SDSがPARから販売される具体的な検査商品であることの確認 | 質問、活動リスト、職業リスト、回答票、採点、レポート、マニュアル、図表、ロゴを使用しない。 |
 | REF-010 | PAR Permissions & Licensing https://www.parinc.com/about/connect-with-us/licensing-team/available-par-products | PARのライセンス窓口とSDS製品の掲載確認 | 許諾が必要になった場合はPARから書面で範囲を確認する。 |
+| REF-022 | O*NET Interest Profiler Short Form（PDF、60項目） https://www.onetcenter.org/dl_tools/ipsf/Interest_Profiler.pdf | LC-001の比較対象（公開60項目の文言） | 2026-12-10確認。文言の比較のみに使用し、項目を転載しない（比較記録での原文引用を除く） |
 
 ## C. 著作権・商標・商号
 
