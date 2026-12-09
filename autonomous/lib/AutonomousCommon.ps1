@@ -509,6 +509,99 @@ function Get-MergedPullRequestHead {
     } catch { return $null }
 }
 
+# Raw stdout bytes of a git command (no text decoding / newline conversion), or $null on failure.
+function Invoke-GitBytes {
+    param([Parameter(Mandatory)][string]$ProjectRoot, [Parameter(Mandatory)][string[]]$GitArgs, [int[]]$OkExitCodes = @(0))
+    $psi = [Diagnostics.ProcessStartInfo]::new('git')
+    foreach ($a in @('-C', $ProjectRoot) + $GitArgs) { $psi.ArgumentList.Add($a) }
+    $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true; $psi.UseShellExecute = $false
+    $proc = [Diagnostics.Process]::Start($psi)
+    $errTask = $proc.StandardError.ReadToEndAsync()
+    $ms = [IO.MemoryStream]::new()
+    $proc.StandardOutput.BaseStream.CopyTo($ms)
+    $proc.WaitForExit(); $null = $errTask.Result
+    return [pscustomobject]@{ ExitCode = $proc.ExitCode; Bytes = $ms.ToArray() }
+}
+
+# Record new content hashes for paths this module itself wrote (merged carried records); never widens to other paths.
+function Set-WorktreeOwnershipEntries {
+    param([Parameter(Mandatory)][string]$ProjectRoot, [Parameter(Mandatory)][string[]]$Paths)
+    $owned = Read-WorktreeOwnership -ProjectRoot $ProjectRoot
+    foreach ($path in $Paths) { $owned[$path] = Get-WorktreeFileHash $ProjectRoot $path }
+    $sorted = [ordered]@{}
+    foreach ($k in ($owned.Keys | Sort-Object)) { $sorted[$k] = $owned[$k] }
+    [ordered]@{
+        version = 1
+        updated = (Get-Date -Format o)
+        note    = 'Runtime file (Git-ignored). Uncommitted changes made by autonomous Claude runs (records and other files), with content hashes.'
+        files   = $sorted
+    } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Get-AutonomousStatePaths $ProjectRoot).Ownership -Encoding utf8
+}
+
+# git switch that carries autonomous-owned uncommitted files. If Git refuses because an owned file also changed
+# between HEAD and the target (T-011-BLOCK-001: BLOCKERS.md edited on an old branch), each such file is merged
+# 3-way (base = HEAD, ours = working copy, theirs = target) with `git merge-file` (records: --union, keeping both
+# sides of overlapping additions; other files: must merge without conflict). Only when every merge succeeds:
+# the working copies are backed up under .autonomous-dev/logs/, set to HEAD, the switch is retried, and the merged
+# content is written. Any conflict or failure leaves the working tree exactly as it was. Never stashes/resets.
+function Invoke-SwitchCarryingOwned {
+    param(
+        [Parameter(Mandatory)][string]$ProjectRoot,
+        [Parameter(Mandatory)][string[]]$SwitchArgs,
+        [Parameter(Mandatory)][string]$TargetRef,
+        [string[]]$OwnedPaths = @()
+    )
+    $first = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs $SwitchArgs -AllowFailure
+    if ($first.ExitCode -eq 0) { return [pscustomobject]@{ ExitCode = 0; Text = $first.Text; Merged = @() } }
+    $fail = { param([string]$Why) [pscustomobject]@{ ExitCode = 1; Text = "$($first.Text) | $Why"; Merged = @() } }
+    $plan = [System.Collections.Generic.List[object]]::new()
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("mu-carry-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmp | Out-Null
+    try {
+        foreach ($path in $OwnedPaths) {
+            $headId = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', '--verify', '--quiet', "HEAD:$path") -AllowFailure
+            $targetId = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', '--verify', '--quiet', "${TargetRef}:$path") -AllowFailure
+            if ($headId.ExitCode -eq 0 -and $targetId.ExitCode -eq 0 -and $headId.Text -eq $targetId.Text) { continue }   # Git carries it as is
+            $full = Join-Path $ProjectRoot $path
+            if ($headId.ExitCode -ne 0 -or $targetId.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $full -PathType Leaf)) {
+                return (& $fail "$path is new, deleted or absent on one side; not merged automatically.")
+            }
+            $base = Invoke-GitBytes -ProjectRoot $ProjectRoot -GitArgs @('cat-file', '--filters', "HEAD:$path")
+            $theirs = Invoke-GitBytes -ProjectRoot $ProjectRoot -GitArgs @('cat-file', '--filters', "${TargetRef}:$path")
+            if ($base.ExitCode -ne 0 -or $theirs.ExitCode -ne 0) { return (& $fail "could not read $path from HEAD or $TargetRef.") }
+            $ours = [IO.File]::ReadAllBytes($full)
+            $i = $plan.Count
+            foreach ($pair in @(@("ours$i", $ours), @("base$i", $base.Bytes), @("theirs$i", $theirs.Bytes))) { [IO.File]::WriteAllBytes((Join-Path $tmp $pair[0]), [byte[]]$pair[1]) }
+            # Autonomous records (.autonomous-dev/*.md) are append-mostly logs: when both sides add at the same place
+            # (typically the end), keep both (--union, ours first). Nothing is lost. Other files must merge cleanly.
+            $mfArgs = @('merge-file', '-p')
+            if (Test-AutonomousRecordPath $path) { $mfArgs += '--union' }
+            $merge = Invoke-GitBytes -ProjectRoot $ProjectRoot -GitArgs ($mfArgs + @((Join-Path $tmp "ours$i"), (Join-Path $tmp "base$i"), (Join-Path $tmp "theirs$i")))
+            if ($merge.ExitCode -ne 0) { return (& $fail "$path has changes that conflict with $TargetRef; nothing was changed.") }
+            $plan.Add([pscustomobject]@{ Path = $path; Full = $full; Ours = $ours; Base = [byte[]]$base.Bytes; Merged = [byte[]]$merge.Bytes })
+        }
+    } finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+    if ($plan.Count -eq 0) { return (& $fail 'no autonomous-owned file explains the refusal.') }
+
+    $backup = Join-Path (Join-Path $ProjectRoot '.autonomous-dev/logs') ("carry-" + (Get-Date -Format 'yyyyMMdd_HHmmss'))
+    foreach ($item in $plan) {
+        $dest = Join-Path $backup $item.Path
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+        [IO.File]::WriteAllBytes($dest, [byte[]]$item.Ours)
+    }
+    foreach ($item in $plan) { [IO.File]::WriteAllBytes($item.Full, [byte[]]$item.Base) }
+    Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('update-index', '-q', '--refresh') -AllowFailure | Out-Null
+    $second = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs $SwitchArgs -AllowFailure
+    if ($second.ExitCode -ne 0) {
+        foreach ($item in $plan) { [IO.File]::WriteAllBytes($item.Full, [byte[]]$item.Ours) }
+        return (& $fail "switch still refused after preparing the merge; working copies restored. $($second.Text)")
+    }
+    foreach ($item in $plan) { [IO.File]::WriteAllBytes($item.Full, [byte[]]$item.Merged) }
+    $merged = @($plan | ForEach-Object { $_.Path })
+    Set-WorktreeOwnershipEntries -ProjectRoot $ProjectRoot -Paths $merged
+    return [pscustomobject]@{ ExitCode = 0; Text = "merged carried files (backup: $backup)"; Merged = $merged }
+}
+
 function Invoke-PrepareTaskBranch {
     param(
         [Parameter(Mandatory)][string]$ProjectRoot,
@@ -520,7 +613,7 @@ function Invoke-PrepareTaskBranch {
     $messages = [System.Collections.Generic.List[string]]::new()
     $prefix = [string]$Config.GitHubBranchPrefix
     $base = [string]$Config.GitHubBaseBranch
-    $result = [ordered]@{ Result = ''; Branch = ''; PreviousBranch = ''; CarriedRecords = @(); CarriedChanges = @(); CarriedCommits = @(); MainProtection = 'NOT_CHECKED'; MainCi = 'NOT_CHECKED'; Messages = $messages }
+    $result = [ordered]@{ Result = ''; Branch = ''; PreviousBranch = ''; CarriedRecords = @(); CarriedChanges = @(); CarriedCommits = @(); MergedCarried = @(); MainProtection = 'NOT_CHECKED'; MainCi = 'NOT_CHECKED'; Messages = $messages }
     function Stop-Prepare([string]$Code, [string]$Message) { $result.Result = $Code; $messages.Add($Message); return [pscustomobject]$result }
 
     if ($TaskId -notmatch '^T-\d{3}[A-Z]?$') { return Stop-Prepare 'STOP_INVALID_ARGUMENT' "TaskId '$TaskId' must look like T-000 or T-000A." }
@@ -558,6 +651,29 @@ function Invoke-PrepareTaskBranch {
         $messages.Add("Retired (PR already merged, not resumed): $(@($retired.Keys | ForEach-Object { "$_ (#$($retired[$_].Number))" }) -join ', ').")
         $candidates = @($candidates | Where-Object { -not $retired.ContainsKey($_) })
     }
+    # A branch whose every existing ref (local and origin) is strictly behind origin/main has no commit of its own:
+    # resuming it would start work on old code (T-011-BLOCK-001). It is stale: not resumed, modified or deleted.
+    # A branch exactly at origin/main (just created, nothing committed yet) is still resumed.
+    $baseSha = (Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', "refs/remotes/origin/$base")).Text
+    $stale = @()
+    foreach ($c in $candidates) {
+        $shas = @()
+        foreach ($ref in @("refs/heads/$c", "refs/remotes/origin/$c")) {
+            $v = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', '--verify', '--quiet', $ref) -AllowFailure
+            if ($v.ExitCode -eq 0) { $shas += $v.Text }
+        }
+        if ($shas.Count -eq 0) { continue }
+        $behind = $true
+        foreach ($sha in $shas) {
+            $anc = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('merge-base', '--is-ancestor', $sha, $baseSha) -AllowFailure
+            if ($anc.ExitCode -ne 0 -or $sha -eq $baseSha) { $behind = $false }
+        }
+        if ($behind) { $stale += $c }
+    }
+    if ($stale.Count -gt 0) {
+        $messages.Add("Stale (behind origin/$base with no commits of its own, not resumed): $($stale -join ', ').")
+        $candidates = @($candidates | Where-Object { $stale -notcontains $_ })
+    }
     # Commits on a retired current branch that are not in main nor in the merged PR head are carried to the new branch.
     $carryCommits = @()
     if ($retired.ContainsKey($current)) {
@@ -575,15 +691,21 @@ function Invoke-PrepareTaskBranch {
         $result.Branch = $existing
         if ($current -ne $existing) {
             $switchArgs = if ($localMatches -contains $existing) { @('switch', $existing) } else { @('switch', '--track', '-c', $existing, "origin/$existing") }
-            $switch = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs $switchArgs -AllowFailure
+            $targetRef = if ($localMatches -contains $existing) { "refs/heads/$existing" } else { "refs/remotes/origin/$existing" }
+            $switch = Invoke-SwitchCarryingOwned -ProjectRoot $ProjectRoot -SwitchArgs $switchArgs -TargetRef $targetRef -OwnedPaths (@($result.CarriedRecords) + @($result.CarriedChanges))
             if ($switch.ExitCode -ne 0) { return Stop-Prepare 'STOP_SWITCH_FAILED' "git switch to $existing was refused; working tree left unchanged. $($switch.Text)" }
+            $result.MergedCarried = @($switch.Merged)
         }
         $result.Result = 'RESUMED'
         $messages.Add("Resumed existing task branch $existing (previous branch: $current).")
     } else {
         # Fast-forward local main when possible; never rewrite it.
         $localBase = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', '--verify', '--quiet', "refs/heads/$base") -AllowFailure
-        if ($localBase.ExitCode -eq 0) {
+        if ($localBase.ExitCode -eq 0 -and $current -ne $base -and (Test-BranchCheckedOutElsewhere -ProjectRoot $ProjectRoot -Branch $base)) {
+            # Another worktree owns local main (git refuses to update it from here). Leave it alone: the new
+            # branch is based on origin/main anyway, and that worktree fast-forwards it itself (T-028).
+            $messages.Add("Local $base is checked out in another worktree; not updated here (the new branch is based on origin/$base).")
+        } elseif ($localBase.ExitCode -eq 0) {
             $ff = if ($current -eq $base) {
                 Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('pull', '--ff-only', '--quiet', 'origin', $base) -AllowFailure
             } else {
@@ -595,8 +717,10 @@ function Invoke-PrepareTaskBranch {
         $taken = @(@($localMatches) + @($remoteMatches))
         $name = $target
         for ($n = 2; $taken -contains $name; $n++) { $name = "$target-$n" }
-        $create = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('switch', '--no-track', '-c', $name, "origin/$base") -AllowFailure
+        $create = Invoke-SwitchCarryingOwned -ProjectRoot $ProjectRoot -SwitchArgs @('switch', '--no-track', '-c', $name, "origin/$base") -TargetRef "refs/remotes/origin/$base" -OwnedPaths (@($result.CarriedRecords) + @($result.CarriedChanges))
         if ($create.ExitCode -ne 0) { return Stop-Prepare 'STOP_SWITCH_FAILED' "Could not create $name from origin/$base; working tree left unchanged. $($create.Text)" }
+        $result.MergedCarried = @($create.Merged)
+        if ($create.Merged.Count -gt 0) { $messages.Add("Merged carried files with origin/${base}: $($create.Merged -join ', ') ($($create.Text)).") }
         foreach ($sha in $carryCommits) {
             $pick = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('cherry-pick', '--allow-empty', $sha) -AllowFailure
             if ($pick.ExitCode -ne 0) {

@@ -362,6 +362,182 @@ try {
         $env:FAKE_GH_MERGED = ''
     }
 
+    # 5e/5f. main checked out in another worktree (T-028)
+    function Move-TestOriginMain([string]$Repo, [string]$Label) {
+        # test setup: someone else merged into main on GitHub (bare test origin only)
+        $prev = Invoke-TestGit $Repo @('branch', '--show-current')
+        Invoke-TestGit $Repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Invoke-TestGit $Repo @('commit', '--quiet', '--allow-empty', '-m', $Label) | Out-Null
+        Invoke-TestGit $Repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $Repo @('switch', '--quiet', $prev) | Out-Null
+        Invoke-TestGit $Repo @('fetch', '--quiet', 'origin') | Out-Null
+    }
+
+    Test-Case '5e. main checked out in another worktree: local main is left alone and the branch is created from origin/main' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'mainelsewhere'
+        $second = Join-Path $tempRoot 'mainelsewhere-runner'
+        Invoke-TestGit $repo @('worktree', 'add', '--quiet', $second, 'main') | Out-Null
+        Move-TestOriginMain $repo 'merged elsewhere'
+        $localMain = Invoke-TestGit $repo @('rev-parse', 'main')
+        Assert-True ($localMain -ne (Invoke-TestGit $repo @('rev-parse', 'origin/main'))) 'setup: local main is behind origin/main'
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-028' -Slug 'prepare-branch-recovery' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal (Invoke-TestGit $repo @('rev-parse', 'origin/main')) (Invoke-TestGit $repo @('rev-parse', 'HEAD')) 'HEAD is origin/main'
+        Assert-Equal $localMain (Invoke-TestGit $repo @('rev-parse', 'main')) 'local main not moved'
+        Assert-Equal 'main' (Invoke-TestGit $second @('branch', '--show-current')) 'other worktree still on main'
+    }
+
+    Test-Case '5f. A truly diverged local main that no other worktree uses still stops with STOP_BASE_DIVERGED' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'diverged'
+        Invoke-TestGit $repo @('switch', '--quiet', 'main') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '--allow-empty', '-m', 'local only') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', 'autonomous/bootstrap-ci') | Out-Null
+        Move-TestOriginMain $repo 'remote only'
+        $localMain = Invoke-TestGit $repo @('rev-parse', 'main')
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-028' -Slug 'prepare-branch-recovery' -Config $baseConfig
+        Assert-Equal 'STOP_BASE_DIVERGED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal 'autonomous/bootstrap-ci' (Invoke-TestGit $repo @('branch', '--show-current')) 'branch unchanged'
+        Assert-Equal $localMain (Invoke-TestGit $repo @('rev-parse', 'main')) 'local main not rewritten'
+    }
+
+    # 5g-5k. Stale task branch (behind origin/main, no commits of its own) and carried records (T-028, T-011-BLOCK-001)
+    function New-StaleTaskBranch([string]$Repo, [string]$Branch, [switch]$Push) {
+        Invoke-TestGit $Repo @('switch', '--quiet', '-c', $Branch, 'origin/main') | Out-Null
+        if ($Push) { Invoke-TestGit $Repo @('push', '--quiet', 'origin', $Branch) | Out-Null }
+        Move-TestOriginMain $Repo 'later merge on main'
+        return Invoke-TestGit $Repo @('rev-parse', $Branch)
+    }
+
+    Test-Case '5g. A stale task branch (local and remote behind origin/main, 0 own commits) is not resumed; new branch from origin/main; old refs untouched' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'stale'
+        $old = 'autonomous/T-011-quality-verification'
+        $oldSha = New-StaleTaskBranch $repo $old -Push
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal 'autonomous/T-011-quality-a11y-privacy' (Invoke-TestGit $repo @('branch', '--show-current')) 'new branch'
+        Assert-Equal (Invoke-TestGit $repo @('rev-parse', 'origin/main')) (Invoke-TestGit $repo @('rev-parse', 'HEAD')) 'HEAD is origin/main'
+        Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', $old)) 'old local branch unchanged'
+        Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', "origin/$old")) 'old remote branch unchanged'
+        $again = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'RESUMED' $again.Result "a branch exactly at origin/main is resumed: $($again.Messages -join ' | ')"
+    }
+
+    Test-Case '5h. Stale branch with the same slug: the new branch gets a numbered name' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'stale-samename'
+        $old = 'autonomous/T-011-quality-verification'
+        $oldSha = New-StaleTaskBranch $repo $old
+        Invoke-TestGit $repo @('switch', '--quiet', 'autonomous/bootstrap-ci') | Out-Null
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-verification' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal "$old-2" (Invoke-TestGit $repo @('branch', '--show-current')) 'numbered name'
+        Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', $old)) 'old local branch unchanged'
+    }
+
+    Test-Case '5i. A task branch with its own commit (local or remote) is still resumed, never treated as stale' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'stale-remote-ahead'
+        $old = 'autonomous/T-011-quality-verification'
+        New-StaleTaskBranch $repo $old | Out-Null
+        # remote has a commit the stale local ref does not
+        Invoke-TestGit $repo @('commit', '--quiet', '--allow-empty', '-m', 'work only on remote') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', $old) | Out-Null
+        $remoteSha = Invoke-TestGit $repo @('rev-parse', 'HEAD')
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'HEAD~1') | Out-Null
+        Invoke-TestGit $repo @('branch', '--quiet', '-f', $old, 'HEAD') | Out-Null   # test setup: local ref behind its remote
+        Invoke-TestGit $repo @('switch', '--quiet', 'autonomous/bootstrap-ci') | Out-Null
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'RESUMED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal $remoteSha (Invoke-TestGit $repo @('rev-parse', "origin/$old")) 'remote commit kept'
+
+        $repo2 = New-TestRepo 'stale-local-ahead'
+        New-StaleTaskBranch $repo2 $old | Out-Null
+        Invoke-TestGit $repo2 @('commit', '--quiet', '--allow-empty', '-m', 'local work') | Out-Null
+        $localSha = Invoke-TestGit $repo2 @('rev-parse', 'HEAD')
+        $r2 = Invoke-PrepareTaskBranch -ProjectRoot $repo2 -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'RESUMED' $r2.Result "prepare result: $($r2.Messages -join ' | ')"
+        Assert-Equal $localSha (Invoke-TestGit $repo2 @('rev-parse', 'HEAD')) 'local commit kept'
+    }
+
+    Test-Case '5j. An owned record edited on a stale branch, also changed on origin/main, is merged 3-way into the new branch and stays autonomous' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'carry-merge'
+        Set-TestFile $repo '.autonomous-dev/BLOCKERS.md' "# BLOCKERS`n`n## Active`n- none`n`n## History`n- old`n"
+        Invoke-TestGit $repo @('add', '-A') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '-m', 'blockers layout') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $old = 'autonomous/T-011-quality-verification'
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', $old, 'origin/main') | Out-Null
+        # main moves on and edits the top of BLOCKERS.md
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Set-TestFile $repo '.autonomous-dev/BLOCKERS.md' "# BLOCKERS (updated on main)`n`n## Active`n- none`n`n## History`n- old`n"
+        Invoke-TestGit $repo @('commit', '--quiet', '-am', 'main edits blockers') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', $old) | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        # an autonomous run records a blocker at the bottom (owned, uncommitted)
+        $before = Get-WorktreeSnapshot -ProjectRoot $repo
+        Set-TestFile $repo '.autonomous-dev/BLOCKERS.md' "# BLOCKERS`n`n## Active`n- none`n`n## History`n- old`n- T-011-BLOCK-001`n"
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $before | Out-Null
+        $oldSha = Invoke-TestGit $repo @('rev-parse', $old)
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal (Invoke-TestGit $repo @('rev-parse', 'origin/main')) (Invoke-TestGit $repo @('rev-parse', 'HEAD')) 'HEAD is origin/main'
+        $text = Get-Content -Raw (Join-Path $repo '.autonomous-dev/BLOCKERS.md')
+        Assert-True ($text -match 'updated on main' -and $text -match 'T-011-BLOCK-001') "both changes kept: $text"
+        Assert-True (@($r.MergedCarried) -contains '.autonomous-dev/BLOCKERS.md') 'reported as merged'
+        Assert-Equal 'AUTONOMOUS_RECORDS_ONLY' (Get-WorktreeClassification -ProjectRoot $repo).State 'merged record stays autonomous'
+        Assert-True (@(Get-ChildItem -Recurse -File (Join-Path $repo '.autonomous-dev/logs') -Filter 'BLOCKERS.md').Count -ge 1) 'working copy backed up under logs'
+        Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', $old)) 'old branch unchanged'
+    }
+
+    Test-Case '5k. A conflicting owned non-record file stops with STOP_SWITCH_FAILED and leaves branch and file untouched' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'carry-conflict'
+        $old = 'autonomous/T-011-quality-verification'
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', $old, 'origin/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Set-TestFile $repo 'docs/a.md' 'doc from main'
+        Invoke-TestGit $repo @('commit', '--quiet', '-am', 'main edits doc') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', $old) | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $before = Get-WorktreeSnapshot -ProjectRoot $repo
+        Set-TestFile $repo 'docs/a.md' 'doc from the run'
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $before | Out-Null
+        $hash = Get-WorktreeFileHash $repo 'docs/a.md'
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'STOP_SWITCH_FAILED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal $old (Invoke-TestGit $repo @('branch', '--show-current')) 'still on the old branch'
+        Assert-Equal $hash (Get-WorktreeFileHash $repo 'docs/a.md') 'file untouched'
+        Assert-Equal 'AUTONOMOUS_CHANGES' (Get-WorktreeClassification -ProjectRoot $repo).State 'still owned'
+    }
+
+    Test-Case '5l. Records appended at the same place on both sides (the real T-011-BLOCK-001 case) keep both entries' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'carry-union'
+        $old = 'autonomous/T-011-quality-verification'
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', $old, 'origin/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Set-TestFile $repo '.autonomous-dev/BLOCKERS.md' "# BLOCKERS`n`n### T-022-BLOCK-001`n- CLOSED`n"
+        Invoke-TestGit $repo @('commit', '--quiet', '-am', 'main appends a blocker') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', $old) | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $before = Get-WorktreeSnapshot -ProjectRoot $repo
+        Set-TestFile $repo '.autonomous-dev/BLOCKERS.md' "# BLOCKERS`n`n### T-011-BLOCK-001`n- OPEN`n"
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $before | Out-Null
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        $text = Get-Content -Raw (Join-Path $repo '.autonomous-dev/BLOCKERS.md')
+        Assert-True ($text -match 'T-011-BLOCK-001' -and $text -match 'T-022-BLOCK-001' -and $text -notmatch '<<<<<<<|>>>>>>>') "both kept, no markers: $text"
+        Assert-Equal 'AUTONOMOUS_RECORDS_ONLY' (Get-WorktreeClassification -ProjectRoot $repo).State 'merged record stays autonomous'
+    }
+
     # 6. Protection unverifiable -> safe stop
     Test-Case '6. Protection API permission error is UNVERIFIABLE and the merge gate refuses' {
         $env:FAKE_GH_MODE = 'forbidden'

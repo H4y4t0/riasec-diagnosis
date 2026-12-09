@@ -234,3 +234,10 @@
 - 変更: `src/lib/card/layout.ts`（`computeCardLayout`・`shareUrl`・モデル拡張）、`render.ts`、`Result.tsx`（スコア切替・画像を保存・共有・X/LINEリンク）、`app/layout.tsx`（OGP/Twitterメタ）、`scripts/make_ogp.mjs`＋`public/images/ogp.png`（1200×630）、`layout.test.ts`。
 - テスト: tsc/eslint/vitest 91件/build/`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。Canvas描画・Web Shareの実機確認、カード画像の目視は未実施（T-011）。
 - 未解決: OGPのURLは相対パス（公開ドメイン確定後に`metadataBase`設定が必要。公開はゲート解消後）。OGPのキャラクターはLC-006未解消のため公開不可。
+
+## 2026-12-10 T-028 ブランチ準備処理の再発防止（対話セッション）
+- 作業ID: T-028（ブランチ`autonomous/T-028-prepare-branch-recovery`）。
+- 原因: (1) 既存タスクブランチの再開判定がブランチの古さを見ず、origin/mainの祖先で固有コミット0の`autonomous/T-011-quality-verification`を`RESUMED`した（T-011-BLOCK-001）。(2) mainが別worktreeでチェックアウト済みだとローカルmainのfast-forwardをgitが拒否し`STOP_BASE_DIVERGED`になった。(3) さらに、古いブランチ上の未コミット自律記録（BLOCKERS.md）が切替先でも変わっていると`git switch`が拒否するため、修正(1)だけではT-011へ移れなかった。
+- ブートストラップ: worktree対応だけを先に修正し所有manifestへ自律変更として登録、回帰テスト（25件Pass）後に修正済み`prepare-task-branch.ps1 -TaskId T-028 -Slug prepare-branch-recovery`で`CREATED`（HEAD=origin/main `84a260e`、変更2件を`CARRIED_CHANGE`で持ち越し）。
+- 事前確認: 実際のBLOCKERS.md（fae975b→origin/mainでT-022-BLOCK-001を末尾に追記、作業コピーはT-011-BLOCK-001を末尾に追記）を一時ファイルで3-way mergeすると通常は衝突するため、自律記録だけ`--union`とした（再試行で衝突0、両記録を保持）。
+- 変更: `AutonomousCommon.ps1`（古いブランチ判定、別worktreeのmain、`Invoke-SwitchCarryingOwned`）、`prepare-task-branch.ps1`、`run-tests.ps1`（AR-5e〜5k）、docs/16・10・11、CHANGELOG、DECISIONS（MU-D042）、TASKS、BLOCKERS（Active一覧にT-011-BLOCK-001）、PROGRESS。

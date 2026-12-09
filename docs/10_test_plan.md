@@ -122,6 +122,14 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | AR-3c | runがmain上に未コミットのコード・記録を残す（T-009-BLOCK-001） | `AUTONOMOUS_CHANGES`、ブランチ準備で`CREATED`し変更を持ち越す（stash・index・内容不変）。その後の利用者編集は`USER_CHANGES` |
 | AR-3e | mainが別worktreeでチェックアウト済み | 別worktreeでの使用を検出し、merge後のローカル切替を行わない |
 | AR-5c | squash merge済みタスクブランチをmainへrebaseし新コミットを追加 | 引退扱いで新ブランチを`origin/main`から作成し、未mergeコミットだけを再適用。旧ブランチ（ローカル/remote）は不変 |
+| AR-5e | mainが別worktreeでチェックアウト済み、origin/mainが先行 | ローカルmain・別worktreeを変えず、origin/mainから作成 |
+| AR-5f | 別worktreeで使われていないローカルmainが真に分岐 | `STOP_BASE_DIVERGED`、ブランチ・mainとも不変 |
+| AR-5g | タスクブランチ（ローカル・リモート）がorigin/mainの祖先で固有コミット0 | 再開せず新ブランチをorigin/mainから作成。旧ローカル/リモートSHA不変。origin/mainと同位置の新ブランチは次回再開 |
+| AR-5h | 古いブランチと同じslug | `-2`付きの名前で作成、旧ブランチ不変 |
+| AR-5i | ローカルまたはリモートに固有コミットあり | 古いブランチ扱いにせず再開、コミットを失わない |
+| AR-5j | 古いブランチ上の自律記録（未コミット）がorigin/main側でも別箇所変更 | 3-wayで両方の変更を保持して新ブランチへ持ち越し、自律所有のまま、退避コピーあり |
+| AR-5k | 自律記録以外のファイルが同じ箇所で衝突 | `STOP_SWITCH_FAILED`、ブランチ・ファイル・所有状態とも不変 |
+| AR-5l | 自律記録に両側が同じ位置（末尾）へ追記（T-011-BLOCK-001の実例） | 両方の追記を保持（union）、競合マーカーなし、自律所有のまま |
 | AR-5d | merge済みheadの上に続けてコミットし同じslugで呼ぶ | `-2`付きの名前で作成し、merge済みコミットは再適用しない。次回は新ブランチを再開 |
 | AR-3d | PreToolUse hook | main上の通常ファイル編集・新規作成はexit 2、`.autonomous-dev/`記録・タスクブランチ・リポジトリ外・不正入力はexit 0 |
 | AR-4 | RUN_COUNTERとログの反復更新 | `CLEAN` |
