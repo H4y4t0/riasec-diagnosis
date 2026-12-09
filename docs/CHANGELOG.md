@@ -104,3 +104,8 @@
 - 質問バンクをQBank-0.2へ改訂（ADR-013、利用者承認D4）。全36問を日常の場面での気持ちの動きを尋ねる文へ書き換え、回答尺度を「とてもあてはまる〜まったくあてはまらない」に変更。表示順を6問×6ページ（各ページにR/I/A/S/E/Cが1問ずつ）に変更。採点式・タイブレーク・30コードは不変。
 - sessionStorageをv2（`questionBankVersion`を保存し、版不一致・旧v1キーは破棄）に変更。
 - `questions.test.ts`にdocs/14との本文・順序・ID・尺度の同期、ID形式、ページ構成、能力語の不使用のテストを追加。
+
+## 2026-12-09 T-021
+- キャラクター6体を透過PNG化し、Aを利用者提供の四足の猫へ差し替え（docs/18 §8、利用者承認D7）。新基準画像`riasec-six-characters-four-legged-cat.png`を追加（既存の基準画像は未変更）。
+- `scripts/extract_characters.mjs`を追加し、旧`scripts/crop_characters.mjs`と矩形クロップ素材を削除。素材台帳・テスト計画を更新し、`characterAssets.test.ts`を追加。
+- DECISIONSの番号重複（MU-D031がT-015とT-018で重複）を解消し、T-018分をMU-D032へ振り直した。

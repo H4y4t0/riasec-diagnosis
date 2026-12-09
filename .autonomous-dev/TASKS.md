@@ -169,7 +169,7 @@
 
 ### T-021 キャラクター透過PNGとAの猫差し替え（対話）
 - Priority: P1
-- Status: IN_PROGRESS（対話セッション）
+- Status: DONE（2026-12-09 対話セッション。MU-D033。LC-001未解消のため公開不可は変わらない）
 
 ### T-022 結果コンテンツContentDraft-0.2
 - Priority: P1

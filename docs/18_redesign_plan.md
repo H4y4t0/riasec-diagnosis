@@ -163,6 +163,7 @@ Status: 利用者承認済みの改修方針（D1〜D10、2026-12-09）。画面
 - 公開用派生素材: `public/images/characters/{r,i,a,s,e,c}/riasec-{x}-primary.png`（透過PNG、長辺最大800px）。作業用: `assets/characters/source/{X}/`。
 - 素材台帳（`docs/records/asset_manifest.md`）に出典（利用者提供）、生成方法（未確認）、加工内容、日付を記録する。LC-001は未解決のまま公開しない。
 - 古いAの素材が参照されていないことをテストで確認する。
+- 実装（2026-12-09）: `scripts/extract_characters.mjs`で生成。テストは`src/lib/card/characterAssets.test.ts`（RGBA・長辺800px以内・角が透明・旧クロップ不在）。
 
 ## 9. プライバシー（変更なし・追加点）
 - 回答・得点・結果コードを外部へ送らない。Application Insightsは承認済みの固定イベントのみ。リファラーは送らない（T-015）。

@@ -154,3 +154,14 @@
 - テスト: lint/typecheck/vitest 51件/build、`validate_project.py` Pass。
 - 未実施: 実ブラウザーでの送信内容確認（T-011）。
 - 次: T-016/T-017（独立）。
+
+## 2026-12-09 T-018 質問バンクQBank-0.2（対話セッション）
+- 作業ID: T-018（PR #21でmain反映済み）。ADR-013、sessionStorage v2、docs/14全面改訂、questions.testでdocs/14と同期確認。
+- テスト: lint/typecheck/vitest 59件/build、`validate_project.py` Pass。
+- 未実施: 予備確認（数名での回答しやすさ確認）、権利確認LC。
+
+## 2026-12-09 T-021 キャラクター透過PNGとAの差し替え（対話セッション）
+- 作業ID: T-021（ブランチ`autonomous/T-021-character-cutouts`）。
+- 変更: 新基準画像`assets/characters/reference/riasec-six-characters-four-legged-cat.png`（利用者提供、原本保存）、`scripts/extract_characters.mjs`、6体の`riasec-*-cutout.png`と`public/images/characters/*/riasec-*-primary.png`（透過）、旧クロップと`crop_characters.mjs`削除、`characterAssets.test.ts`、素材台帳、docs/10・18、CHANGELOG、DECISIONS（MU-D033、MU-D031重複をMU-D032へ振り直し）。
+- 確認: 6体を濃色・紙色背景に重ねて目視確認（造形・色・輪郭の変化なし、背景・影・効果線なし、帽子・筆・本・小物は残存）。
+- 未実施: 実ブラウザーでのカード保存表示（T-011）。LC-001未解消のため公開不可。
