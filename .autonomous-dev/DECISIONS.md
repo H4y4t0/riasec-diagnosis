@@ -62,3 +62,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D029 | 2026-12-08 | 個別素材は基準画像の矩形クロップのみで作成（背景透過化・リサイズ・色補正なし）。カードはCanvasで直接描画し1位キャラ+コード+6スコア、2位は帯の補助色で表現。`sharp`は`next`の推移的依存を素材生成スクリプトでのみ利用し、package.jsonに追加しない。`card_save`はPNG生成成功時のみ送信 | docs/08 §6・13、CLAUDE.md §4（造形不変）、依存最小化 | `scripts/crop_characters.mjs`、Result、T-011 |
 
 | MU-D030 | 2026-12-09 | T-014: 自律所有を作業記録以外へ拡張（`AUTONOMOUS_CHANGES`）、main上の編集をhookで拒否、runログUTF-8化。理由: T-009-BLOCK-001で自律作業が利用者変更と判定され約13時間停止。利用者変更の保護停止は不変 | 利用者承認D2（2026-12-09）。ADR-011改訂 |
+
+| MU-D031 | 2026-12-09 | T-015: `trackPageView`は`pageViewPayload`経由で`refUri:""`を渡しリファラーを送らない。プライバシーページを実装状態（Application Insights導入済み・接続設定時のみ動作）に更新し、SDK付与のブラウザー情報・IP由来の地域、タブ複製時のsessionStorage複製を注記 | SRC-002、NFR-005。回答・得点・コードを送らない設計は不変 | `appinsights.ts`、privacy、T-011 |
