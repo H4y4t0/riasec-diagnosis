@@ -491,7 +491,7 @@ try {
         Assert-True ($text -match 'updated on main' -and $text -match 'T-011-BLOCK-001') "both changes kept: $text"
         Assert-True (@($r.MergedCarried) -contains '.autonomous-dev/BLOCKERS.md') 'reported as merged'
         Assert-Equal 'AUTONOMOUS_RECORDS_ONLY' (Get-WorktreeClassification -ProjectRoot $repo).State 'merged record stays autonomous'
-        Assert-True (@(Get-ChildItem -Recurse -File (Join-Path $repo '.autonomous-dev/logs') -Filter 'BLOCKERS.md').Count -ge 1) 'working copy backed up under logs'
+        Assert-True (@(Get-ChildItem -Recurse -Force -File (Join-Path $repo '.autonomous-dev/logs') -Filter 'BLOCKERS.md').Count -ge 1) 'working copy backed up under logs'
         Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', $old)) 'old branch unchanged'
     }
 
