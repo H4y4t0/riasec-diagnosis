@@ -129,7 +129,7 @@
 
 ### T-015 プライバシー文とApplication Insightsのリファラー修正（SRC-002）
 - Priority: P0
-- Status: TODO
+- Status: DONE（2026-12-09 実装・ローカルテストPass、PR merge後に確定）
 - Depends: なし
 - Scope: `trackPageView`に`refUri: ""`を渡しリファラーを送らない。`src/app/privacy/page.tsx`の「導入予定」表現を実装状態に合わせ、SDKが付与するブラウザー情報・IP由来の地域情報の扱いを記載。タブ複製時のsessionStorage複製を注記
 - Acceptance: テストでrefUri空を確認。回答・スコア・コードを送らない設計を維持

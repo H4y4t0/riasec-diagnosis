@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
+import { pageViewPayload } from "./appinsights";
 import { FIXED_EVENTS, setAnalyticsSink, trackEvent, trackPageView, type AnalyticsSink } from "./events";
 
 function recorder() {
@@ -52,5 +53,11 @@ describe("analytics events", () => {
     const quiz = readFileSync("src/components/Quiz.tsx", "utf8");
     const calls = quiz.match(/trackEvent\([^)]*\)/g) ?? [];
     expect(calls.sort()).toEqual(['trackEvent("diagnosis_complete")', 'trackEvent("diagnosis_start")']);
+  });
+});
+
+describe("pageViewPayload (SRC-002)", () => {
+  it("リファラーを送らない（refUriは空）で、パス以外を含まない", () => {
+    expect(pageViewPayload("/diagnosis/")).toEqual({ name: "/diagnosis/", uri: "/diagnosis/", refUri: "" });
   });
 });

@@ -147,3 +147,10 @@
 - 未実施: 実ブラウザーでのPNG保存・日本語フォント・モバイル表示確認（T-011）。
 - 注意: 背景は不透明のまま（クリーム色）。透過化は造形に触れうるため行わない。画像は権利ゲートLC-001未解消のため公開不可（`public/`にあるが本番デプロイは人手ゲート）。
 - 次: T-011（品質検証）。
+
+## 2026-12-09 T-015 プライバシー文とリファラー修正
+- 作業ID: T-015（ブランチ`autonomous/T-015-privacy-referrer`）。T-009はPR #15でmain反映済み。
+- 変更: `src/lib/analytics/appinsights.ts`（`pageViewPayload`、`refUri:""`）、`events.test.ts`（1件追加）、`src/app/privacy/page.tsx`（導入予定表現を実装状態へ、ブラウザー情報/IP地域、タブ複製注記）。
+- テスト: lint/typecheck/vitest 51件/build、`validate_project.py` Pass。
+- 未実施: 実ブラウザーでの送信内容確認（T-011）。
+- 次: T-016/T-017（独立）。
