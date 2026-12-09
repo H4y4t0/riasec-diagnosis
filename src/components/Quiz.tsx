@@ -1,19 +1,28 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { ANSWER_OPTIONS, QUESTIONS, QUIZ_INSTRUCTION } from "../content/questions";
+import { QUESTIONS, QUIZ_INSTRUCTION } from "../content/questions";
+import { TYPE_DEFINITIONS } from "../content/types";
 import {
-  clearSession, firstUnansweredIndex, getSessionStorage, isComplete, loadSession, saveSession,
+  clearSession, getSessionStorage, isComplete, loadSession, saveSession,
   type AnswerMap, type AnswerValue,
 } from "../lib/quiz/session";
+import {
+  answeredCount as countAnswered, isPageComplete, pageCount, pageOfIndex, pageQuestions, pageStartIndex, unansweredInPage,
+} from "../lib/quiz/pages";
 import { diagnose, type DiagnosisResult } from "../lib/diagnosis/scoring";
 import { Result } from "./Result";
+import { CharacterImage } from "./CharacterImage";
+import { Button, ProgressBar } from "./ui";
+import { Dialog, ScaleInput } from "./ui/client";
 import styles from "./Quiz.module.css";
 import { trackEvent } from "../lib/analytics/events";
 
-type Phase = "quiz" | "done";
+type Phase = "intro" | "quiz" | "done";
 
 const noopSubscribe = () => () => {};
+const PAGES = pageCount(QUESTIONS);
+const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 // 静的出力とのhydration差異を避けるため、ブラウザー確定後にだけ本体を描画する（復元はその初期化時）。
 export function Quiz() {
@@ -22,25 +31,50 @@ export function Quiz() {
   return <QuizBody />;
 }
 
+/** ページ完了ごとに色が付くシルエット。付くキャラクターはページ番号で固定し、回答内容とは無関係（結果を示唆しない）。 */
+function Silhouettes({ completedPages }: { completedPages: number }) {
+  return (
+    <ul className={styles.silhouettes} aria-label="進み具合のキャラクター">
+      {TYPE_DEFINITIONS.map((t, i) => (
+        <li key={t.code} className={i < completedPages ? styles.colored : styles.gray}>
+          <CharacterImage code={t.code} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function QuizBody() {
   const [restored] = useState(() => loadSession(getSessionStorage(), QUESTIONS));
-  const [phase, setPhase] = useState<Phase>("quiz");
+  const [phase, setPhase] = useState<Phase>(restored ? "quiz" : "intro");
   const [answers, setAnswers] = useState<AnswerMap>(restored?.answers ?? {});
-  const [index, setIndex] = useState(restored?.currentQuestionIndex ?? 0);
+  const [page, setPage] = useState(pageOfIndex(restored?.currentQuestionIndex ?? 0));
   const [result, setResult] = useState<DiagnosisResult | null>(null);
-  const [error, setError] = useState(false);
+  const [highlight, setHighlight] = useState<string[]>([]); // 「次へ」で未回答と判定された質問ID
+  const [announce, setAnnounce] = useState("");
   const [saveFailed, setSaveFailed] = useState(false);
+  const [confirmRestart, setConfirmRestart] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const rootRef = useRef<HTMLElement>(null);
   const moved = useRef(false);
   const startTracked = useRef(restored !== null); // 復元時は開始済みとして扱う
 
-  // 質問切替後はフォーカスを質問見出しへ移す（初回表示を除く）。
+  // ページ切替後はフォーカスを見出しへ移し、先頭へ戻す（初回表示を除く）。
   useEffect(() => {
-    if (moved.current) headingRef.current?.focus();
-  }, [index, phase]);
+    if (moved.current) {
+      headingRef.current?.focus();
+      window.scrollTo?.({ top: 0 });
+    }
+  }, [page, phase]);
 
-  function persist(nextAnswers: AnswerMap, nextIndex: number) {
-    setSaveFailed(!saveSession(getSessionStorage(), nextAnswers, nextIndex));
+  function persist(nextAnswers: AnswerMap, nextPage: number) {
+    setSaveFailed(!saveSession(getSessionStorage(), nextAnswers, pageStartIndex(nextPage)));
+  }
+
+  function focusQuestion(id: string, smooth: boolean) {
+    const el = rootRef.current?.querySelector<HTMLElement>(`[data-qid="${id}"]`);
+    if (!el) return;
+    el.scrollIntoView?.({ block: "center", behavior: smooth && !prefersReducedMotion() ? "smooth" : "auto" });
   }
 
   function select(questionId: string, value: AnswerValue) {
@@ -51,36 +85,44 @@ function QuizBody() {
       trackEvent("diagnosis_start");
     }
     setAnswers(next);
-    setError(false);
-    persist(next, index);
+    setHighlight((h) => h.filter((id) => id !== questionId));
+    setAnnounce("");
+    persist(next, page);
+    // 次の未回答の質問へ穏やかにスクロールする（自動でページ移動はしない。reduced-motion時はしない）。
+    const nextQ = unansweredInPage(QUESTIONS, page, next)[0];
+    if (nextQ && !prefersReducedMotion()) focusQuestion(nextQ.id, true);
   }
 
-  function go(nextIndex: number) {
+  function go(nextPage: number) {
     moved.current = true;
-    setError(false);
-    setIndex(nextIndex);
-    persist(answers, nextIndex);
+    setHighlight([]);
+    setAnnounce("");
+    setPage(nextPage);
+    persist(answers, nextPage);
   }
 
   function next() {
-    const q = QUESTIONS[index];
-    if (answers[q.id] === undefined) {
-      setError(true);
+    const missing = unansweredInPage(QUESTIONS, page, answers);
+    if (missing.length > 0) {
+      setHighlight(missing.map((q) => q.id));
+      setAnnounce(`未回答が${missing.length}問あります`);
+      focusQuestion(missing[0].id, false);
+      rootRef.current?.querySelector<HTMLInputElement>(`[data-qid="${missing[0].id}"] input`)?.focus();
       return;
     }
-    if (index < QUESTIONS.length - 1) {
-      go(index + 1);
+    if (page < PAGES - 1) {
+      go(page + 1);
       return;
     }
-    const missing = firstUnansweredIndex(answers, QUESTIONS);
-    if (missing >= 0 || !isComplete(answers, QUESTIONS)) {
-      go(missing);
+    const firstMissing = QUESTIONS.findIndex((q) => answers[q.id] === undefined);
+    if (firstMissing >= 0 || !isComplete(answers, QUESTIONS)) {
+      go(pageOfIndex(Math.max(firstMissing, 0)));
       return;
     }
     // 診断完了：結果をメモリー上で計算し、成功時のみ回答ドラフトを削除する。結果は保存・送信しない。
     const outcome = diagnose(QUESTIONS, answers);
     if (!outcome.ok) {
-      setError(true);
+      setAnnounce("結果を計算できませんでした。もう一度お試しください。");
       return;
     }
     clearSession(getSessionStorage());
@@ -97,73 +139,84 @@ function QuizBody() {
     moved.current = true;
     setAnswers({});
     setResult(null);
-    setIndex(0);
-    setError(false);
+    setPage(0);
+    setHighlight([]);
+    setAnnounce("");
     setSaveFailed(false);
-    setPhase("quiz");
+    setConfirmRestart(false);
+    setPhase("intro");
   }
 
   if (phase === "done" && result) {
     return <Result result={result} headingRef={headingRef} onRestart={restart} />;
   }
 
-  const q = QUESTIONS[index];
-  const selected = answers[q.id];
-  const isLast = index === QUESTIONS.length - 1;
-  const answeredCount = QUESTIONS.filter((x) => answers[x.id] !== undefined).length;
-  const errorId = "quiz-error";
+  if (phase === "intro") {
+    return (
+      <section aria-labelledby="quiz-title" ref={rootRef}>
+        <h1 id="quiz-title" ref={headingRef} tabIndex={-1}>RIASEC診断</h1>
+        <p className={styles.lead}>36問・約5分・登録不要。結果は6つのタイプの興味の傾向で表示されます。</p>
+        <Silhouettes completedPages={0} />
+        <ul className={styles.howto}>
+          <li>ふだんの自分に近いものを選んでください。正解・不正解はありません。</li>
+          <li>経験がないことは、その場面にいたらどう感じそうかで答えてください。</li>
+          <li>回答はこのブラウザー内だけで扱い、外部へ送りません。</li>
+        </ul>
+        <Button onClick={() => { moved.current = true; setPhase("quiz"); }}>診断をはじめる</Button>
+      </section>
+    );
+  }
+
+  const questions = pageQuestions(QUESTIONS, page);
+  const isLast = page === PAGES - 1;
+  const answeredCount = countAnswered(QUESTIONS, answers);
+  const remaining = unansweredInPage(QUESTIONS, page, answers).length;
+  const completedPages = Array.from({ length: PAGES }, (_, p) => p).filter((p) => isPageComplete(QUESTIONS, p, answers)).length;
 
   return (
-    <section aria-labelledby="quiz-title">
-      <h1 id="quiz-title">RIASEC診断</h1>
+    <section aria-labelledby="quiz-title" ref={rootRef}>
+      <h1 id="quiz-title" ref={headingRef} tabIndex={-1} className={styles.pageTitle}>ページ {page + 1} / {PAGES}</h1>
       <p className={styles.instruction}>{QUIZ_INSTRUCTION}</p>
       <p className={styles.progressText}>
-        <span>質問 {index + 1} / {QUESTIONS.length}</span>
-        <span>回答済み {answeredCount} / {QUESTIONS.length}</span>
+        <span>ページ {page + 1} / {PAGES}</span>
+        <span>{answeredCount} / {QUESTIONS.length} 回答済み</span>
       </p>
-      <progress className={styles.progress} max={QUESTIONS.length} value={index + 1} aria-label="診断の進み具合" />
+      <ProgressBar answered={answeredCount} total={QUESTIONS.length} label="診断の進み具合" />
+      <Silhouettes completedPages={completedPages} />
       {saveFailed && (
         <p role="status" className={styles.notice}>
           この環境では回答を一時保存できません。ページを再読み込みすると回答が失われる可能性があります。
         </p>
       )}
-      <fieldset className={styles.fieldset} aria-describedby={error ? errorId : undefined}>
-        <legend>
-          <h2 ref={headingRef} tabIndex={-1} className={styles.question}>
-            <span className={styles.qno}>Q{index + 1}.</span> {q.text}
-          </h2>
-        </legend>
-        <div className={styles.options}>
-          {ANSWER_OPTIONS.map((o) => (
-            <label key={o.value} className={`${styles.option} ${selected === o.value ? styles.selected : ""}`}>
-              <input
-                type="radio"
-                name={q.id}
-                value={o.value}
-                checked={selected === o.value}
-                onChange={() => select(q.id, o.value)}
-              />
-              <span>{o.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      {error && (
-        <p id={errorId} role="alert" className={styles.error}>
-          この質問に回答してから次へ進んでください。
-        </p>
-      )}
-      <div className={styles.nav}>
-        <button type="button" className={styles.secondary} onClick={() => go(index - 1)} disabled={index === 0}>
-          戻る
-        </button>
-        <button type="button" className={styles.primary} onClick={next}>
-          {isLast ? "回答を完了する" : "次へ"}
-        </button>
+      <p role="status" aria-live="polite" className={styles.announce}>{announce}</p>
+      <ol className={styles.questions}>
+        {questions.map((q) => {
+          const selected = answers[q.id];
+          const invalid = highlight.includes(q.id);
+          const msgId = `${q.id}-msg`;
+          return (
+            <li key={q.id} data-qid={q.id} className={[styles.question, selected !== undefined ? styles.answered : "", invalid ? styles.invalid : ""].join(" ")}>
+              <p className={styles.qtext}><span className={styles.qno}>Q{q.order}.</span> {q.text}</p>
+              <ScaleInput name={q.id} value={selected} onChange={(v) => select(q.id, v)} invalid={invalid} describedBy={invalid ? msgId : undefined} />
+              {invalid && <p id={msgId} className={styles.error}>この質問が未回答です</p>}
+            </li>
+          );
+        })}
+      </ol>
+      <div className={styles.bar}>
+        <Button variant="secondary" onClick={() => go(page - 1)} disabled={page === 0}>戻る</Button>
+        <Button onClick={next}>{isLast ? "結果を見る" : remaining > 0 ? `次へ（あと${remaining}問）` : "次へ"}</Button>
       </div>
       <p className={styles.restart}>
-        <button type="button" className={styles.link} onClick={restart}>最初からやり直す</button>
+        <button type="button" className={styles.link} onClick={() => setConfirmRestart(true)}>最初からやり直す</button>
       </p>
+      <Dialog open={confirmRestart} title="最初からやり直しますか？" onClose={() => setConfirmRestart(false)}>
+        <p>これまでの回答はすべて消えます。</p>
+        <div className={styles.dialogActions}>
+          <Button variant="secondary" onClick={() => setConfirmRestart(false)}>続ける</Button>
+          <Button onClick={restart}>やり直す</Button>
+        </div>
+      </Dialog>
     </section>
   );
 }

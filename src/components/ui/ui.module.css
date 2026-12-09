@@ -8,3 +8,20 @@
 .sticker img { max-width: 100%; height: auto; }
 .badge { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 700; color: var(--type-ink); }
 .dot { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 28px; height: 28px; border-radius: 999px; background: var(--type-ink); color: #fff; font-size: var(--text-small); }
+.progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); }
+.segment { height: 10px; border-radius: 999px; background: var(--color-line); overflow: hidden; }
+.segmentFill { display: block; height: 100%; background: var(--color-ink); }
+.scaleWrap { margin-top: var(--space-3); }
+.scale { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); max-width: 22rem; }
+.scaleItem { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap-min); min-height: var(--tap-min); cursor: pointer; }
+.scaleItem input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.circle { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid var(--color-ink); border-radius: 50%; background: var(--color-surface); color: #fff; font-weight: 700; }
+.size_lg .circle { width: 48px; height: 48px; }
+.size_md .circle { width: 42px; height: 42px; }
+.size_sm .circle { width: 36px; height: 36px; }
+.scaleItem input:checked + .circle { background: var(--color-ink); }
+.scaleItem input:focus-visible + .circle { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.scaleEnds { display: flex; justify-content: space-between; max-width: 22rem; margin-top: var(--space-1); color: var(--color-ink-muted); font-size: var(--text-small); }
+.dialog { max-width: min(28rem, calc(100vw - 2rem)); padding: var(--space-6); border: var(--border-card); border-radius: var(--radius-card); background: var(--color-surface); color: var(--color-ink); box-shadow: var(--shadow-card); }
+.dialog::backdrop { background: rgba(36, 33, 43, .5); }
+.dialogTitle { margin: 0 0 var(--space-3); font-size: var(--text-heading); }
