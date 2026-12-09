@@ -96,3 +96,6 @@
 ## 2026-12-09 T-014
 - 自律ランナー停止（T-009-BLOCK-001）の再発防止（ADR-011改訂、`docs/16` §15.3/15.4）。runが残した未コミット変更を記録以外もハッシュで自律所有とし`AUTONOMOUS_CHANGES`としてタスクブランチへ持ち越す。main上の編集をPreToolUse hookで拒否。runログをUTF-8で保存。mainが別worktreeで使用中のときmerge後のローカル切替を省略。ランナー回帰テストAR-3c/AR-3dを追加（20件）。
 - T-014追補: `merge-approved-pr.ps1`の別worktree判定がCRLF連結で失敗していたため、判定を`Test-BranchCheckedOutElsewhere`へ移し改行非依存にした（AR-3e）。
+
+## 2026-12-09 T-025
+- `docs/18_redesign_plan.md`（全面改善仕様、利用者承認D1〜D10）を追加。デザイントークン、診断UI（6問×6ページ）、結果コンテンツ構成、共有カード・OGP、キャラクター素材の方針を定義。`.autonomous-dev/TASKS.md`のT-019〜T-024に範囲と受入基準を追記。
