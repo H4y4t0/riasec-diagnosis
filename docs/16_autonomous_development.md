@@ -347,13 +347,14 @@ main上の編集防止: `.claude/settings.json`のPreToolUse hook（`autonomous/
 
 1. worktreeを分類し、`USER_CHANGES`なら何も変更せず`PREPARE=STOP_USER_CHANGES`（exit 2）。`AUTONOMOUS_RECORDS_ONLY`/`AUTONOMOUS_CHANGES`は未コミットのまま新ブランチへ持ち越す（`CARRIED_RECORD`/`CARRIED_CHANGE`。stash・破棄しない）。
 2. `git fetch origin`し、`origin/main`（初期ベースライン）が存在しなければ`STOP_NO_BASELINE`。
-3. 同じTask IDの`autonomous/<TASK-ID>-*`ブランチがローカルまたはoriginにあれば、それへ切り替えて再開（`RESUMED`）。複数あれば`STOP_AMBIGUOUS_TASK_BRANCH`。
-4. なければローカル`main`をfast-forwardのみで更新し（不可なら`STOP_BASE_DIVERGED`、書き換えない）、`origin/main`から`--no-track`で`autonomous/<TASK-ID>-<slug>`を作成（`CREATED`）。upstreamをmainにしないため、誤ってmainへpushする経路を作らない。
+3. 同じTask IDの`autonomous/<TASK-ID>-*`ブランチを探す。PRがmerge済みのブランチ（`gh pr list --head <branch> --state merged`）は「引退」扱いとし、再開・変更・削除しない。残りが1本ならそれへ切り替えて再開（`RESUMED`）、複数なら`STOP_AMBIGUOUS_TASK_BRANCH`。
+4. なければローカル`main`をfast-forwardのみで更新し（不可なら`STOP_BASE_DIVERGED`、書き換えない）、`origin/main`から`--no-track`で`autonomous/<TASK-ID>-<slug>`を作成（`CREATED`）。名前が引退ブランチと同じなら`-2`、`-3`…を付ける。upstreamをmainにしないため、誤ってmainへpushする経路を作らない。
+   現在ブランチが引退ブランチで、mainにもmerge済みPRのheadにも含まれないコミットがあれば、新ブランチへ順にcherry-pickする（`CARRIED_COMMIT`）。競合したら中止して元のブランチへ戻し`STOP_CARRY_CONFLICT`（何も書き換え・削除しない）。
 5. main保護ルール（§14.5）と最新のmain CI（`quality`、mainへのpushでも実行）を表示する。保護ルールが`VERIFIED`でなくてもブランチ作成・push・PR作成は可能だが、mergeは拒否される。
 
 現在ブランチが`autonomous/bootstrap-ci`等であること自体は停止理由にしない。既存ブランチ・利用者の変更は削除・上書きしない（`bootstrap-ci`はそのまま残る）。
 
-制約: 手順3の再開はPRの状態を確認しない。PRがmerge済みのタスクはTASKSでDONEにし、同じTask IDで再度`prepare-task-branch.ps1`を呼ばない（merge済みブランチを再開すると`publish-pr.ps1`のbase確認で停止する＝安全側）。
+1タスクを複数PRに分けてよい（例: T-022、MU-D036）。2本目以降も同じTask IDで`prepare-task-branch.ps1`を呼べば、merge済みの1本目は引退扱いになり新しいブランチが作られる。2026-12-09以前は手順3がPRの状態を確認せず、squash merge済みブランチを再開→ローカルでmainへrebase→pushがnon-fast-forwardで拒否され、以後の全実行が`STOP_BLOCKED`になった（T-022-BLOCK-001、T-026で修正）。GitHubに到達できずmerge状態が分からない場合は従来どおり再開する。
 
 ### 15.5 回帰テスト
 

@@ -190,6 +190,10 @@
 - Depends: T-019, T-021, T-022
 - Scope: `docs/18` §7（スコア既定非表示、Web Share、共通OGP、URLに結果コードを含めない）
 
+### T-026 merge済みタスクブランチの再開による自律停止の修正（対話）
+- Priority: P0
+- Status: DONE（2026-12-10 対話セッション。T-022-BLOCK-001の原因修正。MU-D038）
+
 ### T-025 改修仕様書docs/18作成（対話）
 - Priority: P0
 - Status: DONE（2026-12-09 `docs/18_redesign_plan.md`）
