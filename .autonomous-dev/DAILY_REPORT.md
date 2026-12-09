@@ -214,3 +214,9 @@
 - O*NET IP-SFの項目文言は公式PDFで確認（"Build kitchen cabinets"・"Repair household appliances"はR、"Proofread records or forms"はC）。VRT・SDSの全項目照合は未実施（残存リスク）。
 - 訂正: 画像の公開不可理由をLC-001と記載していた箇所をLC-006へ訂正（過去のDAILY_REPORT記載は履歴として残す）。
 - 注意: worktreeからの`prepare-task-branch.ps1`がmainの誤った分岐停止（STOP_BASE_DIVERGED）になったため、同じ手順（origin/mainから`--no-track`）で手動作成し、修正をT-028に登録。
+
+## 2026-12-10 T-022 第4弾（組み合わせ: E/Cが1位の10コード・完了）
+- 作業ID: T-022第4弾（ブランチ`autonomous/T-022-result-content-04`。PR #30はmain反映済み）。
+- 変更: `docs/17` §3のER〜EC・CR〜CE 10コードに新項目6種を追加、`results.ts`の`COMBO_CONTENT`へ追加（全30コード）、`results.test.ts`を全30コード照合へ拡張。UI配線はT-023。
+- テスト: lint/typecheck/vitest 85件 Pass、`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。build未実施（データ追加のみ）。
+- 結果: T-022完了（merge確認後）。
