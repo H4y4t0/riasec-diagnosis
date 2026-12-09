@@ -64,4 +64,4 @@
 ### T-022-BLOCK-001 — 再利用されたタスクブランチ名がremoteと分岐し、publishがnon-fast-forwardで拒否（2026-12-09）
 - 証拠: `prepare-task-branch.ps1 -TaskId T-022 -Slug result-content-03`が`autonomous/T-022-result-content-02`を再開（PR #27/#28でsquash merge済みのブランチ）。ローカルをorigin/mainへrebaseしたため、`publish-pr.ps1`の`git push`がnon-fast-forwardで拒否された（origin側に旧コミット`74f74fe`が残る）。
 - 対応: force push・ブランチ削除・自作ブランチは禁止のため実施しない。第3弾の変更はローカルにコミット済み（`feat: combo result content for A/S-first codes (T-022 part 3)`）。利用者が旧remoteブランチの削除、またはmerge済みブランチを再利用しない`prepare-task-branch.ps1`の改修（squash merge済みなら新ブランチを作る）を行えば、次回runでpublish→mergeを再開できる。
-- 状態: OPEN
+- 状態: CLOSED（2026-12-10 T-026で原因を修正。`prepare-task-branch`がmerge済みブランチを引退扱いにし、第3弾の2コミットを`autonomous/T-022-result-content-03`へ持ち越した。旧ブランチはローカル・remoteとも未変更）
