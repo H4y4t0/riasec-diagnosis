@@ -201,3 +201,9 @@
 - 変更: `docs/17` §3のRI〜IC 10コードに新項目6種を追加、`results.ts`に`COMBO_CONTENT`、`results.test.ts`に照合・件数・断定表現検査、`validate_project.py`に新項目検査、`docs/10`にT-RESULT-004。UI配線はT-023。
 - テスト: lint/typecheck/vitest 85件/build Pass、`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。
 - 残り: A/S→E/Cが1位の20コード（後続2PR）。T-022はIN_PROGRESS。
+
+## 2026-12-09 T-022 第3弾（組み合わせ: A/Sが1位の10コード）
+- 作業ID: T-022第3弾（ブランチ`autonomous/T-022-result-content-02`をorigin/mainへrebaseして再開。PR #28はmain反映済み）。
+- 変更: `docs/17` §3のAR〜AC・SR〜SC 10コードに新項目6種を追加、`results.ts`の`COMBO_CONTENT`へ追加、`results.test.ts`を20コード照合へ拡張。
+- テスト: lint/typecheck/vitest 85件 Pass、`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。
+- 残り: E/Cが1位の10コード（次PR）。T-022はIN_PROGRESS。

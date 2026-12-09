@@ -59,3 +59,9 @@
 - 証拠: 私（自律セッション）がmain上で`prepare-task-branch.ps1`の実行より先に実装・doc更新を行ったため、`prepare-task-branch.ps1 -TaskId T-009 -Slug character-card`が`PREPARE=STOP_USER_CHANGES`で停止（ソース/画像変更は自律記録ではないため持ち越し不可）。手順違反は自律側の誤り。
 - 対応: 規定上ブランチの自作・stash・破棄をしないため、T-009の変更（lint/typecheck/vitest50件/build/validate Pass済み）をmain作業ツリーに未コミットで残して停止。利用者が`autonomous/T-009-character-card`へ変更を移す（例: `git switch -c autonomous/T-009-character-card`）か許可すれば、次回runでコミット→`publish-pr.ps1`→merge→TASKS更新を再開できる。
 - 状態: CLOSED（2026-12-09 利用者承認D1により対話セッションが`git switch -c autonomous/T-009-character-card`で変更を保持したまま移し、PR #15 squash merge `b0fde9f`。再発防止はT-014（ADR-011改訂））
+
+
+### T-022-BLOCK-001 — 再利用されたタスクブランチ名がremoteと分岐し、publishがnon-fast-forwardで拒否（2026-12-09）
+- 証拠: `prepare-task-branch.ps1 -TaskId T-022 -Slug result-content-03`が`autonomous/T-022-result-content-02`を再開（PR #27/#28でsquash merge済みのブランチ）。ローカルをorigin/mainへrebaseしたため、`publish-pr.ps1`の`git push`がnon-fast-forwardで拒否された（origin側に旧コミット`74f74fe`が残る）。
+- 対応: force push・ブランチ削除・自作ブランチは禁止のため実施しない。第3弾の変更はローカルにコミット済み（`feat: combo result content for A/S-first codes (T-022 part 3)`）。利用者が旧remoteブランチの削除、またはmerge済みブランチを再利用しない`prepare-task-branch.ps1`の改修（squash merge済みなら新ブランチを作る）を行えば、次回runでpublish→mergeを再開できる。
+- 状態: CLOSED（2026-12-10 T-026で原因を修正。`prepare-task-branch`がmerge済みブランチを引退扱いにし、第3弾の2コミットを`autonomous/T-022-result-content-03`へ持ち越した。旧ブランチはローカル・remoteとも未変更）

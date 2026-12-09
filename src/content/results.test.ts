@@ -62,10 +62,10 @@ describe("タイプ別結果文（docs/17 §2Aとの整合）", () => {
     }
   });
 });
-describe("組み合わせ別の新構成（docs/17 §3、T-022第2弾）", () => {
+describe("組み合わせ別の新構成（docs/17 §3、T-022第2〜3弾）", () => {
   const doc = readFileSync("docs/17_result_content.md", "utf-8").split("\r\n").join("\n");
-  it("R/Iが1位の10コードを持ち、docs/17と一致する", () => {
-    const expected = ["R", "I"].flatMap((a) => codes.filter((b) => b !== a).map((b) => `${a}${b}`));
+  it("R/I/A/Sが1位の20コードを持ち、docs/17と一致する", () => {
+    const expected = ["R", "I", "A", "S"].flatMap((a) => codes.filter((b) => b !== a).map((b) => `${a}${b}`));
     expect(Object.keys(COMBO_CONTENT).sort()).toEqual(expected.sort());
     for (const [code, c] of Object.entries(COMBO_CONTENT)) {
       expect(c.examples, code).toHaveLength(3);
