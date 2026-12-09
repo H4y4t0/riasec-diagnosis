@@ -195,3 +195,9 @@
 - 変更: `docs/17` §2Aに6タイプ×（特徴3・価値観3・強み・ストレス）を追加、`results.ts`に`TYPE_CONTENT`、`results.test.ts`にdocs/17照合と断定表現検査、`validate_project.py`に§2A検査。
 - テスト: lint/typecheck/vitest 83件Pass、`validate_project.py` Pass、`git diff --check`異常なし。
 - 未実施/残り: 組み合わせ30本をdocs/18 §6.1の構成（ひと言・組み合わせ本文・こんなことありませんか3つ・相性環境3・キャリアのヒント3・問い2・2位による強み一文）へ改訂（R/I→A/S→E/Cの3分割PRを予定）。それまでT-022はIN_PROGRESS。
+
+## 2026-12-09 T-022 第2弾（組み合わせ: R/Iが1位の10コード）
+- 作業ID: T-022第2弾（ブランチ`autonomous/T-022-result-content-02`を再開）。
+- 変更: `docs/17` §3のRI〜IC 10コードに新項目6種を追加、`results.ts`に`COMBO_CONTENT`、`results.test.ts`に照合・件数・断定表現検査、`validate_project.py`に新項目検査、`docs/10`にT-RESULT-004。UI配線はT-023。
+- テスト: lint/typecheck/vitest 85件/build Pass、`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。
+- 残り: A/S→E/Cが1位の20コード（後続2PR）。T-022はIN_PROGRESS。
