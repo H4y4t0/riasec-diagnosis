@@ -227,3 +227,10 @@
 - 設計書: docs/18は仕様どおりのため変更なし。画面構成のみ実装
 - テスト: vitest 86件pass、tsc/eslint/build/validate_project.py pass、`git diff --check`問題なし。ブラウザー実機のモバイル幅・コントラスト目視はT-011で実施（未実施）
 - 未解決: 結果文の名称は旧`RESULT_CONTENT.title`を併用（ContentDraft-0.2に名称フィールドなし）。問い2問は旧`questions`を文単位で分割
+
+## 2026-12-10 T-024 SNS共有カード・OGP
+- 作業ID: T-024（`autonomous/T-024-share-card-ogp`）
+- 範囲/受け入れ基準: docs/18 §7。カード1080×1350（結果名・ひと言・2位丸枠サブ・帯70/30）、スコアは既定非表示で切替時のみ描画、下端余白48px以上、Web Share（利用者操作のみ）、X/LINEはトップURLのみ、共通OGP1枚、結果別OGPなし。
+- 変更: `src/lib/card/layout.ts`（`computeCardLayout`・`shareUrl`・モデル拡張）、`render.ts`、`Result.tsx`（スコア切替・画像を保存・共有・X/LINEリンク）、`app/layout.tsx`（OGP/Twitterメタ）、`scripts/make_ogp.mjs`＋`public/images/ogp.png`（1200×630）、`layout.test.ts`。
+- テスト: tsc/eslint/vitest 91件/build/`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。Canvas描画・Web Shareの実機確認、カード画像の目視は未実施（T-011）。
+- 未解決: OGPのURLは相対パス（公開ドメイン確定後に`metadataBase`設定が必要。公開はゲート解消後）。OGPのキャラクターはLC-006未解消のため公開不可。

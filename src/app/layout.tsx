@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   title: { default: "RIASEC診断", template: "%s | RIASEC診断" },
   description: "RIASEC診断の開発中ページです。",
   // 権利ゲート(LC-001〜LC-008)解消まで非公開。docs/15参照。
+  // 全ページ共通のOGP画像1枚（結果別OGPは作らない。docs/18 §7）
+  openGraph: { title: "RIASEC診断", description: "興味の傾向をのぞく自己理解の診断です。", images: [{ url: "/images/ogp.png", width: 1200, height: 630 }] },
+  twitter: { card: "summary_large_image", images: ["/images/ogp.png"] },
   robots: { index: false, follow: false },
 };
 

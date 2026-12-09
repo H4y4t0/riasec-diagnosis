@@ -157,6 +157,8 @@ Status: 利用者承認済みの改修方針（D1〜D10、2026-12-09）。画面
 - OGP: 全ページ共通の1200×630画像1枚（6体＋サービス名）。結果別OGPは作らない。
 - 下端の余白を最低48px確保する。保存処理の`revokeObjectURL`はクリック処理の完了後に遅延実行する。
 
+- 実装（2026-12-10）: `src/lib/card/layout.ts`（`computeCardLayout`）、`render.ts`、`Result.tsx`、`scripts/make_ogp.mjs`→`public/images/ogp.png`。`metadataBase`は公開ドメイン確定後に設定する。
+
 ## 8. キャラクター素材（T-021）
 - 新しいAの基準画像: 利用者提供「RIASECキャラクター図：四足の芸術猫.png」（1536×1024）。`assets/characters/reference/riasec-six-characters-four-legged-cat.png`として保存し、既存の基準画像は上書きしない。
 - 6体それぞれを透過PNGにする（背景・ラベル文字・光彩を除く。輪郭線・色・形は変えない）。Aは新基準画像から、他5体は現行基準画像から切り出す。

@@ -83,3 +83,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D039 | 2026-12-10 | T-027: LC-001を利用者判断済みとしてCLOSED。Q-R-03・Q-C-04を利用者採用の修正案へ変更しQ-R-02は維持（QBank-0.3）。質問文の変更のみのため保存スキーマ・キーは変えない（版不一致は既存仕様で破棄）。画像の権利ゲート表記をLC-001→LC-006へ訂正 | 利用者判断（2026-12-10）。`.autonomous-dev/reviews/rights/LC-001_question_similarity.md` |
 
 | MU-D040 | 2026-12-10 | T-023: 結果の長文ブロックは「続きを読む」にネイティブ`<details>`を使い、SSR/テストで全文が検査でき、キーボード操作が標準で成立するようにした。名称・問いは旧`RESULT_CONTENT`を継続利用 | docs/18 §6.1 |
+
+| MU-D041 | 2026-12-10 | T-024: OGPは`sharp`（既存の推移的依存、devスクリプトのみ）で`scripts/make_ogp.mjs`が生成する静的PNG1枚。カードの縦配置は純粋関数`computeCardLayout`にして下端余白をテスト可能にした。X/LINE共有は`window.location.origin`のトップURLと固定文のみ（結果コード・スコアは含めない） | docs/18 §7 |
