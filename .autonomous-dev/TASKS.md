@@ -143,7 +143,7 @@
 
 ### T-017 テスト強化（SRC-003/004、2-4）
 - Priority: P1
-- Status: IN_PROGRESS（2026-12-09 実装・検証済み、PR merge後にDONE）
+- Status: DONE（2026-12-09 PR #24 squash merge `cf94ff4`）
 - Depends: なし
 - Scope: results.testで5項目すべてをdocs/17と照合し全項目非空検査、30コードのResult描画テスト、questions.testでID形式`Q-{type}-NN`・typeCode妥当性・docs/14との本文/順序同期、固定fixtureによる採点回帰テスト、docs/10へテストID登録。validate_project.pyで完了LCに確認者と証跡があることを検査
 - Acceptance: 既存テストを壊さない。QBank-0.2（T-018）との競合時は後勝ちで同期
@@ -155,7 +155,7 @@
 
 ### T-019 デザインシステム（トークン・共通部品）
 - Priority: P1
-- Status: TODO
+- Status: IN_PROGRESS（2026-12-09 実装・検証済み、PR merge後にDONE。ProgressBar/ScaleInput/ScoreBar/DialogはT-020/T-023で実装）
 - Depends: T-025
 - Scope: `docs/18` §3。`src/styles/tokens.css`、`next/font`による書体、`src/components/ui/`の共通部品、既存CSS Modulesの直書き色をトークンへ置換、トップ・タイプ紹介を§4どおりに更新（キャラクター画像はT-021完了前は現行素材で可）
 - Acceptance: コントラストAA、44pxタップ領域、reduced-motion対応、lint/typecheck/test/build pass

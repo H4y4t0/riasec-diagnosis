@@ -176,3 +176,10 @@
 - 変更: `results.test.ts`（5項目非空・docs/17との5項目完全一致）、`Result.test.tsx`（30コード描画）、`scoring.test.ts`（固定fixture回帰T-SCORE-013）、`scripts/validate_project.py`（完了扱いのLCに確認者・確認日・証跡を要求）、docs/10 §12.1にテストID登録。questions.testのID形式・docs/14同期はT-018で実装済みのため追加なし。
 - テスト: lint/typecheck/vitest 70件、`validate_project.py` Pass、`git diff --check`異常なし。
 - 未実施: build（コード変更なしのテストのみ）、E2E（T-011）。
+
+## 2026-12-09 T-019 デザインシステム
+- 作業ID: T-019（ブランチ`autonomous/T-019-design-system`）。T-017はPR #24でmain反映済み（TASKSをDONEへ）。
+- 変更: `src/styles/tokens.css`、`src/components/ui/`（Button/ButtonLink/Card/Sticker/TypeBadge、typeStyle）、`next/font/google`（Zen Maru Gothic・Noto Sans JP、ビルド時取り込み）、タイプ色を`types.ts`へ集約しカード`TYPE_COLORS`も参照、既存CSS Modulesの直書き色をトークン化、トップ（6体ヒーロー・タイプ一覧）とタイプ紹介を更新、`ui.test.tsx`（inkコントラスト4.5:1以上等）。
+- テスト: lint/typecheck/vitest 75件/build、`validate_project.py` Pass、`git diff --check`異常なし。
+- 未実施: 実ブラウザーでの目視・モバイル幅確認（T-011）、ステッカー貼付演出（診断完了演出と併せT-020/T-023）、ProgressBar/ScaleInput/ScoreBar/Dialog。
+- 判断: フォントは`subsets`を指定せず`preload:false`で日本語を含む全スライスを静的出力へ取り込む（`out/_next/static/media`約10MB）。容量はT-011で再評価。
