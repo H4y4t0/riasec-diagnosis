@@ -9,6 +9,7 @@
 | B-003 | M&U商号・RIASEC診断の商標クリアランス未完了 | 法務 | ブランド/公開 | 検索手順・候補類似商標の記録 | J-PlatPat正式確認・必要に応じ専門家 | OPEN |
 | B-004 | Holland/O*NET/SDS/JILPT資料の法的最終確認 | 法務 | 質問・説明文の公開 | 公開資料の調査・出典管理 | 必要に応じ弁護士等による確認 | OPEN |
 | B-005 | Azure Static Web Apps/Application Insightsリソース未作成 | 外部設定 | 公開・解析の実運用 | コード・IaC案・接続手順の準備のみ | Azureポータルでの作成/契約/課金確認 | OPEN |
+| T-011-BLOCK-001 | 古い`autonomous/T-011-quality-verification`（origin/mainの祖先・固有コミット0）が再開され、T-011を最新mainで始められない | 自律運用 | T-011の開始 | T-028で`prepare-task-branch`を修正し、新ブランチで再開 | なし（詳細は下記の個別記録） | OPEN |
 | B-006 | 独自ドメイン・本番公開の決定が未了 | 公開 | リリース | 公開前チェックリスト作成 | ドメイン選定・購入・公開承認 | OPEN |
 
 ## 初回セットアップ時の条件

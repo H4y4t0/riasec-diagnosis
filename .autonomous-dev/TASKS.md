@@ -198,10 +198,11 @@
 - Priority: P0
 - Status: DONE（2026-12-10 対話セッション。QBank-0.3、MU-D039。LC-002〜LC-008・公開ゲートは変更なし）
 
-### T-028 worktreeからのprepare-task-branchがmainの誤った分岐停止になる問題
-- Priority: P2
-- Status: TODO
-- Scope: mainが別worktree（ランナーの作業ツリー）でチェックアウト済みのとき、`Invoke-PrepareTaskBranch`のmain fast-forward（`git fetch . origin/main:main`）がgitに拒否され、ローカルmainがorigin/mainと同一でも`STOP_BASE_DIVERGED`になる（2026-12-10 T-027開始時に発生）。mainが別worktreeでチェックアウト済みなら更新を省略する（`Test-BranchCheckedOutElsewhere`を利用）。回帰テストを追加
+### T-028 ブランチ準備処理の再発防止（古いタスクブランチの再開・別worktreeのmain・記録の持ち越し）
+- Priority: P0
+- Status: IN_PROGRESS（2026-12-10 対話セッション。PR merge・quality成功後にDONE）
+- Scope（追加 2026-12-10）: 既存タスクブランチがorigin/mainの祖先で固有コミット0なのに`RESUMED`される問題（T-011-BLOCK-001）。新ブランチをorigin/mainから作成し、古いブランチは変更・削除しない。持ち越す自律記録が切替先でも変わっている場合の`git switch`拒否も解消する
+- Scope（当初）: mainが別worktree（ランナーの作業ツリー）でチェックアウト済みのとき、`Invoke-PrepareTaskBranch`のmain fast-forward（`git fetch . origin/main:main`）がgitに拒否され、ローカルmainがorigin/mainと同一でも`STOP_BASE_DIVERGED`になる（2026-12-10 T-027開始時に発生）。mainが別worktreeでチェックアウト済みなら更新を省略する（`Test-BranchCheckedOutElsewhere`を利用）。回帰テストを追加
 - Acceptance: 別worktreeでmainがチェックアウト済みでもブランチ作成できる。真の分岐は従来どおり停止
 
 ### T-025 改修仕様書docs/18作成（対話）

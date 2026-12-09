@@ -350,6 +350,9 @@ main上の編集防止: `.claude/settings.json`のPreToolUse hook（`autonomous/
 3. 同じTask IDの`autonomous/<TASK-ID>-*`ブランチを探す。PRがmerge済みのブランチ（`gh pr list --head <branch> --state merged`）は「引退」扱いとし、再開・変更・削除しない。残りが1本ならそれへ切り替えて再開（`RESUMED`）、複数なら`STOP_AMBIGUOUS_TASK_BRANCH`。
 4. なければローカル`main`をfast-forwardのみで更新し（不可なら`STOP_BASE_DIVERGED`、書き換えない）、`origin/main`から`--no-track`で`autonomous/<TASK-ID>-<slug>`を作成（`CREATED`）。名前が引退ブランチと同じなら`-2`、`-3`…を付ける。upstreamをmainにしないため、誤ってmainへpushする経路を作らない。
    現在ブランチが引退ブランチで、mainにもmerge済みPRのheadにも含まれないコミットがあれば、新ブランチへ順にcherry-pickする（`CARRIED_COMMIT`）。競合したら中止して元のブランチへ戻し`STOP_CARRY_CONFLICT`（何も書き換え・削除しない）。
+   存在する参照（ローカル・origin）がすべて`origin/main`より厳密に古い祖先で固有コミットがないブランチは「古いブランチ」とし、再開しない（変更・削除もしない）。`origin/main`と同じ位置のブランチ（作成直後で未コミット）は再開する。ローカルかリモートのどちらかに固有コミットがあれば従来どおり再開する（T-028）。
+   ローカル`main`が別worktree（ランナーの作業ツリー等）でチェックアウト済みなら、ローカル`main`は更新せずに`origin/main`から作成する（gitが別worktreeのブランチ更新を拒否するため。T-028）。
+   持ち越す自律所有ファイルが`HEAD`と切替先の両方で変わっていて`git switch`が拒否した場合は、`git merge-file`で3-way merge（base=HEAD、ours=作業コピー、theirs=切替先）する。自律記録（`.autonomous-dev/*.md`等）は追記中心のため`--union`で両側の追記を残し、それ以外のファイルは衝突なしの場合だけ持ち越す。すべて衝突なしのときだけ、作業コピーを`.autonomous-dev/logs/carry-*/`へ退避し、切替後にmerge結果を書き、所有manifestのハッシュを更新する（`MERGED_CARRIED`）。衝突時は何も変えずに`STOP_SWITCH_FAILED`。
 5. main保護ルール（§14.5）と最新のmain CI（`quality`、mainへのpushでも実行）を表示する。保護ルールが`VERIFIED`でなくてもブランチ作成・push・PR作成は可能だが、mergeは拒否される。
 
 現在ブランチが`autonomous/bootstrap-ci`等であること自体は停止理由にしない。既存ブランチ・利用者の変更は削除・上書きしない（`bootstrap-ci`はそのまま残る）。
