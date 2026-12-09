@@ -85,6 +85,12 @@ for block in type_blocks:
     for label in ("- 特徴:", "- 価値観:", "- 強み:", "- ストレス:"):
         if label not in block:
             fail(f"docs/17 type {block[0]} is missing field {label}")
+# Combination-level new structure (ContentDraft-0.2): blocks that carry a tagline must carry every new field.
+for block in content_blocks:
+    if "- ひと言:" in block:
+        for label in ("- 組み合わせ:", "- こんなことありませんか:", "- 相性のよい環境:", "- キャリアのヒント:", "- 2位による強み:"):
+            if label not in block:
+                fail(f"docs/17 code {block[:2]} is missing field {label}")
 # Rights gate (docs/15 section 7): a completed LC row must name a reviewer, a date and an evidence location.
 rights_text = (ROOT / "docs/15_rights_research.md").read_text(encoding="utf-8")
 lc_rows = re.findall(r"(?m)^\|\s*(LC-\d{3})\s*\|(.*)\|\s*$", rights_text)

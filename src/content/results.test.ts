@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COMMON_NOTES, RESULT_CONTENT, TYPE_CONTENT } from "./results";
+import { COMBO_CONTENT, COMMON_NOTES, RESULT_CONTENT, TYPE_CONTENT } from "./results";
 import { TYPE_DEFINITIONS } from "./types";
 
 const codes = TYPE_DEFINITIONS.map((t) => t.code);
@@ -57,6 +57,35 @@ describe("タイプ別結果文（docs/17 §2Aとの整合）", () => {
   });
   it("断定表現を含まない", () => {
     const all = JSON.stringify(TYPE_CONTENT);
+    for (const w of ["あなたは.*人です", "向いています", "適職", "天職", "才能があ", "能力が高い"]) {
+      expect(all).not.toMatch(new RegExp(w));
+    }
+  });
+});
+describe("組み合わせ別の新構成（docs/17 §3、T-022第2弾）", () => {
+  const doc = readFileSync("docs/17_result_content.md", "utf-8").split("\r\n").join("\n");
+  it("R/Iが1位の10コードを持ち、docs/17と一致する", () => {
+    const expected = ["R", "I"].flatMap((a) => codes.filter((b) => b !== a).map((b) => `${a}${b}`));
+    expect(Object.keys(COMBO_CONTENT).sort()).toEqual(expected.sort());
+    for (const [code, c] of Object.entries(COMBO_CONTENT)) {
+      expect(c.examples, code).toHaveLength(3);
+      expect(c.environments, code).toHaveLength(3);
+      expect(c.careerHints, code).toHaveLength(3);
+      for (const f of [c.tagline, c.body, c.secondStrength, ...c.examples, ...c.environments, ...c.careerHints]) {
+        expect(f.trim().length, code).toBeGreaterThan(0);
+      }
+      const block = `- ひと言: ${c.tagline}
+- 組み合わせ: ${c.body}
+- こんなことありませんか: ${c.examples.join("／")}
+- 相性のよい環境: ${c.environments.join("／")}
+- キャリアのヒント: ${c.careerHints.join("／")}
+- 2位による強み: ${c.secondStrength}
+`;
+      expect(doc, code).toContain(block);
+    }
+  });
+  it("断定表現を含まない", () => {
+    const all = JSON.stringify(COMBO_CONTENT);
     for (const w of ["あなたは.*人です", "向いています", "適職", "天職", "才能があ", "能力が高い"]) {
       expect(all).not.toMatch(new RegExp(w));
     }

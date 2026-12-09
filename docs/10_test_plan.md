@@ -157,6 +157,7 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | T-SCORE-013 | 固定fixtureによる採点回帰（手計算の期待値） | `scoring.test.ts` |
 | T-RESULT-001 | 30コード全ての5項目が非空 | `results.test.ts` |
 | T-RESULT-002 | `docs/17`の5項目（名称・紹介・興味の傾向・活動例・問い）との完全一致 | `results.test.ts` |
+| T-RESULT-004 | 組み合わせ別新項目（R/I 10コード）のdocs/17完全一致・件数・断定表現なし | `results.test.ts` |
 | T-RESULT-003 | 30コードすべてでResultが結果文・2文字コードを描画 | `Result.test.tsx` |
 | T-RESULT-004 | タイプ別6本（特徴3・価値観3・強み・ストレス）が非空で`docs/17` §2Aと一致、断定表現なし | `results.test.ts` |
 | T-QBANK-001 | ID形式`Q-{type}-NN`・type妥当性、6問ページ構成、`docs/14`の順序・本文・尺度同期 | `questions.test.ts`（個別ケースとして実装済み） |
