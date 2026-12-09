@@ -150,7 +150,7 @@
 
 ### T-018 質問バンクQBank-0.2と回答尺度変更（対話）
 - Priority: P1
-- Status: IN_PROGRESS（対話セッション）
+- Status: DONE（2026-12-09 対話セッション。ADR-013、sessionStorage v2。PR merge後に反映）
 - Scope: 提案書§5の36問と「あてはまる」尺度。docs/14, 07, 10, ADR, questions.ts
 
 ### T-019 デザインシステム（トークン・共通部品）

@@ -1,15 +1,19 @@
 // 診断途中の回答・現在位置のsessionStorage一時保存（docs/04 §6）。
-// 保存対象は質問ID・回答値・現在位置・更新時刻のみ。サーバー送信や他の永続ストレージは使わない。
-import type { Question } from "../../content/questions";
+// 保存対象は質問バンク版・質問ID・回答値・現在位置・更新時刻のみ。サーバー送信や他の永続ストレージは使わない。
+// v2（QBank-0.2、2026-12-09）: 質問バンク版が異なる保存データは、同じIDでも別の質問なので復元しない。
+import { QUESTION_BANK_VERSION, type Question } from "../../content/questions";
 
-export const SESSION_KEY = "riasec-diagnosis-session-v1";
-export const SCHEMA_VERSION = 1;
+export const SESSION_KEY = "riasec-diagnosis-session-v2";
+/** 以前の形式のキー。読み込み・削除時に消す（別の質問への誤復元を防ぐ）。 */
+export const LEGACY_SESSION_KEYS = ["riasec-diagnosis-session-v1"] as const;
+export const SCHEMA_VERSION = 2;
 
 export type AnswerValue = 1 | 2 | 3 | 4 | 5;
 export type AnswerMap = Record<string, AnswerValue>;
 
 export interface QuizSession {
   schemaVersion: number;
+  questionBankVersion: string;
   answers: AnswerMap;
   currentQuestionIndex: number;
   updatedAt: string;
@@ -22,7 +26,11 @@ export function isAnswerValue(v: unknown): v is AnswerValue {
 }
 
 /** 保存データを検証する。不整合ならnull（呼び出し側で破棄・新規開始）。 */
-export function parseSession(raw: string | null, questions: readonly Question[]): QuizSession | null {
+export function parseSession(
+  raw: string | null,
+  questions: readonly Question[],
+  questionBankVersion: string = QUESTION_BANK_VERSION,
+): QuizSession | null {
   if (raw === null) return null;
   let data: unknown;
   try {
@@ -33,6 +41,7 @@ export function parseSession(raw: string | null, questions: readonly Question[])
   if (typeof data !== "object" || data === null) return null;
   const d = data as Record<string, unknown>;
   if (d.schemaVersion !== SCHEMA_VERSION) return null;
+  if (d.questionBankVersion !== questionBankVersion) return null;
   if (typeof d.updatedAt !== "string") return null;
   if (typeof d.answers !== "object" || d.answers === null || Array.isArray(d.answers)) return null;
   const ids = new Set(questions.map((q) => q.id));
@@ -43,13 +52,14 @@ export function parseSession(raw: string | null, questions: readonly Question[])
   }
   const idx = d.currentQuestionIndex;
   if (typeof idx !== "number" || !Number.isInteger(idx) || idx < 0 || idx >= questions.length) return null;
-  return { schemaVersion: SCHEMA_VERSION, answers, currentQuestionIndex: idx, updatedAt: d.updatedAt };
+  return { schemaVersion: SCHEMA_VERSION, questionBankVersion, answers, currentQuestionIndex: idx, updatedAt: d.updatedAt };
 }
 
 /** 復元。不正データは削除して null。ストレージ不可でも例外を投げない。 */
 export function loadSession(storage: StorageLike | null, questions: readonly Question[]): QuizSession | null {
   if (!storage) return null;
   try {
+    for (const key of LEGACY_SESSION_KEYS) storage.removeItem(key);
     const session = parseSession(storage.getItem(SESSION_KEY), questions);
     if (!session) storage.removeItem(SESSION_KEY);
     return session;
@@ -68,6 +78,7 @@ export function saveSession(
   if (!storage) return false;
   const session: QuizSession = {
     schemaVersion: SCHEMA_VERSION,
+    questionBankVersion: QUESTION_BANK_VERSION,
     answers,
     currentQuestionIndex,
     updatedAt: now.toISOString(),
@@ -83,6 +94,7 @@ export function saveSession(
 export function clearSession(storage: StorageLike | null): void {
   try {
     storage?.removeItem(SESSION_KEY);
+    for (const key of LEGACY_SESSION_KEYS) storage?.removeItem(key);
   } catch {
     // 削除失敗は無視（再読み込み時に検証され、不整合なら破棄される）
   }
