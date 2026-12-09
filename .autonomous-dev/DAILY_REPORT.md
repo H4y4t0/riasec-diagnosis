@@ -174,5 +174,5 @@
 ## 2026-12-09 T-017 テスト強化
 - 作業ID: T-017（ブランチ`autonomous/T-017-test-hardening`）。T-016はPR #23でmain反映済み（TASKSをDONEへ）。
 - 変更: `results.test.ts`（5項目非空・docs/17との5項目完全一致）、`Result.test.tsx`（30コード描画）、`scoring.test.ts`（固定fixture回帰T-SCORE-013）、`scripts/validate_project.py`（完了扱いのLCに確認者・確認日・証跡を要求）、docs/10 §12.1にテストID登録。questions.testのID形式・docs/14同期はT-018で実装済みのため追加なし。
-- テスト: lint/typecheck/vitest 69件、`validate_project.py` Pass、`git diff --check`異常なし。
+- テスト: lint/typecheck/vitest 70件、`validate_project.py` Pass、`git diff --check`異常なし。
 - 未実施: build（コード変更なしのテストのみ）、E2E（T-011）。
