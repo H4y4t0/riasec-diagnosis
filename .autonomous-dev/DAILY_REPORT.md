@@ -220,3 +220,10 @@
 - 変更: `docs/17` §3のER〜EC・CR〜CE 10コードに新項目6種を追加、`results.ts`の`COMBO_CONTENT`へ追加（全30コード）、`results.test.ts`を全30コード照合へ拡張。UI配線はT-023。
 - テスト: lint/typecheck/vitest 85件 Pass、`validate_project.py` Pass、`git diff --check`異常なし（CRLF警告のみ）。build未実施（データ追加のみ）。
 - 結果: T-022完了（merge確認後）。
+
+## 2026-12-10 T-023 結果画面リデザイン
+- 作業ID: T-023（`autonomous/T-023-result-redesign`）
+- 内容: `Result.tsx`をdocs/18 §6.1の構成へ変更（ヒーロー=1位大・2位サブ、組み合わせ本文、こんなことありませんか、「続きを読む」(details)内に特徴・価値観・強み・ストレス・環境・キャリアのヒント・問い、タイプ色の`ScoreBar`）。`ScoreBar`を`ui/`へ追加。カード保存の`revokeObjectURL`を遅延実行に変更（docs/18 §7）
+- 設計書: docs/18は仕様どおりのため変更なし。画面構成のみ実装
+- テスト: vitest 86件pass、tsc/eslint/build/validate_project.py pass、`git diff --check`問題なし。ブラウザー実機のモバイル幅・コントラスト目視はT-011で実施（未実施）
+- 未解決: 結果文の名称は旧`RESULT_CONTENT.title`を併用（ContentDraft-0.2に名称フィールドなし）。問い2問は旧`questions`を文単位で分割

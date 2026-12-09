@@ -45,3 +45,14 @@ export function ProgressBar({ answered, total, segments = 6, label }: { answered
     </div>
   );
 }
+
+/** タイプ色のスコアバー。数値と順位を文字でも示し、色だけに頼らない。 */
+export function ScoreBar({ code, label, score, tied }: { code: TypeCode; label: string; score: number; tied?: boolean }) {
+  return (
+    <div className={styles.scoreBar} style={typeStyle(code)}>
+      <span className={styles.scoreLabel}><span className={styles.dot} aria-hidden="true">{code}</span>{label}{tied ? "（同点）" : ""}</span>
+      <span className={styles.scoreValue}>{Math.round(score)} / 100</span>
+      <span className={styles.scoreTrack} aria-hidden="true"><span className={styles.scoreFill} style={{ width: `${score}%` }} /></span>
+    </div>
+  );
+}

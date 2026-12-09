@@ -180,7 +180,7 @@
 
 ### T-023 結果画面リデザイン
 - Priority: P1
-- Status: TODO
+- Status: DONE（2026-12-10 実装・ローカルテストPass、PR merge後に確定）
 - Depends: T-019, T-021, T-022
 - Scope: `docs/18` §6.1の画面構成、1位メイン・2位サブのヒーロー、スコアバーのタイプ色化
 
