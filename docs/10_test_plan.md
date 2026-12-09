@@ -149,4 +149,15 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | NFR-010 | 02 | `components/Analytics.tsx`, `lib/analytics` | `events.test.ts` |
 | 自律ランナー（ADR-011/012） | 16 | `autonomous/*` | `autonomous/tests/run-tests.ps1` |
 
-テストIDの個別登録はT-017で実施する。E2E・コントラスト・実機確認はT-011で実施し、未実施をPassとしない。
+### 12.1 テストID（T-017）
+| ID | 内容 | ファイル |
+|---|---|---|
+| T-SCORE-001〜012 | 採点の境界・同点・エラー・純粋性（§4） | `scoring.test.ts` |
+| T-SCORE-013 | 固定fixtureによる採点回帰（手計算の期待値） | `scoring.test.ts` |
+| T-RESULT-001 | 30コード全ての5項目が非空 | `results.test.ts` |
+| T-RESULT-002 | `docs/17`の5項目（名称・紹介・興味の傾向・活動例・問い）との完全一致 | `results.test.ts` |
+| T-RESULT-003 | 30コードすべてでResultが結果文・2文字コードを描画 | `Result.test.tsx` |
+| T-QBANK-001 | ID形式`Q-{type}-NN`・type妥当性、6問ページ構成、`docs/14`の順序・本文・尺度同期 | `questions.test.ts`（個別ケースとして実装済み） |
+| VAL-LC | 完了扱いのLCに確認者・確認日・証跡が記録されていること | `scripts/validate_project.py` |
+
+テストIDの個別登録はT-017で実施した（上表）。E2E・コントラスト・実機確認はT-011で実施し、未実施をPassとしない。

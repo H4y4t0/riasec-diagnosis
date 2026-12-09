@@ -20,10 +20,18 @@ describe("結果コンテンツ（docs/17との整合）", () => {
       expect(rev.summary, code).not.toBe(c.summary);
     }
   });
-  it("docs/17の名称・紹介と一致する", () => {
+  it("T-RESULT-001 全コードの5項目がすべて非空", () => {
+    for (const [code, c] of Object.entries(RESULT_CONTENT)) {
+      for (const f of [c.title, c.summary, c.tendency, c.questions]) expect(f.trim().length, code).toBeGreaterThan(0);
+      expect(c.activities.length, code).toBeGreaterThan(0);
+      c.activities.forEach((a) => expect(a.trim().length, code).toBeGreaterThan(0));
+    }
+  });
+  it("T-RESULT-002 docs/17の5項目（名称・紹介・興味の傾向・活動例・問い）と一致する", () => {
     const doc = readFileSync("docs/17_result_content.md", "utf-8").split("\r\n").join("\n");
     for (const [code, c] of Object.entries(RESULT_CONTENT)) {
-      expect(doc, code).toContain(`#### ${code}\n- 名称: ${c.title}\n- 紹介: ${c.summary}`);
+      const block = `#### ${code}\n- 名称: ${c.title}\n- 紹介: ${c.summary}\n- 興味の傾向: ${c.tendency}\n- 活動例: ${c.activities.join("／")}\n- 問い: ${c.questions}`;
+      expect(doc, code).toContain(block);
     }
     for (const n of COMMON_NOTES) expect(doc).toContain(n);
   });

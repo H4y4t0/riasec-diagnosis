@@ -170,3 +170,9 @@
 - 変更: docs/01,03,07,10,11,12,15、CHANGELOG、records/work_log、DECISIONS/TASKSの参照（ADR-007重複→ADR-012、U-018/U-019追加、U-015/016欠番注記、対応表、Phase状態、LC証跡列）。コード変更なし・仕様変更なし。
 - テスト: `python scripts/validate_project.py` Pass、`git diff --check`異常なし。
 - 未解決: ADR-004/005は提案のまま（実装済み、形式承認待ち）。旧ブランチautonomous/T-015-privacy-referrerの競合記録コミットは不要（T-015はmain反映済み）で、PR #19はOPEN表示のまま残る。
+
+## 2026-12-09 T-017 テスト強化
+- 作業ID: T-017（ブランチ`autonomous/T-017-test-hardening`）。T-016はPR #23でmain反映済み（TASKSをDONEへ）。
+- 変更: `results.test.ts`（5項目非空・docs/17との5項目完全一致）、`Result.test.tsx`（30コード描画）、`scoring.test.ts`（固定fixture回帰T-SCORE-013）、`scripts/validate_project.py`（完了扱いのLCに確認者・確認日・証跡を要求）、docs/10 §12.1にテストID登録。questions.testのID形式・docs/14同期はT-018で実装済みのため追加なし。
+- テスト: lint/typecheck/vitest 70件、`validate_project.py` Pass、`git diff --check`異常なし。
+- 未実施: build（コード変更なしのテストのみ）、E2E（T-011）。

@@ -134,4 +134,18 @@ describe("scoring", () => {
       expect([...scores].sort((x, y) => y - x)).toEqual(scores);
     }
   });
+
+  it("T-SCORE-013 固定fixtureの採点回帰（期待値は手計算）", () => {
+    // R=[5,4,4,3,5,4]=25→79.1666…, I=[5,5,4,4,4,4]=26→83.33…, A=six(2)=12→25, S=six(3)=18→50, E=[1,1,1,1,1,2]=7→4.1666…, C=six(5)=30→100
+    const r = ok(build({ R: [5, 4, 4, 3, 5, 4], I: [5, 5, 4, 4, 4, 4], A: six(2), S: six(3), E: [1, 1, 1, 1, 1, 2], C: six(5) }));
+    expect(r.ranking.map((x) => x.code)).toEqual(["C", "I", "R", "S", "A", "E"]);
+    expect(r.code).toBe("CI");
+    expect(r.tieInTopTwo).toBe(false);
+    expect(r.scores.C).toBe(100);
+    expect(r.scores.I).toBeCloseTo(83.3333, 3);
+    expect(r.scores.R).toBeCloseTo(79.1667, 3);
+    expect(r.scores.S).toBe(50);
+    expect(r.scores.A).toBe(25);
+    expect(r.scores.E).toBeCloseTo(4.1667, 3);
+  });
 });
