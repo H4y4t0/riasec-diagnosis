@@ -241,3 +241,10 @@
 - ブートストラップ: worktree対応だけを先に修正し所有manifestへ自律変更として登録、回帰テスト（25件Pass）後に修正済み`prepare-task-branch.ps1 -TaskId T-028 -Slug prepare-branch-recovery`で`CREATED`（HEAD=origin/main `84a260e`、変更2件を`CARRIED_CHANGE`で持ち越し）。
 - 事前確認: 実際のBLOCKERS.md（fae975b→origin/mainでT-022-BLOCK-001を末尾に追記、作業コピーはT-011-BLOCK-001を末尾に追記）を一時ファイルで3-way mergeすると通常は衝突するため、自律記録だけ`--union`とした（再試行で衝突0、両記録を保持）。
 - 変更: `AutonomousCommon.ps1`（古いブランチ判定、別worktreeのmain、`Invoke-SwitchCarryingOwned`）、`prepare-task-branch.ps1`、`run-tests.ps1`（AR-5e〜5k）、docs/16・10・11、CHANGELOG、DECISIONS（MU-D042）、TASKS、BLOCKERS（Active一覧にT-011-BLOCK-001）、PROGRESS。
+
+## 2026-12-10 T-029 merge-approved-pr.ps1のstderr混入修正
+- 作業ID: T-029（`autonomous/T-029-gh-json-stderr`）。T-011-BLOCK-002の原因修正。
+- 原因: `Invoke-GhJson`/`Get-RequiredChecks`が`2>&1`でstderrのhint行をJSONへ混入。
+- 変更: `autonomous/merge-approved-pr.ps1`（成功時はErrorRecordを除外して標準出力のみ解析。fail-closedは不変）。
+- テスト: `autonomous/tests/run-tests.ps1` 31件Pass。
+- 次: PR merge後にT-011（PR #36）のmergeを再実行。

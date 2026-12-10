@@ -28,7 +28,8 @@ function Invoke-GhJson([string[]]$GhArgs) {
     $output = & gh @GhArgs 2>&1
     $code = $LASTEXITCODE
     if ($code -ne 0) { throw "gh $($GhArgs -join ' ') failed (exit=$code). Output: $(($output | Out-String).Trim())" }
-    $text = (($output | ForEach-Object { [string]$_ }) -join [Environment]::NewLine).Trim()
+    # stderr hint lines (ErrorRecord) must not be mixed into the JSON on success.
+    $text = (($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ }) -join [Environment]::NewLine).Trim()
     return ($text | ConvertFrom-Json)
 }
 function Get-Pr {
@@ -43,6 +44,7 @@ function Get-RequiredChecks {
     if ($code -notin @(0, 8)) {
         throw "gh pr checks failed (exit=$code). Output: $text"
     }
+    $text = (($output | Where-Object { $_ -isnot [System.Management.Automation.ErrorRecord] } | ForEach-Object { [string]$_ }) -join [Environment]::NewLine).Trim()
     if ([string]::IsNullOrWhiteSpace($text)) { return @() }
     try { return @($text | ConvertFrom-Json) }
     catch { throw 'Could not parse required check status JSON; merge refused.' }
