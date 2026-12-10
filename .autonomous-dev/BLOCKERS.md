@@ -9,7 +9,7 @@
 | B-003 | M&U商号・RIASEC診断の商標クリアランス未完了 | 法務 | ブランド/公開 | 検索手順・候補類似商標の記録 | J-PlatPat正式確認・必要に応じ専門家 | OPEN |
 | B-004 | Holland/O*NET/SDS/JILPT資料の法的最終確認 | 法務 | 質問・説明文の公開 | 公開資料の調査・出典管理 | 必要に応じ弁護士等による確認 | OPEN |
 | B-005 | Azure Static Web Apps/Application Insightsリソース未作成 | 外部設定 | 公開・解析の実運用 | コード・IaC案・接続手順の準備のみ | Azureポータルでの作成/契約/課金確認 | OPEN |
-| T-011-BLOCK-001 | 古い`autonomous/T-011-quality-verification`（origin/mainの祖先・固有コミット0）が再開され、T-011を最新mainで始められない | 自律運用 | T-011の開始 | T-028で`prepare-task-branch`を修正し、新ブランチで再開 | なし（詳細は下記の個別記録） | OPEN |
+| T-011-BLOCK-001 | 古い`autonomous/T-011-quality-verification`（origin/mainの祖先・固有コミット0）が再開され、T-011を最新mainで始められない | 自律運用 | T-011の開始 | T-028で`prepare-task-branch`を修正し、新ブランチで再開 | なし（詳細は下記の個別記録） | CLOSED（2026-12-10、T-028 PR #35） |
 | B-006 | 独自ドメイン・本番公開の決定が未了 | 公開 | リリース | 公開前チェックリスト作成 | ドメイン選定・購入・公開承認 | OPEN |
 
 ## 初回セットアップ時の条件
@@ -61,8 +61,24 @@
 - 対応: 規定上ブランチの自作・stash・破棄をしないため、T-009の変更（lint/typecheck/vitest50件/build/validate Pass済み）をmain作業ツリーに未コミットで残して停止。利用者が`autonomous/T-009-character-card`へ変更を移す（例: `git switch -c autonomous/T-009-character-card`）か許可すれば、次回runでコミット→`publish-pr.ps1`→merge→TASKS更新を再開できる。
 - 状態: CLOSED（2026-12-09 利用者承認D1により対話セッションが`git switch -c autonomous/T-009-character-card`で変更を保持したまま移し、PR #15 squash merge `b0fde9f`。再発防止はT-014（ADR-011改訂））
 
+### T-011-BLOCK-001 — 再開された古い`autonomous/T-011-quality-verification`ブランチがmainより遅れている（2026-12-10）
+- 証拠: `prepare-task-branch.ps1 -TaskId T-011 -Slug quality-a11y-privacy`が`PREPARE=RESUMED`で既存`autonomous/T-011-quality-verification`を返したが、そのHEADはmainの祖先（固有コミット0、87ファイル分遅れ）。最新実装（T-020〜T-024）を含まない。fast-forwardのための`git merge --ff-only main`は`.claude/settings.json`のdenyルールでブロックされたため、回避せず停止した（ブランチの自作・reset禁止）。
+- 対応案（利用者）: 古いブランチをmainへ進める/削除する、または`prepare-task-branch.ps1`を「mainの祖先で固有コミットなしの既存ブランチはorigin/mainへ更新する」よう修正する（T-026と同系統）。その後T-011（Playwright導入・a11y・外部通信検証）を再開。
+- 対応（実施）: T-028で`prepare-task-branch`を修正（古いブランチは再開せず新ブランチをorigin/mainから作成、旧ブランチは変更・削除しない）。
+- 状態: CLOSED（2026-12-10 08:45 対話セッション（Claude Code）が確認: T-028 PR #35 merge `8e51fa7`後、修正済み`Invoke-PrepareTaskBranch -TaskId T-011 -Slug quality-a11y-privacy`が旧ブランチを「Stale」と判定して再開せず、`autonomous/T-011-quality-a11y-privacy`をorigin/main `8e51fa7`から`CREATED`。旧`autonomous/T-011-quality-verification`はローカル`fae975b`のまま、リモート参照なし（前後で不変）。本記録は3-way mergeで新ブランチへ持ち越し、退避コピーは`.autonomous-dev/logs/carry-20261210_084515/`）
+
 
 ### T-022-BLOCK-001 — 再利用されたタスクブランチ名がremoteと分岐し、publishがnon-fast-forwardで拒否（2026-12-09）
 - 証拠: `prepare-task-branch.ps1 -TaskId T-022 -Slug result-content-03`が`autonomous/T-022-result-content-02`を再開（PR #27/#28でsquash merge済みのブランチ）。ローカルをorigin/mainへrebaseしたため、`publish-pr.ps1`の`git push`がnon-fast-forwardで拒否された（origin側に旧コミット`74f74fe`が残る）。
 - 対応: force push・ブランチ削除・自作ブランチは禁止のため実施しない。第3弾の変更はローカルにコミット済み（`feat: combo result content for A/S-first codes (T-022 part 3)`）。利用者が旧remoteブランチの削除、またはmerge済みブランチを再利用しない`prepare-task-branch.ps1`の改修（squash merge済みなら新ブランチを作る）を行えば、次回runでpublish→mergeを再開できる。
 - 状態: CLOSED（2026-12-10 T-026で原因を修正。`prepare-task-branch`がmerge済みブランチを引退扱いにし、第3弾の2コミットを`autonomous/T-022-result-content-03`へ持ち越した。旧ブランチはローカル・remoteとも未変更）
+
+### T-011-BLOCK-002 — `merge-approved-pr.ps1`が`gh`のstderrヒントをJSONに混入して失敗（2026-12-10）
+- 証拠: PR #36（head `9815ed9`）は`quality`が2件passだが、`merge-approved-pr.ps1 -PullRequestNumber 36`が`Invoke-GhJson`（`2>&1`でstdout/stderrを結合）で`gh pr view`の`hint: if you need to wait for this pull request ... gh event listen ...`行を取り込み`ConvertFrom-Json`が失敗。mergeは未実行（fail-closed）。直接`gh pr merge`は禁止のため回避しない。
+- 対応案: `Invoke-GhJson`/`Get-RequiredChecks`でstderrを分離（`2>$null`相当）するパッチを別タスクで実施（要ガードスクリプト修正）。その後`merge-approved-pr.ps1 -PullRequestNumber 36`を再実行してT-011をDONEにする。
+- 状態: CLOSED（T-029、PR #37 `c7e39a0`で修正）
+
+### T-011-BLOCK-003 — PR #36が`DAILY_REPORT.md`でmain（T-029）とCONFLICTING（2026-12-10）
+- 証拠: `merge-approved-pr.ps1 -PullRequestNumber 36`が`mergeable='CONFLICTING'`で拒否。衝突は`.autonomous-dev/DAILY_REPORT.md`（両側が末尾に追記）のみ。`git merge`・force pushは禁止のため、自律ランナーは以後`STOP_BLOCKED`となった。
+- 対応: T-030で`prepare-task-branch`に再構築処理を追加（mainより遅れたタスクブランチの固有コミットを一時worktreeで最新`origin/main`へcherry-pickし`-2`ブランチを作る。自律記録の衝突は両側が純粋に追記した場合だけ両方保持）。T-030のコードで`autonomous/T-011-quality-a11y-privacy-2`を作成（2コミット再適用、DAILY_REPORTはT-029・T-011の両記録を保持）。旧ブランチ・PR #36のブランチは変更・削除せず、PR #36は置き換えとしてclose。
+- 状態: CLOSED（2026-12-10）
