@@ -234,7 +234,14 @@
 
 ### T-031 LC-002 出典・非公式表示（全ページ共通フッター）
 - Priority: P0
-- Status: IN_PROGRESS（PR merge後にDONE）
+- Status: DONE（2026-12-10 PR #40、`98efdfb`）
 - Branch: `autonomous/T-031-lc002-footer-notice`
 - Scope: 利用者指定の文言を全ページ共通フッターへ表示（運営者名・M&Uなし）。表示確認後にLC-002をCLOSED。他のLC・公開ゲートは変えない
 - Acceptance: 文言完全一致（Vitest）、全ページ表示（Playwright）、axe違反0、記録・docs/15更新
+
+### T-032 LC-003 クローズ記録
+- Priority: P0
+- Status: IN_PROGRESS（PR merge後にDONE）
+- Branch: `autonomous/T-032-lc003-closure-record`
+- Scope: 本調査（LC-001のO*NET比較、VRT・SDSの公式公開情報）と利用者の制作経緯の申告に基づきLC-003をCLOSED。未比較範囲・非保証を残す。他のLC・公開ゲートは変えない
+- Acceptance: 記録ファイル、docs/15・T-012レビュー更新、validate Pass

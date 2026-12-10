@@ -274,3 +274,9 @@
 - 変更: `SiteShell.tsx`（`THEORY_NOTICE`をフッターに表示）、`SiteShell.test.tsx`、`e2e/quality.spec.ts`、docs/15・03・10、CHANGELOG、T-012レビュー、LC-002記録。
 - テスト: tsc・lint・Vitest 93・build・Playwright 23・validate_project Pass。目視（360px/1280px）で折り返し・可読性に問題なし。
 - 未解決: なし。LC-003〜LC-008・公開ゲートは不変。
+
+## 2026-12-10 T-032 LC-003 クローズ記録
+- 作業ID: T-032（`autonomous/T-032-lc003-closure-record`）
+- 変更: LC-003記録（新規）、docs/15（表・§8.4）、T-012レビュー、CHANGELOG。`src/`・`public/`に既存検査の名称・図表・素材がないことを検索で確認。
+- テスト: validate_project Pass（文書のみの変更）。
+- 未解決: なし。LC-004〜LC-008・公開ゲートは不変。
