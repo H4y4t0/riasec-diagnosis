@@ -256,3 +256,8 @@
 - テスト: Playwright 18 passed、Vitest 91、lint/typecheck/build、`npm audit --omit=dev` 0件、validate_project Pass。`out/`約13.4MB。重大な指摘なし（axe違反0、外部通信0、Cookie0）。
 - 未実施: Firefox/Safari・実機、200%拡大、スクリーンリーダー、カード画像の目視、Web Share実機、CIへのE2E組込（ブラウザー導入方針が未決）。
 - 未解決: 上記未実施項目は公開前チェック（T-013）で人手確認。
+
+## 2026-12-10 T-011 再構築（PR #36の置き換え）
+- 原因: PR #36がmain（T-029）と`DAILY_REPORT.md`で競合し、merge・force push禁止のため自律ランナーが停止（T-011-BLOCK-003）。
+- 対応: T-030の再構築処理で`autonomous/T-011-quality-a11y-privacy-2`を作成（2コミット再適用）。旧ブランチは不変、PR #36は置き換えとしてclose。
+- テスト: tsc・lint・Vitest 91・build・Playwright 18・validate_project すべてPass。

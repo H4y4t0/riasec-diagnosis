@@ -76,4 +76,9 @@
 ### T-011-BLOCK-002 — `merge-approved-pr.ps1`が`gh`のstderrヒントをJSONに混入して失敗（2026-12-10）
 - 証拠: PR #36（head `9815ed9`）は`quality`が2件passだが、`merge-approved-pr.ps1 -PullRequestNumber 36`が`Invoke-GhJson`（`2>&1`でstdout/stderrを結合）で`gh pr view`の`hint: if you need to wait for this pull request ... gh event listen ...`行を取り込み`ConvertFrom-Json`が失敗。mergeは未実行（fail-closed）。直接`gh pr merge`は禁止のため回避しない。
 - 対応案: `Invoke-GhJson`/`Get-RequiredChecks`でstderrを分離（`2>$null`相当）するパッチを別タスクで実施（要ガードスクリプト修正）。その後`merge-approved-pr.ps1 -PullRequestNumber 36`を再実行してT-011をDONEにする。
-- 状態: OPEN
+- 状態: CLOSED（T-029、PR #37 `c7e39a0`で修正）
+
+### T-011-BLOCK-003 — PR #36が`DAILY_REPORT.md`でmain（T-029）とCONFLICTING（2026-12-10）
+- 証拠: `merge-approved-pr.ps1 -PullRequestNumber 36`が`mergeable='CONFLICTING'`で拒否。衝突は`.autonomous-dev/DAILY_REPORT.md`（両側が末尾に追記）のみ。`git merge`・force pushは禁止のため、自律ランナーは以後`STOP_BLOCKED`となった。
+- 対応: T-030で`prepare-task-branch`に再構築処理を追加（mainより遅れたタスクブランチの固有コミットを一時worktreeで最新`origin/main`へcherry-pickし`-2`ブランチを作る。自律記録の衝突は両側が純粋に追記した場合だけ両方保持）。T-030のコードで`autonomous/T-011-quality-a11y-privacy-2`を作成（2コミット再適用、DAILY_REPORTはT-029・T-011の両記録を保持）。旧ブランチ・PR #36のブランチは変更・削除せず、PR #36は置き換えとしてclose。
+- 状態: CLOSED（2026-12-10）

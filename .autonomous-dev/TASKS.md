@@ -99,7 +99,7 @@
 
 ### T-011 品質・アクセシビリティ・プライバシー検証
 - Priority: P1
-- Status: IN_PROGRESS（PR merge後にDONE。Playwright 18件Pass、未実施項目はtest_results参照）
+- Status: IN_PROGRESS（PR merge後にDONE。Playwright 18件Pass、未実施項目はtest_results参照。PR #36がmainと競合したため、T-030の再構築処理で`autonomous/T-011-quality-a11y-privacy-2`として最新mainへ再適用）
 - Depends: T-005〜T-010, T-015, T-020, T-023, T-024
 - Scope: Vitest、Playwright、モバイル幅、キーボード、コントラスト、外部通信、依存監査、`out/`容量
 - Acceptance: テスト結果を記録し、重大問題を解消。未実施テストはPassにしない
@@ -218,7 +218,7 @@
 
 ### T-029 merge-approved-pr.ps1のgh stderr混入によるJSON解析失敗の修正
 - Priority: P0
-- Status: IN_PROGRESS（PR merge後にDONE）
+- Status: DONE（2026-12-10 PR #37、`c7e39a0`）
 - Depends: T-028
 - Branch: `autonomous/T-029-gh-json-stderr`
 - Scope: `gh pr view/checks`の`2>&1`でstderrのhint行がJSONへ混入しConvertFromJsonが失敗する（T-011のPR #36で発生）。成功時はErrorRecordを除外して標準出力のみ解析する。fail-closed動作は変更しない
