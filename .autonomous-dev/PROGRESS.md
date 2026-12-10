@@ -1,14 +1,14 @@
 # PROGRESS
 
 - Project: RIASEC診断
-- Updated: 2026-12-10（T-028 対話セッション）
-- Main: `c7e39a0`（T-029 PR #37まで反映）
+- Updated: 2026-12-10（T-030 対話セッション）
+- Main: `0ea3436`（T-011 PR #38まで反映）
 - 自律ランナー: Task Scheduler `MU-Autonomous-Dev`（08:00〜22:00、30分ごとのトリガー、実行中は新規起動を無視）。2026-12-10 08:00起動のランナー（PID 1664）が実行中で、全タスクがブロック中のため待機（次回確認 09:10）。T-011-BLOCK-001の解消後にT-011へ進む見込み
 - GitHub: `autonomous/*`のpushとPR経由のsquash mergeを`publish-pr.ps1`/`merge-approved-pr.ps1`で実施（利用者許可済み）。main保護ルールはVERIFIED
-- Completed: T-000〜T-010、T-012、T-014〜T-027（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過PNG、QBank-0.3
-- Active: T-011（E2E/axe/外部通信検証。PR #36がmainと競合したため`-2`ブランチへ再構築しPR作成中。2026-12-10）、T-030（自律ランナー停止の原因修正）
+- Completed: T-000〜T-012、T-014〜T-029（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過PNG、QBank-0.3
+- Active: T-030（自律ランナー停止の原因修正）
 - Next: T-011の実装（Playwright、a11y、外部通信検証、依存監査、`out/`容量確認）を自律ランナーが次回確認時（09:10）から実施する見込み
-- Blocked: T-013（公開準備、人手判断）。T-011-BLOCK-001はCLOSED（T-028）
+- Blocked: T-013（公開準備、人手判断）。T-011-BLOCK-001〜003、RUNNER-STALL-20261210はCLOSED
 - Release gate: CLOSED（LC-001は2026-12-10に利用者判断でCLOSED。LC-002〜LC-008未解決。B-001〜B-006）
 - Human review: 毎朝にPROGRESS/DAILY_REPORT/BLOCKERS/差分を確認
 
@@ -22,3 +22,9 @@
 ## 2026-12-10 T-011 再構築（対話セッション）
 - PR #36（`autonomous/T-011-quality-a11y-privacy`）が`DAILY_REPORT.md`でmainと競合（T-011-BLOCK-003）。T-030の`prepare-task-branch`再構築処理で`autonomous/T-011-quality-a11y-privacy-2`を最新`origin/main`（`c7e39a0`）から作成し、2コミットを再適用（DAILY_REPORTは両側の追記を保持、競合マーカーなし）。
 - テスト（再構築後のブランチ、別worktreeで`npm ci`）: tsc・lint Pass、Vitest 91件Pass、build Pass、Playwright 18件Pass、`validate_project.py` Pass。
+
+## 2026-12-10 T-030 自律ランナー停止の原因修正（対話セッション）
+- 原因（ログ・manifest・reflog・merge入力の再現で確認）: (1) 所有ハッシュの更新後にrun後判定が所有を外した、(2) LF/CRLF混在で`--union`がTASKS.mdを重複、(3) PR #36がmainと競合し回復手段がなかった。詳細はBLOCKERS RUNNER-STALL-20261210。
+- 変更: `AutonomousCommon.ps1`（`Update-WorktreeOwnership -PreviousOwned`、`Merge-TextThreeWay`、`Invoke-ReplayOntoBase`、`Close-SupersededPullRequest`、`Get-RunOutcome`、再構築処理）、`autonomous-dev.ps1`、`prepare-task-branch.ps1`、`publish-pr.ps1`、テスト。
+- 実証: T-011（PR #36）をこの処理で`-2`へ再構築しPR #38でmerge、T-030自身も`-2`へ再構築。
+- テスト: `autonomous/tests/run-tests.ps1` 38件Pass。

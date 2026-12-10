@@ -292,59 +292,24 @@ Do not output more than one status marker. Put it on the final line.
             break
         }
 
-        $marker = [regex]::Match($outputText, '(?m)^AUTONOMOUS_STATUS:\s*(DONE|STOP_BLOCKED|STOP_NO_TASKS|WAIT_UNTIL=([^\r\n]+))\s*$')
-        $limitDetected = $outputText -match '(?i)(usage limit|rate limit|limit reached|5-hour limit|weekly limit|resets at|quota exceeded)'
-
-        if ($marker.Success -and $exitCode -eq 0) {
-            $status = $marker.Groups[1].Value.Trim()
-            $consecutiveErrors = 0
-            $consecutiveMissingMarkers = 0
-
-            if ($status -eq 'DONE') {
-                Write-RunnerState -State 'TASK_DONE' -Details "run=$runsToday; next fresh task session follows."
-                Start-Sleep -Seconds 3
-                continue
-            }
-            elseif ($status -eq 'STOP_NO_TASKS') {
-                Write-RunnerState -State 'NO_TASKS' -Details 'No executable task in TASKS.md; scheduler will recheck later.'
-                Add-RunnerReport 'No executable task; this runner exited.'
-                break
-            }
-            elseif ($status -eq 'STOP_BLOCKED') {
-                if (-not (Wait-UntilNextCheck -Minutes ([int]$config.RecheckMinutes) -Reason 'All remaining tasks currently blocked')) { break }
-                continue
-            }
-            elseif ($status -like 'WAIT_UNTIL=*') {
-                $whenText = $marker.Groups[2].Value.Trim()
-                $when = [DateTimeOffset]::MinValue
-                if ([DateTimeOffset]::TryParse($whenText, [ref]$when)) {
-                    $minutes = [Math]::Max(1, [int][Math]::Ceiling(($when.LocalDateTime - (Get-Date)).TotalMinutes))
-                    $minutes = [Math]::Min([int]$config.RecheckMinutes, $minutes)
-                } else {
-                    $minutes = [int]$config.RecheckMinutes
-                }
-                if (-not (Wait-UntilNextCheck -Minutes $minutes -Reason "WAIT_UNTIL=$whenText")) { break }
-                continue
-            }
-        }
-
-        if ($limitDetected) {
-            Add-RunnerReport 'Claude usage/rate limit detected. Waiting before re-check; no limit circumvention attempted.'
-            if (-not (Wait-UntilNextCheck -Minutes ([int]$config.RecheckMinutes) -Reason 'Claude usage/rate limit')) { break }
+        # The decision is a pure function (Get-RunOutcome) so DONE -> next session, retry after errors, limit and
+        # blocked waits are covered by the runner regression tests (T-030).
+        $outcome = Get-RunOutcome -OutputText $outputText -ExitCode $exitCode -ConsecutiveErrors $consecutiveErrors -ConsecutiveMissingMarkers $consecutiveMissingMarkers -Config $config
+        $consecutiveErrors = $outcome.ConsecutiveErrors
+        $consecutiveMissingMarkers = $outcome.ConsecutiveMissingMarkers
+        if ($outcome.Report) { Add-RunnerReport $outcome.Report.Replace('{log}', $stdoutPath).Replace('{run}', [string]$runsToday) }
+        # if/else, not switch: break/continue inside a PowerShell switch would apply to the switch, not this loop.
+        if ($outcome.Action -eq 'NEXT') {
+            Write-RunnerState -State 'TASK_DONE' -Details "run=$runsToday; next fresh task session follows."
+            Start-Sleep -Seconds 3
             continue
         }
-
-        if ($exitCode -ne 0 -or -not $marker.Success) {
-            $consecutiveErrors++
-            if (-not $marker.Success) { $consecutiveMissingMarkers++ }
-            Add-RunnerReport "run=$runsToday failed or lacked a valid status marker; exitCode=$exitCode; consecutiveErrors=$consecutiveErrors. See $stdoutPath"
-            if ($consecutiveErrors -ge [int]$config.MaxConsecutiveErrors -or $consecutiveMissingMarkers -ge [int]$config.MaxConsecutiveErrors) {
-                Write-RunnerState -State 'ERROR_STOP' -Details 'Consecutive CLI errors or missing status markers reached configured limit.'
-                break
-            }
-            if (-not (Wait-UntilNextCheck -Minutes ([int]$config.RetryDelayMinutes) -Reason 'Retrying after CLI error or missing status marker')) { break }
+        if ($outcome.Action -eq 'WAIT') {
+            if (-not (Wait-UntilNextCheck -Minutes $outcome.Minutes -Reason $outcome.Reason)) { break }
             continue
         }
+        Write-RunnerState -State $outcome.State -Details $outcome.Reason
+        break
     }
 } finally {
     if ($null -ne $lockStream) { $lockStream.Dispose() }

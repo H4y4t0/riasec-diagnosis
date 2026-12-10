@@ -341,6 +341,8 @@ T-000-BLOCK-001（2026-12-08初回起動時）では、ランナーが更新す�
 
 main上の編集防止: `.claude/settings.json`のPreToolUse hook（`autonomous/hooks/guard-base-branch-edit.ps1`）が、現在ブランチがbase branch（main）の作業ツリーにあるファイルへのEdit/Write/MultiEdit/NotebookEditを拒否する（`.autonomous-dev/`の作業記録は許可）。ブランチ準備前の実装を防ぎ、所有マニフェストは取りこぼし時の回復手段とする。run出力はUTF-8で読み取りログへ保存する。
 
+run中に`prepare-task-branch`が持ち越し・3-way mergeした自律所有ファイルはハッシュがmanifest上で更新される。ランナーはrun前のmanifestを保持して`Update-WorktreeOwnership -PreviousOwned`へ渡し、run前に自律所有だったファイル、またはmanifestの現ハッシュと一致するファイルを自律所有のまま残す（2026-12-10 T-030。以前はrun後の判定で更新後ハッシュとrun前スナップショットを比べて所有を外し、自分の記録を利用者変更と誤判定して17:20以降停止した）。
+
 ランナーはClaude起動前に分類し、`USER_CHANGES`ならrun回数を消費せず`RecheckMinutes`待機して再確認する（`RUN_STATE: WAITING / BLOCKED_USER_CHANGES`）。
 
 ### 15.4 タスクブランチへの遷移（`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`）
@@ -352,7 +354,8 @@ main上の編集防止: `.claude/settings.json`のPreToolUse hook（`autonomous/
    現在ブランチが引退ブランチで、mainにもmerge済みPRのheadにも含まれないコミットがあれば、新ブランチへ順にcherry-pickする（`CARRIED_COMMIT`）。競合したら中止して元のブランチへ戻し`STOP_CARRY_CONFLICT`（何も書き換え・削除しない）。
    存在する参照（ローカル・origin）がすべて`origin/main`より厳密に古い祖先で固有コミットがないブランチは「古いブランチ」とし、再開しない（変更・削除もしない）。`origin/main`と同じ位置のブランチ（作成直後で未コミット）は再開する。ローカルかリモートのどちらかに固有コミットがあれば従来どおり再開する（T-028）。
    ローカル`main`が別worktree（ランナーの作業ツリー等）でチェックアウト済みなら、ローカル`main`は更新せずに`origin/main`から作成する（gitが別worktreeのブランチ更新を拒否するため。T-028）。
-   持ち越す自律所有ファイルが`HEAD`と切替先の両方で変わっていて`git switch`が拒否した場合は、`git merge-file`で3-way merge（base=HEAD、ours=作業コピー、theirs=切替先）する。自律記録（`.autonomous-dev/*.md`等）は追記中心のため`--union`で両側の追記を残し、それ以外のファイルは衝突なしの場合だけ持ち越す。すべて衝突なしのときだけ、作業コピーを`.autonomous-dev/logs/carry-*/`へ退避し、切替後にmerge結果を書き、所有manifestのハッシュを更新する（`MERGED_CARRIED`）。衝突時は何も変えずに`STOP_SWITCH_FAILED`。
+   持ち越す自律所有ファイルが`HEAD`と切替先の両方で変わっていて`git switch`が拒否した場合は、`git merge-file`で3-way merge（base=HEAD、ours=作業コピー、theirs=切替先）する。3-way mergeは改行をLFへ正規化して行い、結果は作業コピーの改行形式で書く（T-030。作業コピーLF・HEAD/切替先CRLFのとき全行衝突→`--union`でTASKS.md全体が重複した）。自律記録（`.autonomous-dev/*.md`等）は、衝突箇所が「両側とも純粋な追記（base側が空）」の場合だけ両方の追記を残す。既存行を両側が変更した衝突、自律記録以外のファイルの衝突は持ち越さない。すべて衝突なしのときだけ、作業コピーを`.autonomous-dev/logs/carry-*/`へ退避し、切替後にmerge結果を書き、所有manifestのハッシュを更新する（`MERGED_CARRIED`）。衝突時は何も変えずに`STOP_SWITCH_FAILED`。
+   再開対象のブランチ（ローカル・originの新しい方。両者が分岐していれば`STOP_BRANCH_DIVERGED`）が`origin/main`を含まない場合（PR作成後に他タスクがmergeされた等）は再開しない。`publish-pr.ps1`は最新`origin/main`を含むブランチしか受け付けず、`git merge`・force pushは禁止のため、そのままでは止まる（2026-12-10 T-011-BLOCK-003、PR #36が`DAILY_REPORT.md`で競合）。代わりに一時worktreeで最新`origin/main`へブランチ固有のコミット（パッチ同等のものを除く）をcherry-pickし、`<branch>-2`（使用済みなら`-3`…）を作って切り替える（`CREATED`、`SUPERSEDES=<旧ブランチ>`）。衝突は自律記録の純粋な追記同士だけ両方保持で解消し、それ以外は`STOP_REBUILD_CONFLICT`（何も変更しない）。旧ブランチはローカル・remoteとも変更・削除せず、`git config branch.<旧>.muSupersededBy`で引退扱いにする。`publish-pr.ps1`は新PRを作成・更新したとき旧ブランチの開いたPRを「置き換え」コメント付きでcloseする（削除・force pushはしない）。T-030（T-011はこの処理で`-2`へ再構築しPR #38でmerge）。
 5. main保護ルール（§14.5）と最新のmain CI（`quality`、mainへのpushでも実行）を表示する。保護ルールが`VERIFIED`でなくてもブランチ作成・push・PR作成は可能だが、mergeは拒否される。
 
 現在ブランチが`autonomous/bootstrap-ci`等であること自体は停止理由にしない。既存ブランチ・利用者の変更は削除・上書きしない（`bootstrap-ci`はそのまま残る）。

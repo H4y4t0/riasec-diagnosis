@@ -99,7 +99,7 @@
 
 ### T-011 品質・アクセシビリティ・プライバシー検証
 - Priority: P1
-- Status: IN_PROGRESS（PR merge後にDONE。Playwright 18件Pass、未実施項目はtest_results参照。PR #36がmainと競合したため、T-030の再構築処理で`autonomous/T-011-quality-a11y-privacy-2`として最新mainへ再適用）
+- Status: DONE（2026-12-10 PR #38、`0ea3436`。Playwright 18件Pass、未実施項目はtest_results参照。PR #36はmainと競合したため、T-030の再構築処理で`autonomous/T-011-quality-a11y-privacy-2`として最新mainへ再適用し、#36は置き換えとしてclose）
 - Depends: T-005〜T-010, T-015, T-020, T-023, T-024
 - Scope: Vitest、Playwright、モバイル幅、キーボード、コントラスト、外部通信、依存監査、`out/`容量
 - Acceptance: テスト結果を記録し、重大問題を解消。未実施テストはPassにしない
@@ -223,3 +223,11 @@
 - Branch: `autonomous/T-029-gh-json-stderr`
 - Scope: `gh pr view/checks`の`2>&1`でstderrのhint行がJSONへ混入しConvertFromJsonが失敗する（T-011のPR #36で発生）。成功時はErrorRecordを除外して標準出力のみ解析する。fail-closed動作は変更しない
 - Acceptance: ランナー回帰テスト全Pass、PRの`quality` Pass、mainへ反映後にT-011のmergeを再実行
+
+### T-030 自律ランナー停止（2026-12-10 17:20以降）の原因修正
+- Priority: P0
+- Status: IN_PROGRESS（PR merge後にDONE）
+- Depends: T-028, T-029
+- Branch: `autonomous/T-030-runner-stall-recovery-2`（`-2`は自分の再構築処理で最新mainへ再適用したもの）
+- Scope: (1) run中の持ち越しで更新された自律所有がrun後に外れる不具合、(2) LF/CRLF混在で`--union`がTASKS.mdを重複させる不具合、(3) mainと競合したタスクPRの回復（再構築・置き換え）、(4) run結果判定のテスト化、(5) ランナー作業ツリーの壊れた記録の修復
+- Acceptance: 回帰テスト全Pass、PRの`quality` Pass、ランナーが次回確認で`USER_CHANGES`にならず次タスクへ進む

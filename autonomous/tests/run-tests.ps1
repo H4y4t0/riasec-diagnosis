@@ -691,6 +691,42 @@ try {
         Assert-Equal $old (Invoke-TestGit $repo @('branch', '--show-current')) 'branch unchanged'
     }
 
+    Test-Case '4c. Run outcome: DONE starts the next session, blocked/limit/WAIT_UNTIL wait, errors retry then stop; the runner parses and passes -PreviousOwned' {
+        $cfg = @{ RecheckMinutes = 60; RetryDelayMinutes = 5; MaxConsecutiveErrors = 3 }
+        $o = Get-RunOutcome -OutputText "work`nAUTONOMOUS_STATUS: DONE" -ExitCode 0 -ConsecutiveErrors 2 -ConsecutiveMissingMarkers 1 -Config $cfg
+        Assert-Equal 'NEXT' $o.Action 'DONE -> next fresh session'
+        Assert-Equal 0 $o.ConsecutiveErrors 'error streak reset'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: STOP_BLOCKED" -ExitCode 0 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'WAIT' $o.Action 'blocked waits and rechecks (independent tasks are picked next run)'
+        Assert-Equal 60 $o.Minutes 'recheck minutes'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: STOP_NO_TASKS" -ExitCode 0 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'EXIT' $o.Action 'no tasks exits (scheduler restarts later)'
+        Assert-Equal 'NO_TASKS' $o.State 'state'
+        $now = [datetime]'2026-12-10T10:00:00'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: WAIT_UNTIL=$(([DateTimeOffset]$now).AddMinutes(12).ToString('o'))" -ExitCode 0 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg -Now $now
+        Assert-Equal 'WAIT' $o.Action 'wait until'
+        Assert-Equal 12 $o.Minutes 'waits until the given time'
+        $o = Get-RunOutcome -OutputText "Claude usage limit reached; resets at 3pm" -ExitCode 1 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'WAIT' $o.Action 'usage limit waits (not counted as an error)'
+        Assert-Equal 0 $o.ConsecutiveErrors 'limit is not an error'
+        $errors = 0; $missing = 0; $actions = @()
+        foreach ($i in 1..3) {
+            $o = Get-RunOutcome -OutputText 'crashed' -ExitCode 1 -ConsecutiveErrors $errors -ConsecutiveMissingMarkers $missing -Config $cfg
+            $errors = $o.ConsecutiveErrors; $missing = $o.ConsecutiveMissingMarkers; $actions += "$($o.Action):$($o.Minutes)"
+        }
+        Assert-Equal 'WAIT:5,WAIT:5,EXIT:0' ($actions -join ',') 'retries after RetryDelayMinutes, stops at MaxConsecutiveErrors'
+        Assert-Equal 'ERROR_STOP' $o.State 'error stop state'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: DONE" -ExitCode 1 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'WAIT' $o.Action 'non-zero exit with a marker is retried'
+        $tokens = $null; $parseErrors = $null
+        [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot '..\autonomous-dev.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+        Assert-Equal 0 @($parseErrors).Count "runner script parses: $($parseErrors -join '; ')"
+        $runner = Get-Content -Raw (Join-Path $PSScriptRoot '..\autonomous-dev.ps1')
+        Assert-True ($runner -match 'Update-WorktreeOwnership[^\r\n]*-PreviousOwned \$ownedBefore') 'runner passes the pre-run manifest'
+        Assert-True ($runner -match 'Get-RunOutcome') 'runner uses Get-RunOutcome'
+        Assert-True ($runner -notmatch 'switch \(\$outcome') 'no switch around loop control'
+    }
+
     Test-Case '4b. A record re-recorded during a run (carried across a switch) stays autonomous after the run; a later user edit does not' {
         $repo = New-TestRepo 'rerecord'
         $before0 = Get-WorktreeSnapshot -ProjectRoot $repo

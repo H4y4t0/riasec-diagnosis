@@ -548,6 +548,60 @@ function Set-WorktreeOwnershipEntries {
     } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Get-AutonomousStatePaths $ProjectRoot).Ownership -Encoding utf8
 }
 
+# What the runner does after one bounded Claude run (pure; covered by the runner regression tests, T-030).
+#   NEXT: DONE -> start the next fresh task session at once.
+#   WAIT: STOP_BLOCKED / usage or rate limit -> RecheckMinutes; WAIT_UNTIL -> until then (capped at RecheckMinutes);
+#         CLI error or missing status marker -> RetryDelayMinutes, until MaxConsecutiveErrors in a row.
+#   EXIT: STOP_NO_TASKS (NO_TASKS) or too many consecutive errors (ERROR_STOP); Task Scheduler starts a new runner
+#         at the next trigger.
+# A valid status marker with exit code 0 wins over limit wording in the output (a task may write about limits).
+function Get-RunOutcome {
+    param(
+        [AllowEmptyString()][string]$OutputText,
+        [int]$ExitCode,
+        [int]$ConsecutiveErrors,
+        [int]$ConsecutiveMissingMarkers,
+        [Parameter(Mandatory)]$Config,
+        [datetime]$Now = (Get-Date)
+    )
+    $recheck = [int]$Config.RecheckMinutes
+    $o = [ordered]@{ Action = ''; Minutes = 0; Reason = ''; State = ''; Status = ''; Report = ''; ConsecutiveErrors = $ConsecutiveErrors; ConsecutiveMissingMarkers = $ConsecutiveMissingMarkers }
+    $marker = [regex]::Match([string]$OutputText, '(?m)^AUTONOMOUS_STATUS:\s*(DONE|STOP_BLOCKED|STOP_NO_TASKS|WAIT_UNTIL=([^\r\n]+))\s*$')
+    $limitDetected = [string]$OutputText -match '(?i)(usage limit|rate limit|limit reached|5-hour limit|weekly limit|resets at|quota exceeded)'
+    if ($marker.Success -and $ExitCode -eq 0) {
+        $status = $marker.Groups[1].Value.Trim()
+        $o.Status = $status; $o.ConsecutiveErrors = 0; $o.ConsecutiveMissingMarkers = 0
+        if ($status -eq 'DONE') { $o.Action = 'NEXT' }
+        elseif ($status -eq 'STOP_NO_TASKS') { $o.Action = 'EXIT'; $o.State = 'NO_TASKS'; $o.Reason = 'No executable task in TASKS.md; scheduler will recheck later.'; $o.Report = 'No executable task; this runner exited.' }
+        elseif ($status -eq 'STOP_BLOCKED') { $o.Action = 'WAIT'; $o.Minutes = $recheck; $o.Reason = 'All remaining tasks currently blocked' }
+        else {
+            $whenText = $marker.Groups[2].Value.Trim()
+            $when = [DateTimeOffset]::MinValue
+            $minutes = $recheck
+            if ([DateTimeOffset]::TryParse($whenText, [ref]$when)) {
+                $minutes = [Math]::Min($recheck, [Math]::Max(1, [int][Math]::Ceiling(($when.LocalDateTime - $Now).TotalMinutes)))
+            }
+            $o.Action = 'WAIT'; $o.Minutes = $minutes; $o.Reason = "WAIT_UNTIL=$whenText"
+        }
+        return [pscustomobject]$o
+    }
+    if ($limitDetected) {
+        $o.Action = 'WAIT'; $o.Minutes = $recheck; $o.Reason = 'Claude usage/rate limit'
+        $o.Report = 'Claude usage/rate limit detected. Waiting before re-check; no limit circumvention attempted.'
+        return [pscustomobject]$o
+    }
+    $o.ConsecutiveErrors = $ConsecutiveErrors + 1
+    if (-not $marker.Success) { $o.ConsecutiveMissingMarkers = $ConsecutiveMissingMarkers + 1 }
+    $o.Report = "run={run} failed or lacked a valid status marker; exitCode=$ExitCode; consecutiveErrors=$($o.ConsecutiveErrors). See {log}"
+    $max = [int]$Config.MaxConsecutiveErrors
+    if ($o.ConsecutiveErrors -ge $max -or $o.ConsecutiveMissingMarkers -ge $max) {
+        $o.Action = 'EXIT'; $o.State = 'ERROR_STOP'; $o.Reason = 'Consecutive CLI errors or missing status markers reached configured limit.'
+    } else {
+        $o.Action = 'WAIT'; $o.Minutes = [int]$Config.RetryDelayMinutes; $o.Reason = 'Retrying after CLI error or missing status marker'
+    }
+    return [pscustomobject]$o
+}
+
 # 3-way text merge used when carrying or replaying files. Line endings are normalized to LF for the merge and
 # the result takes the style of "ours": a working copy rewritten with LF must not turn every line into one
 # whole-file conflict (on 2026-12-10 a --union merge of such a TASKS.md duplicated the entire file, T-030).

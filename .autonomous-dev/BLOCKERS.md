@@ -82,3 +82,9 @@
 - 証拠: `merge-approved-pr.ps1 -PullRequestNumber 36`が`mergeable='CONFLICTING'`で拒否。衝突は`.autonomous-dev/DAILY_REPORT.md`（両側が末尾に追記）のみ。`git merge`・force pushは禁止のため、自律ランナーは以後`STOP_BLOCKED`となった。
 - 対応: T-030で`prepare-task-branch`に再構築処理を追加（mainより遅れたタスクブランチの固有コミットを一時worktreeで最新`origin/main`へcherry-pickし`-2`ブランチを作る。自律記録の衝突は両側が純粋に追記した場合だけ両方保持）。T-030のコードで`autonomous/T-011-quality-a11y-privacy-2`を作成（2コミット再適用、DAILY_REPORTはT-029・T-011の両記録を保持）。旧ブランチ・PR #36のブランチは変更・削除せず、PR #36は置き換えとしてclose。
 - 状態: CLOSED（2026-12-10）
+
+### RUNNER-STALL-20261210 — 自律ランナーが17:20以降`USER_CHANGES`で停止（2026-12-10）
+- 証拠: RUNNER_EVENTS 18:20〜21:21「User changes present ... BLOCKERS.md, TASKS.md」、`WORKTREE_OWNERSHIP.json`が`"files": {}`。17:20 run 13の`prepare-task-branch`がmainからT-011ブランチへ切り替える際にBLOCKERS/TASKSを3-way mergeし所有ハッシュを更新、run終了時の`Update-WorktreeOwnership`が古いスナップショットと比較して所有を外した。同じmergeでTASKS.mdは作業コピーLF・HEAD/切替先CRLFのため全行衝突し`--union`で全体が重複。加えてT-011のPR #36がmainと競合（T-011-BLOCK-003）。
+- 外部要因の確認: Task Schedulerは起動済み（PID 1664が待機、LastTaskResult 0x800710E0は実行中インスタンスがあるためのIgnoreNew）、StartWhenAvailable・WakeToRunは有効、バッテリーなし。認証・利用上限・スリープによる停止の記録なし。
+- 対応: T-030で3件とも修正し回帰テストを追加。T-011はPR #38でmerge。ランナー作業ツリーの壊れたTASKS.md/BLOCKERS.mdは退避後に修復。
+- 状態: CLOSED（2026-12-10 T-030）
