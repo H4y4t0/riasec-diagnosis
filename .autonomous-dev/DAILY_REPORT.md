@@ -248,3 +248,11 @@
 - 変更: `autonomous/merge-approved-pr.ps1`（成功時はErrorRecordを除外して標準出力のみ解析。fail-closedは不変）。
 - テスト: `autonomous/tests/run-tests.ps1` 31件Pass。
 - 次: PR merge後にT-011（PR #36）のmergeを再実行。
+
+## 2026-12-10 T-011 品質・アクセシビリティ・プライバシー検証
+- 作業ID: T-011（`autonomous/T-011-quality-a11y-privacy`）
+- 範囲/受け入れ基準: Playwright導入、E2E主要シナリオ、axe（コントラスト含む）、360px横スクロール、外部通信/Cookie/送信0、依存監査、`out/`容量。重大問題は解消、未実施はPassにしない。
+- 変更: `@playwright/test`（devのみ）、`playwright.config.ts`（Edge channel、ブラウザーDL不要）、`e2e/`（serve-out.mjs・helpers・flow.spec・quality.spec）、`vitest.config.ts`（e2e除外）、`package.json`（`test:e2e`）、docs/10・records/test_results・CHANGELOG。アプリコード変更なし。
+- テスト: Playwright 18 passed、Vitest 91、lint/typecheck/build、`npm audit --omit=dev` 0件、validate_project Pass。`out/`約13.4MB。重大な指摘なし（axe違反0、外部通信0、Cookie0）。
+- 未実施: Firefox/Safari・実機、200%拡大、スクリーンリーダー、カード画像の目視、Web Share実機、CIへのE2E組込（ブラウザー導入方針が未決）。
+- 未解決: 上記未実施項目は公開前チェック（T-013）で人手確認。

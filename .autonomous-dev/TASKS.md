@@ -99,7 +99,7 @@
 
 ### T-011 品質・アクセシビリティ・プライバシー検証
 - Priority: P1
-- Status: TODO（2026-12-09 利用者承認D3: UI改修後に実施）
+- Status: IN_PROGRESS（PR merge後にDONE。Playwright 18件Pass、未実施項目はtest_results参照）
 - Depends: T-005〜T-010, T-015, T-020, T-023, T-024
 - Scope: Vitest、Playwright、モバイル幅、キーボード、コントラスト、外部通信、依存監査、`out/`容量
 - Acceptance: テスト結果を記録し、重大問題を解消。未実施テストはPassにしない
@@ -200,7 +200,7 @@
 
 ### T-028 ブランチ準備処理の再発防止（古いタスクブランチの再開・別worktreeのmain・記録の持ち越し）
 - Priority: P0
-- Status: IN_PROGRESS（2026-12-10 対話セッション。PR merge・quality成功後にDONE）
+- Status: DONE（2026-12-10 PR #35 squash merge `8e51fa7`、`quality` pass。T-011を`autonomous/T-011-quality-a11y-privacy`で再開可能にしたことを確認）
 - Scope（追加 2026-12-10）: 既存タスクブランチがorigin/mainの祖先で固有コミット0なのに`RESUMED`される問題（T-011-BLOCK-001）。新ブランチをorigin/mainから作成し、古いブランチは変更・削除しない。持ち越す自律記録が切替先でも変わっている場合の`git switch`拒否も解消する
 - Scope（当初）: mainが別worktree（ランナーの作業ツリー）でチェックアウト済みのとき、`Invoke-PrepareTaskBranch`のmain fast-forward（`git fetch . origin/main:main`）がgitに拒否され、ローカルmainがorigin/mainと同一でも`STOP_BASE_DIVERGED`になる（2026-12-10 T-027開始時に発生）。mainが別worktreeでチェックアウト済みなら更新を省略する（`Test-BranchCheckedOutElsewhere`を利用）。回帰テストを追加
 - Acceptance: 別worktreeでmainがチェックアウト済みでもブランチ作成できる。真の分岐は従来どおり停止

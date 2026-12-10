@@ -9,7 +9,7 @@
 | B-003 | M&U商号・RIASEC診断の商標クリアランス未完了 | 法務 | ブランド/公開 | 検索手順・候補類似商標の記録 | J-PlatPat正式確認・必要に応じ専門家 | OPEN |
 | B-004 | Holland/O*NET/SDS/JILPT資料の法的最終確認 | 法務 | 質問・説明文の公開 | 公開資料の調査・出典管理 | 必要に応じ弁護士等による確認 | OPEN |
 | B-005 | Azure Static Web Apps/Application Insightsリソース未作成 | 外部設定 | 公開・解析の実運用 | コード・IaC案・接続手順の準備のみ | Azureポータルでの作成/契約/課金確認 | OPEN |
-| T-011-BLOCK-001 | 古い`autonomous/T-011-quality-verification`（origin/mainの祖先・固有コミット0）が再開され、T-011を最新mainで始められない | 自律運用 | T-011の開始 | T-028で`prepare-task-branch`を修正し、新ブランチで再開 | なし（詳細は下記の個別記録） | OPEN |
+| T-011-BLOCK-001 | 古い`autonomous/T-011-quality-verification`（origin/mainの祖先・固有コミット0）が再開され、T-011を最新mainで始められない | 自律運用 | T-011の開始 | T-028で`prepare-task-branch`を修正し、新ブランチで再開 | なし（詳細は下記の個別記録） | CLOSED（2026-12-10、T-028 PR #35） |
 | B-006 | 独自ドメイン・本番公開の決定が未了 | 公開 | リリース | 公開前チェックリスト作成 | ドメイン選定・購入・公開承認 | OPEN |
 
 ## 初回セットアップ時の条件
@@ -60,6 +60,12 @@
 - 証拠: 私（自律セッション）がmain上で`prepare-task-branch.ps1`の実行より先に実装・doc更新を行ったため、`prepare-task-branch.ps1 -TaskId T-009 -Slug character-card`が`PREPARE=STOP_USER_CHANGES`で停止（ソース/画像変更は自律記録ではないため持ち越し不可）。手順違反は自律側の誤り。
 - 対応: 規定上ブランチの自作・stash・破棄をしないため、T-009の変更（lint/typecheck/vitest50件/build/validate Pass済み）をmain作業ツリーに未コミットで残して停止。利用者が`autonomous/T-009-character-card`へ変更を移す（例: `git switch -c autonomous/T-009-character-card`）か許可すれば、次回runでコミット→`publish-pr.ps1`→merge→TASKS更新を再開できる。
 - 状態: CLOSED（2026-12-09 利用者承認D1により対話セッションが`git switch -c autonomous/T-009-character-card`で変更を保持したまま移し、PR #15 squash merge `b0fde9f`。再発防止はT-014（ADR-011改訂））
+
+### T-011-BLOCK-001 — 再開された古い`autonomous/T-011-quality-verification`ブランチがmainより遅れている（2026-12-10）
+- 証拠: `prepare-task-branch.ps1 -TaskId T-011 -Slug quality-a11y-privacy`が`PREPARE=RESUMED`で既存`autonomous/T-011-quality-verification`を返したが、そのHEADはmainの祖先（固有コミット0、87ファイル分遅れ）。最新実装（T-020〜T-024）を含まない。fast-forwardのための`git merge --ff-only main`は`.claude/settings.json`のdenyルールでブロックされたため、回避せず停止した（ブランチの自作・reset禁止）。
+- 対応案（利用者）: 古いブランチをmainへ進める/削除する、または`prepare-task-branch.ps1`を「mainの祖先で固有コミットなしの既存ブランチはorigin/mainへ更新する」よう修正する（T-026と同系統）。その後T-011（Playwright導入・a11y・外部通信検証）を再開。
+- 対応（実施）: T-028で`prepare-task-branch`を修正（古いブランチは再開せず新ブランチをorigin/mainから作成、旧ブランチは変更・削除しない）。
+- 状態: CLOSED（2026-12-10 08:45 対話セッション（Claude Code）が確認: T-028 PR #35 merge `8e51fa7`後、修正済み`Invoke-PrepareTaskBranch -TaskId T-011 -Slug quality-a11y-privacy`が旧ブランチを「Stale」と判定して再開せず、`autonomous/T-011-quality-a11y-privacy`をorigin/main `8e51fa7`から`CREATED`。旧`autonomous/T-011-quality-verification`はローカル`fae975b`のまま、リモート参照なし（前後で不変）。本記録は3-way mergeで新ブランチへ持ち越し、退避コピーは`.autonomous-dev/logs/carry-20261210_084515/`）
 
 
 ### T-022-BLOCK-001 — 再利用されたタスクブランチ名がremoteと分岐し、publishがnon-fast-forwardで拒否（2026-12-09）

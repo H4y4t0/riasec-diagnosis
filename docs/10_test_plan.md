@@ -37,7 +37,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 同一タイプの質問が連続しない。
 - 6問ごとの各ページにR/I/A/S/E/Cが1問ずつ入り、IDの番号がページ番号と一致する（QBank-0.2、自動: questions.test）。
 - `src/content/questions.ts`の版・順序・ID・タイプ・質問文・回答尺度が`docs/14`と一致する（自動: questions.test）。
-- 6問×6ページの分割・ページ番号変換・未回答/完了判定、ProgressBar（回答数比例）、ScaleInput（radiogroup・5択・完全ラベル・✓表示）（自動: pages.test, ui.test。T-020）。キーボード完走・未回答スクロール/フォーカス・ダイアログのフォーカストラップは実ブラウザーでT-011にて確認（未実施）。
+- 6問×6ページの分割・ページ番号変換・未回答/完了判定、ProgressBar（回答数比例）、ScaleInput（radiogroup・5択・完全ラベル・✓表示）（自動: pages.test, ui.test。T-020）。キーボード完走・未回答表示・ダイアログのフォーカスはPlaywright(e2e/)で確認済み（T-011、Edge）。
 - 質問バンク版が異なるsessionStorageの保存データ、旧v1キーを復元しない（自動: session.test）。
 - キャラクター素材: 6体の公開用画像が透過RGBA PNG・長辺800px以内で、旧矩形クロップ（旧Aの猫）が残っていない（自動: characterAssets.test、T-021）。造形が基準画像と一致することは目視で確認する。
 - 質問文の測定対象コードと内容が整合することをレビューする。
@@ -175,4 +175,4 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | T-DS-002 | Button/Card/Sticker/TypeBadgeの描画とタイプ色変数（T-019） | `ui/ui.test.tsx` |
 | VAL-LC | 完了扱いのLCに確認者・確認日・証跡が記録されていること | `scripts/validate_project.py` |
 
-テストIDの個別登録はT-017で実施した（上表）。E2E・コントラスト・実機確認はT-011で実施し、未実施をPassとしない。
+テストIDの個別登録はT-017で実施した（上表）。E2E（Playwright 18件: `npm run test:e2e`）・axeコントラスト/ARIAはT-011で実施済み（結果は`docs/records/test_results.md`）。Firefox/Safari・実機・200%拡大・カード画像目視・CI組込は未実施で、Passとしない。

@@ -132,3 +132,6 @@
 ## 2026-12-10 - T-028
 - `prepare-task-branch`の再発防止: (1) origin/mainより古く固有コミットのないタスクブランチを再開しない（T-011-BLOCK-001: 古い`autonomous/T-011-quality-verification`が再開され、`git merge --ff-only`がdenyルールで止まった）。(2) mainが別worktreeでチェックアウト済みでも誤った`STOP_BASE_DIVERGED`にしない。(3) 自律所有の未コミット記録が切替先でも変わっている場合に3-way mergeで持ち越す（従来は`git switch`が拒否して停止）。
 - 回帰テストAR-5e〜5lを追加（31件）。自律記録の持ち越しは`git merge-file --union`（両側の追記を保持）、それ以外のファイルは衝突時に停止。docs/16 §15.4、docs/10、ADR-011追補、PROGRESSを更新。
+
+## 2026-12-10 - T-011
+- 品質検証: Playwright E2E（`e2e/`、18件）とaxe-core検査を追加。`docs/10_test_plan.md`・`docs/records/test_results.md`を更新。

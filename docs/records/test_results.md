@@ -37,3 +37,13 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 ## 2026-12-08 T-008
 - `npm run lint`/`typecheck`/`test`(8ファイル40件)/`build`: Pass。`python scripts/validate_project.py`: Pass。
 - 未実施（Passとしない）: ブラウザー目視・キーボード・モバイル幅・a11y自動検査（T-011）。
+
+## 2026-12-10 T-011 品質・アクセシビリティ・プライバシー検証
+- 環境: Windows 11、Node 22系、Microsoft Edge（`@playwright/test`のchannel=msedge）、`out/`を`e2e/serve-out.mjs`（127.0.0.1:4173）で配信。
+- `npm run test:e2e`（Playwright 18件）: **18 passed**。内訳:
+  - flow.spec: E2E-001/004/007/010（完走→結果、完了時にsessionStorage削除）、E2E-003（未回答は進めない）、E2E-009（再読み込みで復元）、キーボードで開始・回答・矢印移動、再診断ダイアログ（Escで閉じる・背景へフォーカスが移らない）。
+  - quality.spec: axe-core 4.14.1（wcag2a/2aa/21a/21aa/best-practice、color-contrast含む）を `/`・`/diagnosis/`（導入・質問ページ）・結果画面・`/types/`・`/privacy/`・`/terms/` で実行し違反0、360px幅で横スクロールなし（5ページ）、診断完走中の外部オリジン通信0・送信系/本文付きリクエスト0・Cookie0、`/result/`直接アクセスは404。
+- `npm test`（Vitest）91件 Pass（`vitest.config.ts`で`e2e/`を除外）、`npm run lint`・`typecheck`・`build` Pass、`npm audit --omit=dev` 脆弱性0、`python scripts/validate_project.py` Pass。
+- `out/`容量: 約13.4MB（`du -sk out` = 13763KB。キャラクター透過PNG・OGP含む）。
+- 発見: 重大問題なし。Next.jsのリンク先読み（HEAD、同一オリジン、本文なし）のみ検出されるため送信判定から除外。
+- 未実施（Passとしない）: Firefox/Safari・実機モバイル、文字拡大200%、スクリーンリーダー実機、カード画像（Canvas）の目視とダウンロード実行、Web Share実機、Application Insights実接続時の通信確認（接続文字列なし。無効時の通信0は上記で確認）、CIへのE2E組み込み（Edge/Chromium導入方針が未決のためローカル実行のみ）、ネットワークタブでのクロスオリジン画像確認。

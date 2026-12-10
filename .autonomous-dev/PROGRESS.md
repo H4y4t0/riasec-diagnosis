@@ -2,19 +2,19 @@
 
 - Project: RIASEC診断
 - Updated: 2026-12-10（T-028 対話セッション）
-- Main: `84a260e`（T-024 PR #34まで反映）。T-028はPR作成・merge待ち
+- Main: `8e51fa7`（T-028 PR #35まで反映）
 - 自律ランナー: Task Scheduler `MU-Autonomous-Dev`（08:00〜22:00、30分ごとのトリガー、実行中は新規起動を無視）。2026-12-10 08:00起動のランナー（PID 1664）が実行中で、全タスクがブロック中のため待機（次回確認 09:10）。T-011-BLOCK-001の解消後にT-011へ進む見込み
 - GitHub: `autonomous/*`のpushとPR経由のsquash mergeを`publish-pr.ps1`/`merge-approved-pr.ps1`で実施（利用者許可済み）。main保護ルールはVERIFIED
 - Completed: T-000〜T-010、T-012、T-014〜T-027（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過PNG、QBank-0.3
-- Active: T-028（ブランチ準備処理の再発防止）
-- Next: T-011（品質・アクセシビリティ・プライバシー検証。Playwright、a11y、外部通信検証、依存監査、`out/`容量確認）
-- Blocked: T-013（公開準備、人手判断）。T-011-BLOCK-001（T-028で解消予定）
+- Active: T-011（E2E/axe/外部通信検証を実装、PR作成中。2026-12-10）
+- Next: T-011の実装（Playwright、a11y、外部通信検証、依存監査、`out/`容量確認）を自律ランナーが次回確認時（09:10）から実施する見込み
+- Blocked: T-013（公開準備、人手判断）。T-011-BLOCK-001はCLOSED（T-028）
 - Release gate: CLOSED（LC-001は2026-12-10に利用者判断でCLOSED。LC-002〜LC-008未解決。B-001〜B-006）
 - Human review: 毎朝にPROGRESS/DAILY_REPORT/BLOCKERS/差分を確認
 
 ## フェーズ進捗（docs/12）
 - Phase 0〜1（設計・開発基盤）: 完了
 - Phase 2〜4（診断UI・採点・結果・カード・解析イベント）: 完了。docs/18の改修（T-019〜T-024）も完了
-- Phase 5（品質検証）: T-011未着手（T-028の後に開始）
+- Phase 5（品質検証）: T-011開始（ブランチ作成済み）
 - Phase 6（公開準備）: 人手判断待ち（T-013 BLOCKED）
 - Phase 7（公開）: 自動実行禁止
