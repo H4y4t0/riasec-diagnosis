@@ -142,3 +142,6 @@
 
 ## 2026-12-10 - T-031
 - LC-002を利用者判断済みとしてCLOSED。全ページ共通フッター（`SiteShell`）に利用者指定の出典・非公式表示を追加（運営者名・M&Uなし）。記録`.autonomous-dev/reviews/rights/LC-002_theory_attribution.md`。`docs/15`（表・§8.3）、`docs/03`、`docs/10`（E2E-011）、T-012レビューを更新。LC-003〜LC-008・公開ゲートは不変。
+
+## 2026-12-10 - T-032
+- LC-003を利用者判断済みとしてCLOSED。記録`.autonomous-dev/reviews/rights/LC-003_content_derivation.md`（確認範囲: O*NET公開60項目=LC-001、VRT・SDS=公式公開情報、サイトの図表・素材の検索。利用者申告: 36問・結果説明30件の独自作成。未比較範囲と非保証を明記）。`docs/15`（表・§8.4）、T-012レビューを更新。LC-004〜LC-008・公開ゲートは不変。
