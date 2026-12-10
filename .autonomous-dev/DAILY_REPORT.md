@@ -288,3 +288,8 @@
 - 検証: 残した画素105,470が原本とRGBA完全一致（不一致0）。透明化は床の影・「!!」効果線のみ（縁の半透明は保持）。他5体のcutout・primaryはバイト一致。結果画面（AS、390px）・保存した共有カードPNG・OGP・タイプ紹介を目視確認。足元の下端は原画で影と接しているため平らになる（T-021と同じ、原画由来）。
 - テスト: tsc・lint Pass、Vitest 98件Pass、build Pass、Playwright 23件Pass、validate_project Pass。
 - 未解決: LC-006（キャラクター画像の生成経緯・商用利用条件）は別管理で未解決。公開ゲートは閉じたまま。
+
+## 2026-12-10 対話セッションのまとめ（T-030〜T-033）
+- T-030 PR #39（`24283a5`）、T-011 PR #38（`0ea3436`、#36を置き換え）、T-031 PR #40（`98efdfb`）、T-032 PR #41（`16d9b38`）、T-033 PR #42（`e639f1a`）をmainへ統合。各PRの`quality`はPass。
+- ランナー作業ツリー（`C:/work/riasec-diagnosis`）: 壊れたTASKS.md/BLOCKERS.mdの未コミット変更を`.autonomous-dev/logs/repair-20261210-T030/`へ退避してから戻し、最新`origin/main`（detached）へ移動。`worktree-status`は`CLEAN`。
+- 未確認: Task Schedulerからの翌朝（08:00）起動と修正後コードでのrunは、本セッション終了時点では未発生（本日08:00の起動・DONE→次run・STOP_BLOCKED→再確認はログで確認済み）。

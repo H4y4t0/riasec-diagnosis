@@ -248,7 +248,7 @@
 
 ### T-033 A（ネコ）画像の差し替え
 - Priority: P0
-- Status: IN_PROGRESS（PR merge後にDONE）
+- Status: DONE（2026-12-10 PR #42、`e639f1a`）
 - Branch: `autonomous/T-033-cat-image-replacement`
 - Scope: 利用者指定の`assets/characters/reference/riasec-cat-color-corrected-reference.png`をAの基準画像とし、Aの派生画像・OGPを再生成。色味・輪郭線・表情・ポーズ・小物を変えない。他5体は一切変えない。原本と履歴を保持、素材台帳を更新。LC-006は別管理
 - Acceptance: 残した画素が原本と完全一致、他5体のハッシュ不変、アプリ・結果カード・OGPで表示確認、テストPass
