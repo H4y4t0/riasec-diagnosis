@@ -88,3 +88,9 @@
 - 外部要因の確認: Task Schedulerは起動済み（PID 1664が待機、LastTaskResult 0x800710E0は実行中インスタンスがあるためのIgnoreNew）、StartWhenAvailable・WakeToRunは有効、バッテリーなし。認証・利用上限・スリープによる停止の記録なし。
 - 対応: T-030で3件とも修正し回帰テストを追加。T-011はPR #38でmerge。ランナー作業ツリーの壊れたTASKS.md/BLOCKERS.mdは退避後に修復。
 - 状態: CLOSED（2026-12-10 T-030）
+
+### RUNNER-STALL-20261211 — 自律ランナーが08:00から`USER_CHANGES`（AGENTS.md）で待機（2026-12-11）
+- 証拠: RUNNER_EVENTS 2026-12-11 08:00:03「User changes present ... AGENTS.md」、RUN_STATE `BLOCKED_USER_CHANGES`。`AGENTS.md`（2026-12-10 22:46作成、未追跡）はNext.jsの`next dev`が起動時に自動生成するファイル（`node_modules/next/dist/server/lib/app-info-log.js`の`syncAgentRulesForDev`）。`next build`では生成されない。
+- 根本原因: ランナーが利用者・ツールと同じ作業ツリーで動き、自分以外の変更を人手対応まで待つ設計（前日の停止と同じ構造）。さらに当日のランナープロセスは利用者ツリーのコードを起動時に読み込むため、merge済みの修正が反映されない。
+- 対応: T-034で専用worktree・隔離による継続・origin/mainのコード実行と自動再起動を実装。`AGENTS.md`をコミット。
+- 状態: CLOSED（2026-12-11 T-034）

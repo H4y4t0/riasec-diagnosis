@@ -19,7 +19,7 @@ Set-StrictMode -Version Latest
 # excluded so that a local file can never weaken the push/merge guards.
 $script:LocalOverridableKeys = @(
     'StartAt', 'EndAt', 'ScheduleIntervalMinutes', 'MaxTurnsPerRun', 'MaxRunsPerDay', 'Model',
-    'RetryDelayMinutes', 'MaxConsecutiveErrors', 'RecheckMinutes', 'LogRetentionDays'
+    'RetryDelayMinutes', 'MaxConsecutiveErrors', 'RecheckMinutes', 'LogRetentionDays', 'RunnerWorktree'
 )
 
 function Get-AutonomousLocalOverridableKeys { return $script:LocalOverridableKeys }
@@ -807,6 +807,156 @@ function Close-SupersededPullRequest {
     return $closed
 }
 
+# ---------------------------------------------------------------------------------------------
+# Dedicated runner worktree (T-034, ADR-011 addendum).
+# Claude runs happen in a git worktree used only by the runner, not in the tree people and tools use
+# (2026-12-11: `next dev` in the shared tree wrote AGENTS.md and the runner waited as BLOCKED_USER_CHANGES;
+# 2026-12-10: a lost ownership hash did the same). If that worktree still gets changes the runner did not make,
+# it is moved aside unchanged ("quarantined": nothing is discarded, stashed or committed; its HEAD is detached so
+# its branch stays usable) and a fresh worktree is created from origin/main, so the runner never stalls on it.
+# ---------------------------------------------------------------------------------------------
+function Get-RunnerWorktreePath {
+    param([Parameter(Mandatory)][string]$ControlRoot, $Config)
+    $configured = if ($null -ne $Config -and $Config.Contains('RunnerWorktree')) { [string]$Config.RunnerWorktree } else { '' }
+    if (-not [string]::IsNullOrWhiteSpace($configured)) {
+        if ([IO.Path]::IsPathRooted($configured)) { return [IO.Path]::GetFullPath($configured) }
+        return [IO.Path]::GetFullPath((Join-Path $ControlRoot $configured))
+    }
+    $full = [IO.Path]::GetFullPath($ControlRoot).TrimEnd('\', '/')
+    return Join-Path (Split-Path $full -Parent) ((Split-Path $full -Leaf) + '-autonomous')
+}
+
+function Get-RegisteredWorktrees {
+    param([Parameter(Mandatory)][string]$ControlRoot)
+    $list = (Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('worktree', 'list', '--porcelain')).Text -split '\r?\n'
+    $out = @()
+    foreach ($line in $list) {
+        if ($line -like 'worktree *') { $out += (([IO.Path]::GetFullPath($line.Substring(9)) -replace '\\', '/').TrimEnd('/')) }
+    }
+    return $out
+}
+
+function Get-QuarantinedRunnerWorktrees {
+    param([Parameter(Mandatory)][string]$ControlRoot, [Parameter(Mandatory)][string]$WorkRoot)
+    $prefix = (([IO.Path]::GetFullPath($WorkRoot) -replace '\\', '/').TrimEnd('/')) + '-quarantine-'
+    return @(Get-RegisteredWorktrees -ControlRoot $ControlRoot | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) })
+}
+
+# Makes sure $WorkRoot is a clean-enough runner worktree and returns
+#   @{ Ok; WorkRoot; Action = 'READY'|'CREATED'|'QUARANTINED'|'FAILED'; Quarantined; Message }
+# Never touches $ControlRoot's working tree; never deletes, resets, stashes or commits anything.
+function Initialize-RunnerWorktree {
+    param(
+        [Parameter(Mandatory)][string]$ControlRoot,
+        [Parameter(Mandatory)][string]$WorkRoot,
+        [string]$BaseBranch = 'main',
+        [datetime]$Now = (Get-Date)
+    )
+    $norm = { param([string]$p) (([IO.Path]::GetFullPath($p) -replace '\\', '/').TrimEnd('/')) }
+    $target = & $norm $WorkRoot
+    if ($target -eq (& $norm $ControlRoot)) { return [pscustomobject]@{ Ok = $false; WorkRoot = $WorkRoot; Action = 'FAILED'; Quarantined = ''; Message = 'The runner worktree must not be the control (user) tree.' } }
+    $fetch = Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('fetch', '--quiet', 'origin') -AllowFailure
+    $baseRef = "refs/remotes/origin/$BaseBranch"
+    $hasBase = (Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('rev-parse', '--verify', '--quiet', $baseRef) -AllowFailure).ExitCode -eq 0
+    Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('worktree', 'prune') -AllowFailure | Out-Null
+    $registered = @(Get-RegisteredWorktrees -ControlRoot $ControlRoot) -contains $target
+    $quarantined = ''
+    $stamp = $Now.ToString('yyyyMMdd-HHmmss')
+
+    if ($registered) {
+        $c = Get-WorktreeClassification -ProjectRoot $WorkRoot
+        if ($c.State -ne 'USER_CHANGES') {
+            return [pscustomobject]@{ Ok = $true; WorkRoot = $WorkRoot; Action = 'READY'; Quarantined = ''; Message = "Runner worktree ready ($($c.State))." }
+        }
+        # Changes the runner did not make: keep them exactly as they are, in a quarantined worktree.
+        Invoke-GitText -ProjectRoot $WorkRoot -GitArgs @('switch', '--quiet', '--detach') -AllowFailure | Out-Null
+        $qPath = "$WorkRoot-quarantine-$stamp"
+        $move = Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('worktree', 'move', $WorkRoot, $qPath) -AllowFailure
+        if ($move.ExitCode -ne 0) {
+            # Typically a file in it is locked (an editor or dev server). Leave it where it is and use a new path.
+            $alt = "$WorkRoot-$stamp"
+            $made = New-RunnerWorktree -ControlRoot $ControlRoot -Path $alt -BaseRef $baseRef -HasBase $hasBase
+            if (-not $made.Ok) { return [pscustomobject]@{ Ok = $false; WorkRoot = $WorkRoot; Action = 'FAILED'; Quarantined = ''; Message = "Runner worktree has unexpected changes ($($c.UserChanges -join ', ')); it could not be moved ($($move.Text)) and a new one could not be created: $($made.Message)" } }
+            return [pscustomobject]@{ Ok = $true; WorkRoot = $alt; Action = 'QUARANTINED'; Quarantined = $WorkRoot; Message = "Runner worktree had unexpected changes ($($c.UserChanges -join ', ')); it is locked, so it was left in place unchanged (HEAD detached) and work continues in $alt." }
+        }
+        $note = "# Quarantined runner worktree`n`n- Time: $($Now.ToString('yyyy-MM-dd HH:mm:ss zzz'))`n- Reason: changes the autonomous runner did not make: $($c.UserChanges -join ', ')`n- Nothing was discarded, stashed or committed. Review and keep or remove this worktree yourself (git worktree remove).`n"
+        try { [IO.File]::WriteAllText((Join-Path $qPath 'QUARANTINE.md'), $note, [Text.UTF8Encoding]::new($false)) } catch { }
+        $quarantined = $qPath
+    } elseif (Test-Path -LiteralPath $WorkRoot) {
+        # A directory that is not a registered worktree (e.g. left over): move it aside, never delete it.
+        $qPath = "$WorkRoot-quarantine-$stamp"
+        try { Move-Item -LiteralPath $WorkRoot -Destination $qPath -ErrorAction Stop; $quarantined = $qPath }
+        catch { return [pscustomobject]@{ Ok = $false; WorkRoot = $WorkRoot; Action = 'FAILED'; Quarantined = ''; Message = "$WorkRoot exists but is not a worktree and could not be moved aside: $($_.Exception.Message)" } }
+    }
+    $made = New-RunnerWorktree -ControlRoot $ControlRoot -Path $WorkRoot -BaseRef $baseRef -HasBase $hasBase
+    if (-not $made.Ok) { return [pscustomobject]@{ Ok = $false; WorkRoot = $WorkRoot; Action = 'FAILED'; Quarantined = $quarantined; Message = $made.Message } }
+    $action = if ($quarantined) { 'QUARANTINED' } else { 'CREATED' }
+    $msg = if ($quarantined) { "Runner worktree had unexpected changes; moved unchanged to $quarantined and recreated $WorkRoot from origin/$BaseBranch." } else { "Created runner worktree $WorkRoot from origin/$BaseBranch." }
+    if ($fetch.ExitCode -ne 0) { $msg += ' (git fetch failed; used the last fetched origin state.)' }
+    return [pscustomobject]@{ Ok = $true; WorkRoot = $WorkRoot; Action = $action; Quarantined = $quarantined; Message = $msg }
+}
+
+function New-RunnerWorktree {
+    param([string]$ControlRoot, [string]$Path, [string]$BaseRef, [bool]$HasBase)
+    if (-not $HasBase) { return [pscustomobject]@{ Ok = $false; Message = "$BaseRef does not exist (no baseline fetched yet)." } }
+    New-Item -ItemType Directory -Force -Path (Split-Path $Path -Parent) | Out-Null
+    $add = Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('worktree', 'add', '--quiet', '--detach', $Path, $BaseRef) -AllowFailure
+    if ($add.ExitCode -ne 0) { return [pscustomobject]@{ Ok = $false; Message = "git worktree add failed: $($add.Text)" } }
+    return [pscustomobject]@{ Ok = $true; Message = '' }
+}
+
+# Extracts origin/<base>:autonomous into .autonomous-dev/logs/runner-bin/<tree> (Git-ignored runtime folder) so the
+# runner always runs the merged code, independent of what the user's tree has checked out (T-034). The local
+# config.local.psd1 is copied next to it. Keeps the three newest copies.
+function Install-RunnerCode {
+    param([Parameter(Mandatory)][string]$ControlRoot, [string]$BaseBranch = 'main')
+    Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('fetch', '--quiet', 'origin', $BaseBranch) -AllowFailure | Out-Null
+    $ref = "refs/remotes/origin/${BaseBranch}"
+    $tree = Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('rev-parse', "${ref}:autonomous") -AllowFailure
+    if ($tree.ExitCode -ne 0 -or -not $tree.Text) { return [pscustomobject]@{ Ok = $false; Message = "origin/$BaseBranch has no autonomous/ folder." } }
+    $binRoot = Join-Path $ControlRoot '.autonomous-dev/logs/runner-bin'
+    $dir = Join-Path $binRoot $tree.Text
+    $script = Join-Path $dir 'autonomous/autonomous-dev.ps1'
+    if (-not (Test-Path -LiteralPath $script)) {
+        New-Item -ItemType Directory -Force -Path $binRoot | Out-Null
+        $zip = Join-Path $binRoot ("$($tree.Text).zip")
+        $tmp = "$dir.tmp-$PID"
+        $arch = Invoke-GitText -ProjectRoot $ControlRoot -GitArgs @('archive', '--format=zip', '-o', $zip, $ref, 'autonomous') -AllowFailure
+        if ($arch.ExitCode -ne 0) { return [pscustomobject]@{ Ok = $false; Message = "git archive failed: $($arch.Text)" } }
+        try {
+            Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+            if (-not (Test-Path -LiteralPath $dir)) { Move-Item -LiteralPath $tmp -Destination $dir }
+        } finally {
+            Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+            if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+        }
+    }
+    $local = Join-Path $ControlRoot 'autonomous/config.local.psd1'
+    if (Test-Path -LiteralPath $local) { Copy-Item -LiteralPath $local -Destination (Join-Path $dir 'autonomous/config.local.psd1') -Force }
+    Get-ChildItem -LiteralPath $binRoot -Directory -ErrorAction SilentlyContinue | Where-Object { $_.FullName -ne (Get-Item -LiteralPath $dir).FullName } |
+        Sort-Object LastWriteTime -Descending | Select-Object -Skip 2 | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+    (Get-Item -LiteralPath $dir).LastWriteTime = Get-Date
+    return [pscustomobject]@{ Ok = $true; ScriptPath = $script; Tree = $tree.Text; Message = '' }
+}
+
+# Installs npm dependencies in the runner worktree when node_modules is missing or package-lock.json changed.
+# Failures are reported, not fatal (the Claude run can still retry npm ci itself).
+function Initialize-RunnerDependencies {
+    param([Parameter(Mandatory)][string]$WorkRoot)
+    $lock = Join-Path $WorkRoot 'package-lock.json'
+    if (-not (Test-Path -LiteralPath $lock)) { return [pscustomobject]@{ Ok = $true; Action = 'NONE'; Message = '' } }
+    $hash = (Get-FileHash -LiteralPath $lock -Algorithm SHA256).Hash
+    $stamp = Join-Path $WorkRoot 'node_modules/.mu-package-lock.sha256'
+    if ((Test-Path -LiteralPath $stamp) -and ((Get-Content -Raw -LiteralPath $stamp).Trim() -eq $hash)) { return [pscustomobject]@{ Ok = $true; Action = 'UP_TO_DATE'; Message = '' } }
+    $npm = Get-Command npm -ErrorAction SilentlyContinue
+    if ($null -eq $npm) { return [pscustomobject]@{ Ok = $false; Action = 'FAILED'; Message = 'npm is not on PATH.' } }
+    Push-Location $WorkRoot
+    try { $out = & $npm.Source ci --no-audit --no-fund 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
+    if ($code -ne 0) { return [pscustomobject]@{ Ok = $false; Action = 'FAILED'; Message = "npm ci failed (exit=$code): $((@($out) | Select-Object -Last 3) -join ' ')" } }
+    Set-Content -LiteralPath $stamp -Value $hash -Encoding ascii
+    return [pscustomobject]@{ Ok = $true; Action = 'INSTALLED'; Message = 'npm ci completed.' }
+}
+
 function Invoke-PrepareTaskBranch {
     param(
         [Parameter(Mandatory)][string]$ProjectRoot,
@@ -910,7 +1060,10 @@ function Invoke-PrepareTaskBranch {
             elseif (-not $lInR -and -not $rInL) { return Stop-Prepare 'STOP_BRANCH_DIVERGED' "Local and origin $existing have different commits; nothing was changed. Inspect them manually." }
         }
         $based = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('merge-base', '--is-ancestor', "refs/remotes/origin/$base", $tipRef) -AllowFailure
-        if ($based.ExitCode -ne 0) {
+        # A branch checked out in another worktree (e.g. the user's tree) cannot be switched to here; rebuilding
+        # it as -N is the same safe path as for a branch main moved past (T-034).
+        $elsewhere = $hasLocal -and $current -ne $existing -and (Test-BranchCheckedOutElsewhere -ProjectRoot $ProjectRoot -Branch $existing)
+        if ($based.ExitCode -ne 0 -or $elsewhere) {
             # origin/main moved past this branch: it can no longer be published (publish-pr.ps1 requires the current
             # base) and must not be merged or force-pushed. Rebuild it as a new numbered branch (T-030).
             $replay = Invoke-ReplayOntoBase -ProjectRoot $ProjectRoot -SourceRef $tipRef -BaseRef "refs/remotes/origin/$base"

@@ -293,3 +293,9 @@
 - T-030 PR #39（`24283a5`）、T-011 PR #38（`0ea3436`、#36を置き換え）、T-031 PR #40（`98efdfb`）、T-032 PR #41（`16d9b38`）、T-033 PR #42（`e639f1a`）をmainへ統合。各PRの`quality`はPass。
 - ランナー作業ツリー（`C:/work/riasec-diagnosis`）: 壊れたTASKS.md/BLOCKERS.mdの未コミット変更を`.autonomous-dev/logs/repair-20261210-T030/`へ退避してから戻し、最新`origin/main`（detached）へ移動。`worktree-status`は`CLEAN`。
 - 未確認: Task Schedulerからの翌朝（08:00）起動と修正後コードでのrunは、本セッション終了時点では未発生（本日08:00の起動・DONE→次run・STOP_BLOCKED→再確認はログで確認済み）。
+
+## 2026-12-11 T-034 自律ランナーの恒久的な停止対策
+- 作業ID: T-034（`autonomous/T-034-dedicated-runner-worktree`）
+- 原因: RUNNER-STALL-20261211（BLOCKERS参照）。
+- 変更: `AutonomousCommon.ps1`（`Get-RunnerWorktreePath`、`Initialize-RunnerWorktree`、隔離、`Initialize-RunnerDependencies`、`Install-RunnerCode`、別worktreeのブランチ再構築）、`autonomous-dev.ps1`（ランチャー、専用worktreeでのrun、更新時再起動、準備失敗の再試行）、`status.ps1`、`config.psd1`（`RunnerWorktree`）、テスト、`AGENTS.md`、docs/16・10・11、CLAUDE.md。
+- テスト: ランナー回帰テスト46件Pass。

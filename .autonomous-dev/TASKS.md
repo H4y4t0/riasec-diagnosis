@@ -252,3 +252,10 @@
 - Branch: `autonomous/T-033-cat-image-replacement`
 - Scope: 利用者指定の`assets/characters/reference/riasec-cat-color-corrected-reference.png`をAの基準画像とし、Aの派生画像・OGPを再生成。色味・輪郭線・表情・ポーズ・小物を変えない。他5体は一切変えない。原本と履歴を保持、素材台帳を更新。LC-006は別管理
 - Acceptance: 残した画素が原本と完全一致、他5体のハッシュ不変、アプリ・結果カード・OGPで表示確認、テストPass
+
+### T-034 自律ランナーの恒久的な停止対策（専用worktree・コード自動更新）
+- Priority: P0
+- Status: IN_PROGRESS（PR merge後にDONE）
+- Branch: `autonomous/T-034-dedicated-runner-worktree`
+- Scope: 2026-12-11 08:00の停止（利用者ツリーの`AGENTS.md`）の原因対応と、共有ツリー設計の恒久対策。専用worktree、隔離による継続、origin/mainのランナーコード実行と更新時再起動、別worktreeのブランチの再構築、`AGENTS.md`のコミット
+- Acceptance: 回帰テスト（E2E含む）全Pass、PRの`quality` Pass、実機でランナーが専用worktreeでrunを開始

@@ -136,6 +136,14 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | AR-4 | RUN_COUNTERとログの反復更新 | `CLEAN` |
 | AR-4b | run中に持ち越しで自律記録のハッシュが更新された（2026-12-10 17:20の実例） | run後も自律所有（`AUTONOMOUS_RECORDS_ONLY`）。その後の利用者編集は`USER_CHANGES` |
 | AR-4c | run結果の判定（`Get-RunOutcome`） | DONE→次セッション即開始、STOP_BLOCKED/利用上限→RecheckMinutes待機、WAIT_UNTIL→指定時刻まで、エラー→RetryDelayMinutes後に再試行しMaxConsecutiveErrorsで停止、STOP_NO_TASKS→終了。ランナー本体が構文解析でき`-PreviousOwned`を渡す |
+| AR-8a | 利用者ツリーに未追跡`AGENTS.md`・変更あり | 専用worktreeをorigin/mainから作成、利用者ツリー不変、タスクブランチ作成可 |
+| AR-8b | 専用worktreeに自律所有でない変更 | 変更を保持したまま隔離（HEAD detach、`QUARANTINE.md`）、新しい専用worktreeで継続、同じタスクブランチを再開可 |
+| AR-8c | 専用worktreeに自律所有の未コミット記録 | 隔離せず`READY` |
+| AR-8d | 専用worktreeのパスにworktreeでないフォルダ／制御ツリーと同一パス | 移動して作成（削除しない）／拒否 |
+| AR-8e | タスクブランチが利用者ツリーでチェックアウト中 | 専用worktreeで`-2`へ再構築、利用者ツリー不変 |
+| AR-8f | ランナー本体 | Claudeは専用worktreeで実行、`BLOCKED_USER_CHANGES`待機なし、準備失敗は再試行、`RunnerWorktree`はローカル設定可 |
+| AR-8g | ランナーコードの取得 | origin/mainの`autonomous/`を取り出して実行、local設定を複製、利用者ツリー不変、merge後の更新を検出 |
+| AR-8h | エンドツーエンド（偽claude/gh、利用者ツリーに`AGENTS.md`） | ランチャー→origin/mainコード→専用worktreeでClaude実行、DONE→次セッション、日次上限でのみ終了 |
 | AR-5m | PR作成後にmainが進みタスクブランチが遅れた | 一時worktreeで固有コミットを再適用し`-2`を作成、旧ブランチ（ローカル・remote）不変、次回は`-2`を再開、旧PRは置き換えとしてclose（削除・force pushなし） |
 | AR-5n | 再適用で`DAILY_REPORT.md`の末尾追記同士が衝突（PR #36の実例） | 両方の記録を保持、見出し重複・競合マーカーなし |
 | AR-5o | 再適用で自律記録以外が衝突 | `STOP_REBUILD_CONFLICT`、ブランチ・HEAD不変、`-2`も一時worktreeも残さない |

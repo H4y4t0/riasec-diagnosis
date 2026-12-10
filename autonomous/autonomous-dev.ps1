@@ -1,6 +1,9 @@
 [CmdletBinding()]
 param(
-    [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    [string]$ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+    # Set by the launcher: this copy is the runner code extracted from origin/main (T-034).
+    [switch]$Delegated,
+    [string]$CodeTree = ''
 )
 
 Set-StrictMode -Version Latest
@@ -20,6 +23,7 @@ New-Item -ItemType Directory -Force -Path $stateDir, $logsDir | Out-Null
 # RUNNING.lock, RUNNER_EVENTS.md, WORKTREE_OWNERSHIP.json, logs/). It never edits the
 # tracked development records, so it can never make the worktree dirty by itself (ADR-011).
 $config = $null
+$script:exitForUpdate = $false
 function Write-RunnerState([string]$State, [string]$Details = '') {
     Write-RunState -ProjectRoot $ProjectRoot -State $State -Details $Details -Config $config
 }
@@ -32,6 +36,30 @@ function Add-RunnerReport([string]$Message) {
 
 try {
     $config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot
+} catch {
+    if ($Delegated) { $config = $null }
+}
+if (-not $Delegated) {
+    # Launcher (T-034): run the runner code of origin/main, not whatever this (user) tree has checked out, and
+    # relaunch it when origin/main's runner code changes (exit code 75). Falls back to this copy on failure.
+    $launches = 0
+    while ($launches -lt 5) {
+        $launches++
+        $base = if ($null -ne $config) { [string]$config.GitHubBaseBranch } else { 'main' }
+        $code = $null
+        try { $code = Install-RunnerCode -ControlRoot $ProjectRoot -BaseBranch $base } catch { $code = [pscustomobject]@{ Ok = $false; Message = $_.Exception.Message } }
+        if (-not $code.Ok) {
+            Add-RunnerEvent -ProjectRoot $ProjectRoot -Message "Runner code from origin/$base could not be prepared; running the local copy instead. $($code.Message)"
+            break
+        }
+        & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $code.ScriptPath -ProjectRoot $ProjectRoot -Delegated -CodeTree $code.Tree
+        $childExit = $LASTEXITCODE
+        if ($childExit -ne 75) { exit $childExit }
+        Add-RunnerEvent -ProjectRoot $ProjectRoot -Message "Runner code changed on origin/$base; relaunching with $($code.Tree.Substring(0, 8))+ update."
+    }
+}
+try {
+    if ($null -eq $config) { $config = Get-AutonomousConfig -AutonomousDir $PSScriptRoot }
 } catch {
     Add-Blocker -Id 'RUNNER-CONFIG' -Description 'autonomous/config.psd1 または config.local.psd1 が不正' -Evidence $_.Exception.Message
     Write-RunnerState -State 'BLOCKED' -Details 'Invalid config; see RUNNER_EVENTS.md.'
@@ -176,6 +204,9 @@ try {
     } else {
         $runsToday = [int]$counter.count
     }
+    # Claude runs in a dedicated runner worktree, never in this (control/user) tree (T-034). Runtime state
+    # (RUN_STATE, RUNNER_EVENTS, RUN_COUNTER, lock, STOP, logs) stays here so status/stop scripts are unchanged.
+    $workRoot = Get-RunnerWorktreePath -ControlRoot $ProjectRoot -Config $config
     $startAt = [TimeSpan]::Parse([string]$config.StartAt)
     $endAt = [TimeSpan]::Parse([string]$config.EndAt)
 
@@ -211,19 +242,35 @@ try {
             break
         }
 
-        # Preflight: runtime files never block; user changes do (and no run is consumed).
+        # Preflight: prepare the dedicated runner worktree. Changes in the user's tree never block the runner;
+        # unexpected changes in the runner worktree are quarantined unchanged instead of blocking (T-034).
         try {
-            $worktree = Get-WorktreeClassification -ProjectRoot $ProjectRoot
+            $init = Initialize-RunnerWorktree -ControlRoot $ProjectRoot -WorkRoot $workRoot -BaseBranch ([string]$config.GitHubBaseBranch)
         } catch {
-            Add-Blocker -Id 'RUNNER-GIT' -Description 'git statusでworktreeを分類できない' -Evidence $_.Exception.Message
-            Write-RunnerState -State 'BLOCKED' -Details 'git status failed; see RUNNER_EVENTS.md.'
-            break
+            $init = [pscustomobject]@{ Ok = $false; WorkRoot = $workRoot; Action = 'FAILED'; Quarantined = ''; Message = $_.Exception.Message }
         }
-        if ($worktree.State -eq 'USER_CHANGES') {
-            Add-RunnerReport "User changes present; no Claude run started and nothing was staged/committed/stashed/discarded: $($worktree.UserChanges -join ', ')"
-            if (-not (Wait-UntilNextCheck -Minutes ([int]$config.RecheckMinutes) -Reason "BLOCKED_USER_CHANGES ($($worktree.UserChanges.Count) file(s); commit or revert them yourself)")) { break }
+        if (-not $init.Ok) {
+            # Transient (e.g. git lock, disk); retried like a CLI error instead of stopping for the day.
+            $consecutiveErrors++
+            Add-RunnerReport "Runner worktree could not be prepared; retrying later. $($init.Message)"
+            if (-not (Wait-UntilNextCheck -Minutes ([int]$config.RetryDelayMinutes) -Reason 'Runner worktree preparation failed')) { break }
             continue
         }
+        if ($init.Action -ne 'READY') { Add-RunnerReport $init.Message }
+        $workRoot = $init.WorkRoot
+        # Runner code updated on origin/main (merged fix): exit 75 so the launcher restarts with it (T-034).
+        if ($Delegated -and $CodeTree -and $init.Ok) {
+            $latest = Invoke-GitText -ProjectRoot $ProjectRoot -GitArgs @('rev-parse', "refs/remotes/origin/$([string]$config.GitHubBaseBranch):autonomous") -AllowFailure
+            if ($latest.ExitCode -eq 0 -and $latest.Text -and $latest.Text -ne $CodeTree) {
+                Write-RunnerState -State 'UPDATING' -Details 'Runner code changed on origin/main; relaunching with it.'
+                $script:exitForUpdate = $true
+                break
+            }
+        }
+        $deps = Initialize-RunnerDependencies -WorkRoot $workRoot
+        if ($deps.Action -ne 'UP_TO_DATE' -and $deps.Message) { Add-RunnerReport "Runner worktree dependencies: $($deps.Message)" }
+        $quarantinedList = @(Get-QuarantinedRunnerWorktrees -ControlRoot $ProjectRoot -WorkRoot (Get-RunnerWorktreePath -ControlRoot $ProjectRoot -Config $config))
+        $quarantineNote = if ($quarantinedList.Count -gt 0) { "Quarantined runner worktrees kept for the user to review (do not modify them; mention them in DAILY_REPORT): $($quarantinedList -join ', ')" } else { '' }
 
         $runsToday++
         Set-RunCounter -ProjectRoot $ProjectRoot -Date $today -Count $runsToday
@@ -233,6 +280,8 @@ try {
 You are the autonomous development owner for this RIASEC diagnosis project.
 
 Read CLAUDE.md, docs/README.md, docs/16_autonomous_development.md, docs/WORKFLOW.md, and the state files under .autonomous-dev/ before acting.
+You are running in the dedicated runner worktree $workRoot (used only by the autonomous runner). Work only inside it.
+$quarantineNote
 
 Work autonomously within the user's already-approved scope. Do not ask for approval for ordinary design, implementation, testing, review, documentation, local branch, or local commit decisions. Pick exactly one highest-priority executable task from .autonomous-dev/TASKS.md, respecting explicit order and dependencies. If a task is blocked by legal review, external credentials, Azure resource creation, user-owned assets, or another human action, record the blocker and move to an independent task. Do not stop all development merely because a publish gate remains blocked.
 
@@ -263,14 +312,14 @@ Do not output more than one status marker. Put it on the final line.
         Write-RunnerState -State 'RUNNING' -Details "run=$runsToday/$maxRuns; log=$stdoutPath"
         $output = @()
         $exitCode = 1
-        $snapshotBefore = Get-WorktreeSnapshot -ProjectRoot $ProjectRoot
-        $ownedBefore = Read-WorktreeOwnership -ProjectRoot $ProjectRoot
+        $snapshotBefore = Get-WorktreeSnapshot -ProjectRoot $workRoot
+        $ownedBefore = Read-WorktreeOwnership -ProjectRoot $workRoot
         $previousEncoding = [Console]::OutputEncoding
         try {
             # Claude CLI writes UTF-8; decode it as UTF-8 so Japanese logs are not garbled (T-014).
             [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-            $output = & claude -p --no-session-persistence --permission-mode auto --permission-prompts none --max-turns $maxTurns --model $model --output-format text $prompt 2>&1
-            $exitCode = $LASTEXITCODE
+            Push-Location $workRoot
+            try { $output = & claude -p --no-session-persistence --permission-mode auto --permission-prompts none --max-turns $maxTurns --model $model --output-format text $prompt 2>&1; $exitCode = $LASTEXITCODE } finally { Pop-Location }
         } catch {
             $output = @($_.Exception.Message)
             $exitCode = 1
@@ -280,7 +329,7 @@ Do not output more than one status marker. Put it on the final line.
         $outputText = ($output | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
         Set-Content -Path $stdoutPath -Value $outputText -Encoding utf8
         try {
-            $owned = Update-WorktreeOwnership -ProjectRoot $ProjectRoot -Before $snapshotBefore -PreviousOwned $ownedBefore
+            $owned = Update-WorktreeOwnership -ProjectRoot $workRoot -Before $snapshotBefore -PreviousOwned $ownedBefore
             if ($owned.Count -gt 0) { Add-RunnerReport "run=$runsToday left uncommitted autonomous changes (tracked by hash; carried into the task branch by the next run): $(@($owned.Keys) -join ', ')" }
         } catch {
             Add-RunnerReport "run=$runsToday could not update WORKTREE_OWNERSHIP.json; uncommitted changes will be treated as user changes. $($_.Exception.Message)"
@@ -315,3 +364,4 @@ Do not output more than one status marker. Put it on the final line.
     if ($null -ne $lockStream) { $lockStream.Dispose() }
     if (Test-Path $lockPath) { Remove-Item -Path $lockPath -Force -ErrorAction SilentlyContinue }
 }
+if ($script:exitForUpdate) { exit 75 }

@@ -343,7 +343,7 @@ main上の編集防止: `.claude/settings.json`のPreToolUse hook（`autonomous/
 
 run中に`prepare-task-branch`が持ち越し・3-way mergeした自律所有ファイルはハッシュがmanifest上で更新される。ランナーはrun前のmanifestを保持して`Update-WorktreeOwnership -PreviousOwned`へ渡し、run前に自律所有だったファイル、またはmanifestの現ハッシュと一致するファイルを自律所有のまま残す（2026-12-10 T-030。以前はrun後の判定で更新後ハッシュとrun前スナップショットを比べて所有を外し、自分の記録を利用者変更と誤判定して17:20以降停止した）。
 
-ランナーはClaude起動前に分類し、`USER_CHANGES`ならrun回数を消費せず`RecheckMinutes`待機して再確認する（`RUN_STATE: WAITING / BLOCKED_USER_CHANGES`）。
+ランナーはClaude起動前に**ランナー専用worktree**（§15.6）を分類する。利用者の作業ツリーの変更は判定対象外で、停止理由にならない。専用worktreeに自律所有でない変更がある場合も待機せず、§15.6の隔離（quarantine）で継続する（T-034。2026-12-10以前は`USER_CHANGES`で`BLOCKED_USER_CHANGES`待機し、人手対応まで停止した）。
 
 ### 15.4 タスクブランチへの遷移（`autonomous/prepare-task-branch.ps1 -TaskId T-000 -Slug git-baseline`）
 
@@ -361,6 +361,22 @@ run中に`prepare-task-branch`が持ち越し・3-way mergeした自律所有フ
 現在ブランチが`autonomous/bootstrap-ci`等であること自体は停止理由にしない。既存ブランチ・利用者の変更は削除・上書きしない（`bootstrap-ci`はそのまま残る）。
 
 1タスクを複数PRに分けてよい（例: T-022、MU-D036）。2本目以降も同じTask IDで`prepare-task-branch.ps1`を呼べば、merge済みの1本目は引退扱いになり新しいブランチが作られる。2026-12-09以前は手順3がPRの状態を確認せず、squash merge済みブランチを再開→ローカルでmainへrebase→pushがnon-fast-forwardで拒否され、以後の全実行が`STOP_BLOCKED`になった（T-022-BLOCK-001、T-026で修正）。GitHubに到達できずmerge状態が分からない場合は従来どおり再開する。
+
+### 15.6 ランナー専用worktreeとランナーコードの取得（T-034）
+
+停止の再発（2026-12-10: 所有ハッシュ喪失、2026-12-11: 利用者の作業ツリーで`next dev`が`AGENTS.md`を自動生成）の共通原因は、ランナーが利用者・ツールと同じ作業ツリーを使い、そこに生じた自分以外の変更で停止する設計だった。恒久対策として次の構成にする。
+
+| 項目 | 内容 |
+|---|---|
+| 制御ツリー | Task Schedulerが起動する作業ツリー（例: `C:/work/riasec-diagnosis`）。利用者が自由に使う。ランタイム状態（RUN_STATE・RUNNER_EVENTS・RUN_COUNTER・RUNNING.lock・STOP・logs）はここに置き、`status.ps1`/`stop.ps1`/`start.ps1`は従来どおり |
+| ランナー専用worktree | 既定は兄弟フォルダ`<プロジェクトフォルダ名>-autonomous`（例: `C:/work/riasec-diagnosis-autonomous`）。`RunnerWorktree`（`config.local.psd1`で上書き可）で変更できる。Claude runのカレントディレクトリ、worktree分類、所有manifest、`prepare-task-branch`・`publish-pr`・`merge-approved-pr`はすべてここで動く。**利用者はこのフォルダを編集しない** |
+| 作成 | 各run前に`Initialize-RunnerWorktree`が確認し、無ければ`origin/main`から`git worktree add --detach`で作る。`package-lock.json`が変わったら`npm ci`を実行する（失敗は記録のみ） |
+| 隔離（quarantine） | 専用worktreeに自律所有でない変更があれば、HEADをdetachしてから`git worktree move`で`<path>-quarantine-<日時>`へ移し（変更はそのまま保持、`QUARANTINE.md`に理由）、`origin/main`から作り直して継続する。破棄・stash・commit・resetはしない。ファイルロック等で移動できなければ、その場に残して`<path>-<日時>`を新たに作る。隔離したworktreeは`status.ps1`に表示され、Claudeのpromptにも渡してDAILY_REPORTへ記録させる。確認後の削除は利用者が行う |
+| 準備失敗 | git fetch不可等で専用worktreeを用意できない場合は停止せず`RetryDelayMinutes`後に再試行する |
+| 別worktreeのブランチ | 再開候補のタスクブランチが利用者の作業ツリーでチェックアウト中なら、切替できないため§15.4の再構築（`-N`）と同じ方法で続ける |
+| ランナーコード | Task Schedulerが起動したスクリプトはランチャーとして動き、`origin/main`の`autonomous/`を`git archive`で`.autonomous-dev/logs/runner-bin/<tree>/`（Git管理外）へ取り出して実行する（`config.local.psd1`も複製）。利用者の作業ツリーがどのブランチでも、merge済みの最新コードで動く。実行中に`origin/main`の`autonomous/`が変わったら終了コード75で抜け、ランチャーが新しいコードで即時再起動する。取り出しに失敗した場合は手元のコードで動く |
+
+人手が必要なのは、認証の失効（手動ログイン）とSTOPの解除だけである。利用者の作業ツリーの未コミット変更・ブランチ状態は、ランナーの停止理由にならない。
 
 ### 15.5 回帰テスト
 

@@ -751,6 +751,166 @@ try {
         Assert-Equal 'USER_CHANGES' (Get-WorktreeClassification -ProjectRoot $repo).State 'user edit still protected'
     }
 
+    # 8. Dedicated runner worktree (T-034): the user's tree never blocks; unexpected changes are quarantined, not fatal
+    Test-Case '8a. Changes in the user (control) tree (e.g. AGENTS.md written by next dev) do not block: a runner worktree is created from origin/main' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'rw-control'
+        Set-TestFile $repo 'AGENTS.md' 'written by next dev'
+        Add-Content -LiteralPath (Join-Path $repo 'docs/a.md') -Value 'user edit' -Encoding utf8
+        $before = Invoke-TestGit $repo @('status', '--porcelain')
+        $w = Get-RunnerWorktreePath -ControlRoot $repo -Config @{ RunnerWorktree = '' }
+        Assert-Equal ((Split-Path $repo -Parent) + [IO.Path]::DirectorySeparatorChar + 'rw-control-autonomous') $w 'default path is the sibling <name>-autonomous'
+        $r = Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w
+        Assert-Equal 'CREATED' $r.Action "init: $($r.Message)"
+        Assert-Equal 'CLEAN' (Get-WorktreeClassification -ProjectRoot $w).State 'runner worktree clean'
+        Assert-Equal (Invoke-TestGit $repo @('rev-parse', 'origin/main')) (Invoke-TestGit $w @('rev-parse', 'HEAD')) 'at origin/main'
+        Assert-Equal $before (Invoke-TestGit $repo @('status', '--porcelain')) 'user tree untouched'
+        Assert-Equal 'READY' (Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w).Action 'second check is READY'
+        $p = Invoke-PrepareTaskBranch -ProjectRoot $w -TaskId 'T-100' -Slug 'next-task' -Config $baseConfig
+        Assert-Equal 'CREATED' $p.Result "a task branch can be prepared in the runner worktree: $($p.Messages -join ' | ')"
+    }
+
+    Test-Case '8b. Unexpected changes in the runner worktree are quarantined unchanged (HEAD detached) and work continues in a fresh worktree' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'rw-quarantine'
+        $w = Join-Path $tempRoot 'rw-quarantine-runner'
+        Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w | Out-Null
+        $p = Invoke-PrepareTaskBranch -ProjectRoot $w -TaskId 'T-101' -Slug 'work' -Config $baseConfig
+        Set-TestFile $w 'src/work.txt' 'committed work'
+        Invoke-TestGit $w @('add', '-A') | Out-Null; Invoke-TestGit $w @('commit', '--quiet', '-m', 'work') | Out-Null
+        Set-TestFile $w 'AGENTS.md' 'not made by the runner'
+        Add-Content -LiteralPath (Join-Path $w '.autonomous-dev/TASKS.md') -Value 'edited outside a run' -Encoding utf8
+        $r = Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w -Now ([datetime]'2026-12-11T08:00:00')
+        Assert-Equal 'QUARANTINED' $r.Action "init: $($r.Message)"
+        $q = "$w-quarantine-20261211-080000"
+        Assert-Equal $q $r.Quarantined 'quarantine path'
+        Assert-Equal 'not made by the runner' (Get-Content -Raw (Join-Path $q 'AGENTS.md')).Trim() 'untracked file kept'
+        Assert-True ((Get-Content -Raw (Join-Path $q '.autonomous-dev/TASKS.md')) -match 'edited outside a run') 'modification kept'
+        Assert-True (Test-Path (Join-Path $q 'QUARANTINE.md')) 'reason recorded'
+        Assert-Equal '' (Invoke-TestGit $q @('branch', '--show-current')) 'quarantined HEAD detached'
+        Assert-Equal 'CLEAN' (Get-WorktreeClassification -ProjectRoot $w).State 'fresh runner worktree'
+        Assert-Equal 1 @(Get-QuarantinedRunnerWorktrees -ControlRoot $repo -WorkRoot $w).Count 'quarantine listed'
+        $again = Invoke-PrepareTaskBranch -ProjectRoot $w -TaskId 'T-101' -Slug 'work' -Config $baseConfig
+        Assert-Equal 'RESUMED' $again.Result "the task branch is resumed in the fresh worktree: $($again.Messages -join ' | ')"
+        Assert-True (Test-Path (Join-Path $w 'src/work.txt')) 'committed work available'
+    }
+
+    Test-Case '8c. Autonomous-owned uncommitted changes in the runner worktree are kept in place (not quarantined)' {
+        $repo = New-TestRepo 'rw-owned'
+        $w = Join-Path $tempRoot 'rw-owned-runner'
+        Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w | Out-Null
+        $before = Get-WorktreeSnapshot -ProjectRoot $w
+        Add-Content -LiteralPath (Join-Path $w '.autonomous-dev/BLOCKERS.md') -Value 'run record' -Encoding utf8
+        Update-WorktreeOwnership -ProjectRoot $w -Before $before | Out-Null
+        $r = Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w
+        Assert-Equal 'READY' $r.Action "init: $($r.Message)"
+        Assert-True ((Get-Content -Raw (Join-Path $w '.autonomous-dev/BLOCKERS.md')) -match 'run record') 'record kept'
+    }
+
+    Test-Case '8d. A leftover non-worktree folder at the runner path is moved aside (not deleted); the runner worktree must not be the user tree' {
+        $repo = New-TestRepo 'rw-stray'
+        $w = Join-Path $tempRoot 'rw-stray-runner'
+        Set-TestFile $w 'leftover.txt' 'keep me'
+        $r = Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w -Now ([datetime]'2026-12-11T09:00:00')
+        Assert-Equal 'QUARANTINED' $r.Action "init: $($r.Message)"
+        Assert-Equal 'keep me' (Get-Content -Raw (Join-Path "$w-quarantine-20261211-090000" 'leftover.txt')).Trim() 'leftover kept'
+        Assert-Equal 'CLEAN' (Get-WorktreeClassification -ProjectRoot $w).State 'worktree created'
+        $self = Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $repo
+        Assert-Equal 'FAILED' $self.Action 'control tree refused'
+    }
+
+    Test-Case '8e. A task branch checked out in the user tree is rebuilt as -2 in the runner worktree (no STOP_SWITCH_FAILED)' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'rw-elsewhere'
+        $b = 'autonomous/T-102-feature'
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', $b, 'origin/main') | Out-Null
+        Set-TestFile $repo 'src/f.txt' 'f'; Invoke-TestGit $repo @('add', '-A') | Out-Null; Invoke-TestGit $repo @('commit', '--quiet', '-m', 'feature') | Out-Null
+        $sha = Invoke-TestGit $repo @('rev-parse', 'HEAD')
+        $w = Join-Path $tempRoot 'rw-elsewhere-runner'
+        Initialize-RunnerWorktree -ControlRoot $repo -WorkRoot $w | Out-Null
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $w -TaskId 'T-102' -Slug 'feature' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare: $($r.Messages -join ' | ')"
+        Assert-Equal "$b-2" (Invoke-TestGit $w @('branch', '--show-current')) 'rebuilt branch'
+        Assert-True (Test-Path (Join-Path $w 'src/f.txt')) 'commit replayed'
+        Assert-Equal $b (Invoke-TestGit $repo @('branch', '--show-current')) 'user tree branch unchanged'
+        Assert-Equal $sha (Invoke-TestGit $repo @('rev-parse', 'HEAD')) 'user tree HEAD unchanged'
+    }
+
+    Test-Case '8f. The runner runs Claude only in the runner worktree, retries (never stops) when it cannot be prepared, and RunnerWorktree is a local key' {
+        $runner = Get-Content -Raw (Join-Path $PSScriptRoot '..\autonomous-dev.ps1')
+        Assert-True ($runner -match 'Push-Location \$workRoot') 'Claude cwd is the runner worktree'
+        Assert-True ($runner -notmatch 'BLOCKED_USER_CHANGES') 'no wait-for-user-changes state any more'
+        Assert-True ($runner -match 'Initialize-RunnerWorktree') 'worktree prepared each iteration'
+        Assert-True ($runner -match "Wait-UntilNextCheck -Minutes \(\[int\]\`$config.RetryDelayMinutes\) -Reason 'Runner worktree preparation failed'") 'preparation failure retries'
+        Assert-True ($runner -match 'Update-WorktreeOwnership -ProjectRoot \$workRoot') 'ownership tracked in the runner worktree'
+        $tmpCfg = Join-Path $tempRoot 'cfg-rw'
+        New-Item -ItemType Directory -Force -Path $tmpCfg | Out-Null
+        Copy-Item (Join-Path $autonomousDir 'config.psd1') $tmpCfg
+        Set-Content -LiteralPath (Join-Path $tmpCfg 'config.local.psd1') -Value "@{ RunnerWorktree = 'D:/elsewhere' }" -Encoding utf8
+        Assert-Equal 'D:/elsewhere' ([string](Get-AutonomousConfig -AutonomousDir $tmpCfg).RunnerWorktree) 'local override accepted'
+    }
+
+    Test-Case '8g. The launcher runs the runner code of origin/main (not the user tree checkout), copies config.local, and picks up merged updates' {
+        $repo = New-TestRepo 'rw-code' -WithAutonomousScripts
+        Set-Content -LiteralPath (Join-Path $repo 'autonomous/config.local.psd1') -Value "@{ StartAt = '07:00' }" -Encoding utf8
+        $c1 = Install-RunnerCode -ControlRoot $repo -BaseBranch 'main'
+        Assert-True $c1.Ok "install: $($c1.Message)"
+        Assert-Equal (Invoke-TestGit $repo @('rev-parse', 'origin/main:autonomous')) $c1.Tree 'tree of origin/main'
+        Assert-True (Test-Path $c1.ScriptPath) 'runner script extracted'
+        Assert-True ($c1.ScriptPath -like (Join-Path $repo '.autonomous-dev/logs/runner-bin/*')) 'in the Git-ignored runtime folder'
+        Assert-True (Test-Path (Join-Path (Split-Path $c1.ScriptPath) 'lib/AutonomousCommon.ps1')) 'lib extracted'
+        Assert-Equal '07:00' ([string](Get-AutonomousConfig -AutonomousDir (Split-Path $c1.ScriptPath)).StartAt) 'local config applied to the extracted copy'
+        Assert-Equal '' (Invoke-TestGit $repo @('status', '--porcelain')) 'user tree unchanged (runtime folder ignored)'
+        # the user's tree is on an old branch; a fix is merged on origin/main
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Add-Content -LiteralPath (Join-Path $repo 'autonomous/status.ps1') -Value '# merged fix' -Encoding utf8
+        Invoke-TestGit $repo @('commit', '--quiet', '-am', 'runner fix') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', 'autonomous/bootstrap-ci') | Out-Null
+        $c2 = Install-RunnerCode -ControlRoot $repo -BaseBranch 'main'
+        Assert-True ($c2.Tree -ne $c1.Tree) 'new code tree detected'
+        Assert-True ((Get-Content -Raw (Join-Path (Split-Path $c2.ScriptPath) 'status.ps1')) -match 'merged fix') 'merged code is what runs'
+        $runner = Get-Content -Raw (Join-Path $PSScriptRoot '..\autonomous-dev.ps1')
+        Assert-True ($runner -match 'Install-RunnerCode' -and $runner -match '-Delegated -CodeTree' -and $runner -match 'exit 75') 'launcher delegates and relaunches on update'
+    }
+
+    Test-Case '8h. End to end: the scheduled runner (launcher -> origin/main code) runs Claude in the runner worktree despite user changes, and DONE starts the next session' {
+        $repo = New-TestRepo 'rw-e2e' -WithAutonomousScripts
+        Set-Content -LiteralPath (Join-Path $repo 'autonomous/config.local.psd1') -Value "@{ StartAt = '00:00'; EndAt = '23:59'; MaxRunsPerDay = 2 }" -Encoding utf8
+        Set-TestFile $repo 'AGENTS.md' 'written by next dev in the user tree'
+        $bin = Join-Path $tempRoot 'rw-e2e-bin'
+        New-Item -ItemType Directory -Force -Path $bin | Out-Null
+        Copy-Item $fakeGh (Join-Path $bin 'gh.ps1')
+        $claudeLog = Join-Path $tempRoot 'rw-e2e-claude.log'
+        Set-Content -LiteralPath (Join-Path $bin 'claude.ps1') -Encoding utf8 -Value @"
+`$a = `$args -join ' '
+if (`$a -eq '--version') { '2.1.300 (Claude Code)'; exit 0 }
+if (`$a -like 'auth status*') { '{"authMethod":"claude.ai"}'; exit 0 }
+Add-Content -LiteralPath '$claudeLog' -Value (Get-Location).Path -Encoding utf8
+'did one task'
+'AUTONOMOUS_STATUS: DONE'
+exit 0
+"@
+        $oldPath = $env:PATH; $oldKey = $env:ANTHROPIC_API_KEY
+        try {
+            $env:PATH = $bin + [IO.Path]::PathSeparator + $env:PATH
+            $env:ANTHROPIC_API_KEY = ''
+            $out = & (Get-Process -Id $PID).Path -NoProfile -File (Join-Path $repo 'autonomous/autonomous-dev.ps1') 2>&1
+            $code = $LASTEXITCODE
+        } finally { $env:PATH = $oldPath; $env:ANTHROPIC_API_KEY = $oldKey }
+        $events = Get-Content -Raw (Join-Path $repo '.autonomous-dev/RUNNER_EVENTS.md') -ErrorAction SilentlyContinue
+        $state = Get-Content -Raw (Join-Path $repo '.autonomous-dev/RUN_STATE.md') -ErrorAction SilentlyContinue
+        Assert-Equal 0 $code "runner exit code; output: $($out -join ' | ') events: $events"
+        $w = Get-RunnerWorktreePath -ControlRoot $repo -Config @{ RunnerWorktree = '' }
+        $runs = @(Get-Content -LiteralPath $claudeLog -ErrorAction SilentlyContinue)
+        Assert-Equal 2 $runs.Count "two Claude sessions (DONE -> next session). state: $state events: $events"
+        foreach ($r in $runs) { Assert-Equal ([IO.Path]::GetFullPath($w)) ([IO.Path]::GetFullPath($r)) 'Claude ran in the runner worktree' }
+        Assert-True ($state -match 'DAILY_RUN_LIMIT') "stopped only by the configured daily limit: $state"
+        Assert-True ($events -notmatch 'User changes present') 'user tree change did not block'
+        Assert-True (@(Get-ChildItem (Join-Path $repo '.autonomous-dev/logs/runner-bin') -Directory).Count -ge 1) 'ran the extracted origin/main code'
+        Assert-Equal '?? AGENTS.md' (Invoke-TestGit $repo @('status', '--porcelain')) 'user tree untouched'
+    }
+
     # 6. Protection unverifiable -> safe stop
     Test-Case '6. Protection API permission error is UNVERIFIABLE and the merge gate refuses' {
         $env:FAKE_GH_MODE = 'forbidden'
