@@ -19,6 +19,14 @@ for (const path of PAGES) {
     expect(violations).toEqual([]);
   });
 
+  test(`出典・非公式表示がフッターにある(LC-002) ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const notice = page.locator("footer [data-testid=theory-notice]");
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText("John L. Hollandが提唱したRIASEC（ホランド理論）");
+    await expect(notice).toContainText("監修・承認した公式診断ではありません。");
+  });
+
   test(`横スクロールなし(360px) ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.goto(path);

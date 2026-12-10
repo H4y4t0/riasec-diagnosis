@@ -72,6 +72,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - E2E-008 結果画面を直接開いて状態がない場合、安全に誘導される。
 - E2E-009 診断途中に再読み込みしても、同一タブ内でsessionStorageから回答と現在位置が復元される。
 - E2E-010 診断完了・再診断開始でsessionStorageの診断ドラフトが削除される。
+- E2E-011 全ページ（/、/diagnosis/、/types/、/privacy/、/terms/）のフッターに出典・非公式表示（LC-002）がある（`e2e/quality.spec.ts`。文言の完全一致とM&U非記載は`SiteShell.test.tsx`）。
 
 ## 6. UI/レスポンシブ
 - 360px幅、390px幅、768px幅、1024px以上を確認。

@@ -226,8 +226,15 @@
 
 ### T-030 自律ランナー停止（2026-12-10 17:20以降）の原因修正
 - Priority: P0
-- Status: IN_PROGRESS（PR merge後にDONE）
+- Status: DONE（2026-12-10 PR #39、`24283a5`）
 - Depends: T-028, T-029
 - Branch: `autonomous/T-030-runner-stall-recovery-2`（`-2`は自分の再構築処理で最新mainへ再適用したもの）
 - Scope: (1) run中の持ち越しで更新された自律所有がrun後に外れる不具合、(2) LF/CRLF混在で`--union`がTASKS.mdを重複させる不具合、(3) mainと競合したタスクPRの回復（再構築・置き換え）、(4) run結果判定のテスト化、(5) ランナー作業ツリーの壊れた記録の修復
 - Acceptance: 回帰テスト全Pass、PRの`quality` Pass、ランナーが次回確認で`USER_CHANGES`にならず次タスクへ進む
+
+### T-031 LC-002 出典・非公式表示（全ページ共通フッター）
+- Priority: P0
+- Status: IN_PROGRESS（PR merge後にDONE）
+- Branch: `autonomous/T-031-lc002-footer-notice`
+- Scope: 利用者指定の文言を全ページ共通フッターへ表示（運営者名・M&Uなし）。表示確認後にLC-002をCLOSED。他のLC・公開ゲートは変えない
+- Acceptance: 文言完全一致（Vitest）、全ページ表示（Playwright）、axe違反0、記録・docs/15更新
