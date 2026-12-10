@@ -215,3 +215,11 @@
 - DONE: 完了・テスト済み
 - BLOCKED: 依存/人手待ち
 - DEFERRED: 理由を記録して保留
+
+### T-029 merge-approved-pr.ps1のgh stderr混入によるJSON解析失敗の修正
+- Priority: P0
+- Status: IN_PROGRESS（PR merge後にDONE）
+- Depends: T-028
+- Branch: `autonomous/T-029-gh-json-stderr`
+- Scope: `gh pr view/checks`の`2>&1`でstderrのhint行がJSONへ混入しConvertFromJsonが失敗する（T-011のPR #36で発生）。成功時はErrorRecordを除外して標準出力のみ解析する。fail-closed動作は変更しない
+- Acceptance: ランナー回帰テスト全Pass、PRの`quality` Pass、mainへ反映後にT-011のmergeを再実行
