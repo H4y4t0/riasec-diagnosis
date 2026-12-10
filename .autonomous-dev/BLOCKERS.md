@@ -72,3 +72,8 @@
 - 証拠: `prepare-task-branch.ps1 -TaskId T-022 -Slug result-content-03`が`autonomous/T-022-result-content-02`を再開（PR #27/#28でsquash merge済みのブランチ）。ローカルをorigin/mainへrebaseしたため、`publish-pr.ps1`の`git push`がnon-fast-forwardで拒否された（origin側に旧コミット`74f74fe`が残る）。
 - 対応: force push・ブランチ削除・自作ブランチは禁止のため実施しない。第3弾の変更はローカルにコミット済み（`feat: combo result content for A/S-first codes (T-022 part 3)`）。利用者が旧remoteブランチの削除、またはmerge済みブランチを再利用しない`prepare-task-branch.ps1`の改修（squash merge済みなら新ブランチを作る）を行えば、次回runでpublish→mergeを再開できる。
 - 状態: CLOSED（2026-12-10 T-026で原因を修正。`prepare-task-branch`がmerge済みブランチを引退扱いにし、第3弾の2コミットを`autonomous/T-022-result-content-03`へ持ち越した。旧ブランチはローカル・remoteとも未変更）
+
+### T-011-BLOCK-002 — `merge-approved-pr.ps1`が`gh`のstderrヒントをJSONに混入して失敗（2026-12-10）
+- 証拠: PR #36（head `9815ed9`）は`quality`が2件passだが、`merge-approved-pr.ps1 -PullRequestNumber 36`が`Invoke-GhJson`（`2>&1`でstdout/stderrを結合）で`gh pr view`の`hint: if you need to wait for this pull request ... gh event listen ...`行を取り込み`ConvertFrom-Json`が失敗。mergeは未実行（fail-closed）。直接`gh pr merge`は禁止のため回避しない。
+- 対応案: `Invoke-GhJson`/`Get-RequiredChecks`でstderrを分離（`2>$null`相当）するパッチを別タスクで実施（要ガードスクリプト修正）。その後`merge-approved-pr.ps1 -PullRequestNumber 36`を再実行してT-011をDONEにする。
+- 状態: OPEN
