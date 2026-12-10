@@ -264,6 +264,7 @@ Do not output more than one status marker. Put it on the final line.
         $output = @()
         $exitCode = 1
         $snapshotBefore = Get-WorktreeSnapshot -ProjectRoot $ProjectRoot
+        $ownedBefore = Read-WorktreeOwnership -ProjectRoot $ProjectRoot
         $previousEncoding = [Console]::OutputEncoding
         try {
             # Claude CLI writes UTF-8; decode it as UTF-8 so Japanese logs are not garbled (T-014).
@@ -279,7 +280,7 @@ Do not output more than one status marker. Put it on the final line.
         $outputText = ($output | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
         Set-Content -Path $stdoutPath -Value $outputText -Encoding utf8
         try {
-            $owned = Update-WorktreeOwnership -ProjectRoot $ProjectRoot -Before $snapshotBefore
+            $owned = Update-WorktreeOwnership -ProjectRoot $ProjectRoot -Before $snapshotBefore -PreviousOwned $ownedBefore
             if ($owned.Count -gt 0) { Add-RunnerReport "run=$runsToday left uncommitted autonomous changes (tracked by hash; carried into the task branch by the next run): $(@($owned.Keys) -join ', ')" }
         } catch {
             Add-RunnerReport "run=$runsToday could not update WORKTREE_OWNERSHIP.json; uncommitted changes will be treated as user changes. $($_.Exception.Message)"

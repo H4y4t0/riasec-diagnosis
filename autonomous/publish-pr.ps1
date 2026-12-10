@@ -82,6 +82,7 @@ Invoke-Git @('push','--set-upstream','origin',$branch) | Out-Null
 $existingJson = Invoke-Gh @('pr','list','--state','open','--head',$branch,'--base',$baseBranch,'--json','number,url','--limit','1')
 $existing = @($existingJson | ConvertFrom-Json)
 if ($existing.Count -gt 0) {
+    foreach ($n in @(Close-SupersededPullRequest -Branch $branch -BaseBranch $baseBranch -NewNumber ([int]$existing[0].number))) { Write-Output "SUPERSEDED_PULL_REQUEST_CLOSED=$n" }
     Write-Output "PULL_REQUEST_NUMBER=$($existing[0].number)"
     Write-Output "PULL_REQUEST_URL=$($existing[0].url)"
     Write-Output 'PULL_REQUEST_ACTION=UPDATED_EXISTING'
@@ -91,6 +92,7 @@ if ($existing.Count -gt 0) {
 $created = Invoke-Gh @('pr','create','--base',$baseBranch,'--head',$branch,'--title',$Title,'--body',$Body,'--no-maintainer-edit')
 $urlMatch = [regex]::Match($created, 'https://github\.com/[^\s]+/pull/(\d+)')
 if (-not $urlMatch.Success) { throw 'PR creation returned no recognizable GitHub pull request URL. The branch push may have succeeded; inspect gh pr list.' }
+foreach ($n in @(Close-SupersededPullRequest -Branch $branch -BaseBranch $baseBranch -NewNumber ([int]$urlMatch.Groups[1].Value))) { Write-Output "SUPERSEDED_PULL_REQUEST_CLOSED=$n" }
 Write-Output "PULL_REQUEST_NUMBER=$($urlMatch.Groups[1].Value)"
 Write-Output "PULL_REQUEST_URL=$($urlMatch.Value)"
 Write-Output 'PULL_REQUEST_ACTION=CREATED'
