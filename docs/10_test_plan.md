@@ -126,13 +126,20 @@ Must要件のテストがすべてPass。採点ロジックは全単体テスト
 | AR-5f | 別worktreeで使われていないローカルmainが真に分岐 | `STOP_BASE_DIVERGED`、ブランチ・mainとも不変 |
 | AR-5g | タスクブランチ（ローカル・リモート）がorigin/mainの祖先で固有コミット0 | 再開せず新ブランチをorigin/mainから作成。旧ローカル/リモートSHA不変。origin/mainと同位置の新ブランチは次回再開 |
 | AR-5h | 古いブランチと同じslug | `-2`付きの名前で作成、旧ブランチ不変 |
-| AR-5i | ローカルまたはリモートに固有コミットあり | 古いブランチ扱いにせず再開、コミットを失わない |
+| AR-5i | ローカルまたはリモートに固有コミットがあり、origin/mainより遅れている | 古いブランチ扱いにせず、新しい方の参照のコミットを最新origin/mainへ再適用（`-2`）。コミットを失わない。ローカル/リモートが分岐していれば`STOP_BRANCH_DIVERGED`（T-030で更新） |
 | AR-5j | 古いブランチ上の自律記録（未コミット）がorigin/main側でも別箇所変更 | 3-wayで両方の変更を保持して新ブランチへ持ち越し、自律所有のまま、退避コピーあり |
 | AR-5k | 自律記録以外のファイルが同じ箇所で衝突 | `STOP_SWITCH_FAILED`、ブランチ・ファイル・所有状態とも不変 |
-| AR-5l | 自律記録に両側が同じ位置（末尾）へ追記（T-011-BLOCK-001の実例） | 両方の追記を保持（union）、競合マーカーなし、自律所有のまま |
+| AR-5l | 自律記録に両側が同じ位置（末尾）へ追記（T-011-BLOCK-001の実例） | 両方の追記を保持（純粋な追記同士のみ）、競合マーカーなし、自律所有のまま |
 | AR-5d | merge済みheadの上に続けてコミットし同じslugで呼ぶ | `-2`付きの名前で作成し、merge済みコミットは再適用しない。次回は新ブランチを再開 |
 | AR-3d | PreToolUse hook | main上の通常ファイル編集・新規作成はexit 2、`.autonomous-dev/`記録・タスクブランチ・リポジトリ外・不正入力はexit 0 |
 | AR-4 | RUN_COUNTERとログの反復更新 | `CLEAN` |
+| AR-4b | run中に持ち越しで自律記録のハッシュが更新された（2026-12-10 17:20の実例） | run後も自律所有（`AUTONOMOUS_RECORDS_ONLY`）。その後の利用者編集は`USER_CHANGES` |
+| AR-4c | run結果の判定（`Get-RunOutcome`） | DONE→次セッション即開始、STOP_BLOCKED/利用上限→RecheckMinutes待機、WAIT_UNTIL→指定時刻まで、エラー→RetryDelayMinutes後に再試行しMaxConsecutiveErrorsで停止、STOP_NO_TASKS→終了。ランナー本体が構文解析でき`-PreviousOwned`を渡す |
+| AR-5m | PR作成後にmainが進みタスクブランチが遅れた | 一時worktreeで固有コミットを再適用し`-2`を作成、旧ブランチ（ローカル・remote）不変、次回は`-2`を再開、旧PRは置き換えとしてclose（削除・force pushなし） |
+| AR-5n | 再適用で`DAILY_REPORT.md`の末尾追記同士が衝突（PR #36の実例） | 両方の記録を保持、見出し重複・競合マーカーなし |
+| AR-5o | 再適用で自律記録以外が衝突 | `STOP_REBUILD_CONFLICT`、ブランチ・HEAD不変、`-2`も一時worktreeも残さない |
+| AR-5p | 持ち越す自律記録の作業コピーがLF、HEAD/切替先がCRLF（TASKS.md重複の実例） | ファイル全体が重複しない、両側の変更を反映 |
+| AR-5q | 自律記録の同じ既存行を両側が変更 | union重複せず`STOP_SWITCH_FAILED`、ファイル・ブランチ不変 |
 | AR-5 | `bootstrap-ci`（PRなし）からT-000 | `origin/main`から`autonomous/T-000-git-baseline`を作成（upstreamなし）、`bootstrap-ci`不変、自律記録を持ち越し、2回目は`RESUMED` |
 | AR-5b | originだけに既存タスクブランチ | 追跡ブランチとして再開（重複作成しない） |
 | AR-6 | 保護ルールAPIが権限エラー | `UNVERIFIABLE`、merge gateが例外 |

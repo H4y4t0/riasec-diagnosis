@@ -437,29 +437,50 @@ try {
         Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', $old)) 'old local branch unchanged'
     }
 
-    Test-Case '5i. A task branch with its own commit (local or remote) is still resumed, never treated as stale' {
+    Test-Case '5i. A task branch with its own commit (local or remote) behind origin/main is rebuilt with that commit, never lost' {
         $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
         $repo = New-TestRepo 'stale-remote-ahead'
         $old = 'autonomous/T-011-quality-verification'
         New-StaleTaskBranch $repo $old | Out-Null
         # remote has a commit the stale local ref does not
-        Invoke-TestGit $repo @('commit', '--quiet', '--allow-empty', '-m', 'work only on remote') | Out-Null
+        Set-TestFile $repo 'src/remote-work.txt' 'remote work'
+        Invoke-TestGit $repo @('add', '-A') | Out-Null
+        Invoke-TestGit $repo @('commit', '--quiet', '-m', 'work only on remote') | Out-Null
         Invoke-TestGit $repo @('push', '--quiet', 'origin', $old) | Out-Null
         $remoteSha = Invoke-TestGit $repo @('rev-parse', 'HEAD')
         Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'HEAD~1') | Out-Null
         Invoke-TestGit $repo @('branch', '--quiet', '-f', $old, 'HEAD') | Out-Null   # test setup: local ref behind its remote
         Invoke-TestGit $repo @('switch', '--quiet', 'autonomous/bootstrap-ci') | Out-Null
         $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
-        Assert-Equal 'RESUMED' $r.Result "prepare result: $($r.Messages -join ' | ')"
-        Assert-Equal $remoteSha (Invoke-TestGit $repo @('rev-parse', "origin/$old")) 'remote commit kept'
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal "$old-2" (Invoke-TestGit $repo @('branch', '--show-current')) 'rebuilt branch'
+        Assert-True (Test-Path (Join-Path $repo 'src/remote-work.txt')) 'remote-only commit replayed'
+        Assert-Equal $remoteSha (Invoke-TestGit $repo @('rev-parse', "origin/$old")) 'remote branch unchanged'
 
         $repo2 = New-TestRepo 'stale-local-ahead'
         New-StaleTaskBranch $repo2 $old | Out-Null
-        Invoke-TestGit $repo2 @('commit', '--quiet', '--allow-empty', '-m', 'local work') | Out-Null
+        Set-TestFile $repo2 'src/local-work.txt' 'local work'
+        Invoke-TestGit $repo2 @('add', '-A') | Out-Null
+        Invoke-TestGit $repo2 @('commit', '--quiet', '-m', 'local work') | Out-Null
         $localSha = Invoke-TestGit $repo2 @('rev-parse', 'HEAD')
         $r2 = Invoke-PrepareTaskBranch -ProjectRoot $repo2 -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
-        Assert-Equal 'RESUMED' $r2.Result "prepare result: $($r2.Messages -join ' | ')"
-        Assert-Equal $localSha (Invoke-TestGit $repo2 @('rev-parse', 'HEAD')) 'local commit kept'
+        Assert-Equal 'CREATED' $r2.Result "prepare result: $($r2.Messages -join ' | ')"
+        Assert-True (Test-Path (Join-Path $repo2 'src/local-work.txt')) 'local commit replayed'
+        Assert-Equal $localSha (Invoke-TestGit $repo2 @('rev-parse', $old)) 'old local branch unchanged'
+        Assert-Equal (Invoke-TestGit $repo2 @('rev-parse', 'origin/main')) (Invoke-TestGit $repo2 @('rev-parse', 'HEAD~1')) 'rebuilt on origin/main'
+
+        # diverged local and remote: stop, change nothing
+        $repo3 = New-TestRepo 'diverged-task-branch'
+        Invoke-TestGit $repo3 @('switch', '--quiet', '-c', $old, 'origin/main') | Out-Null
+        Set-TestFile $repo3 'src/a.txt' 'a'; Invoke-TestGit $repo3 @('add', '-A') | Out-Null; Invoke-TestGit $repo3 @('commit', '--quiet', '-m', 'a') | Out-Null
+        Invoke-TestGit $repo3 @('push', '--quiet', 'origin', $old) | Out-Null
+        Invoke-TestGit $repo3 @('switch', '--quiet', '--detach', 'HEAD~1') | Out-Null
+        Set-TestFile $repo3 'src/b.txt' 'b'; Invoke-TestGit $repo3 @('add', '-A') | Out-Null; Invoke-TestGit $repo3 @('commit', '--quiet', '-m', 'b') | Out-Null
+        Invoke-TestGit $repo3 @('branch', '--quiet', '-f', $old, 'HEAD') | Out-Null   # test setup: local and remote diverge
+        Invoke-TestGit $repo3 @('switch', '--quiet', 'autonomous/bootstrap-ci') | Out-Null
+        $r3 = Invoke-PrepareTaskBranch -ProjectRoot $repo3 -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'STOP_BRANCH_DIVERGED' $r3.Result "prepare result: $($r3.Messages -join ' | ')"
+        Assert-Equal 'autonomous/bootstrap-ci' (Invoke-TestGit $repo3 @('branch', '--show-current')) 'branch unchanged'
     }
 
     Test-Case '5j. An owned record edited on a stale branch, also changed on origin/main, is merged 3-way into the new branch and stays autonomous' {
@@ -536,6 +557,198 @@ try {
         $text = Get-Content -Raw (Join-Path $repo '.autonomous-dev/BLOCKERS.md')
         Assert-True ($text -match 'T-011-BLOCK-001' -and $text -match 'T-022-BLOCK-001' -and $text -notmatch '<<<<<<<|>>>>>>>') "both kept, no markers: $text"
         Assert-Equal 'AUTONOMOUS_RECORDS_ONLY' (Get-WorktreeClassification -ProjectRoot $repo).State 'merged record stays autonomous'
+    }
+
+    # 5m-5q. Rebuilding a task branch that main moved past, and safe record merges (T-030, 2026-12-10 stall)
+    function Set-TestText([string]$Repo, [string]$RelPath, [string]$Content) {
+        $full = Join-Path $Repo $RelPath
+        New-Item -ItemType Directory -Force -Path (Split-Path $full -Parent) | Out-Null
+        [IO.File]::WriteAllText($full, $Content, [Text.UTF8Encoding]::new($false))
+    }
+    function New-BehindTaskBranch([string]$Repo, [string]$Branch, [string]$MainRecord, [string]$BranchRecord) {
+        Invoke-TestGit $Repo @('switch', '--quiet', '-c', $Branch, 'origin/main') | Out-Null
+        Set-TestFile $Repo 'src/feature.txt' 'feature'
+        if ($BranchRecord) { Set-TestText $Repo '.autonomous-dev/DAILY_REPORT.md' $BranchRecord }
+        Invoke-TestGit $Repo @('add', '-A') | Out-Null
+        Invoke-TestGit $Repo @('commit', '--quiet', '-m', 'task work') | Out-Null
+        Invoke-TestGit $Repo @('push', '--quiet', 'origin', $Branch) | Out-Null
+        Invoke-TestGit $Repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        if ($MainRecord) { Set-TestText $Repo '.autonomous-dev/DAILY_REPORT.md' $MainRecord } else { Set-TestFile $Repo 'src/other.txt' 'other' }
+        Invoke-TestGit $Repo @('add', '-A') | Out-Null
+        Invoke-TestGit $Repo @('commit', '--quiet', '-m', 'another task merged on main') | Out-Null
+        Invoke-TestGit $Repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $Repo @('switch', '--quiet', $Branch) | Out-Null
+        Invoke-TestGit $Repo @('fetch', '--quiet', 'origin') | Out-Null
+        return Invoke-TestGit $Repo @('rev-parse', $Branch)
+    }
+
+    Test-Case '5m. A task branch behind origin/main is rebuilt as -2 (commits replayed), the old one is superseded, never resumed, and its open PR is closed by publish' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''; $env:FAKE_GH_OPEN = 'autonomous/T-011-quality-a11y-privacy=36'
+        $repo = New-TestRepo 'rebuild'
+        $old = 'autonomous/T-011-quality-a11y-privacy'
+        $oldSha = New-BehindTaskBranch $repo $old '' ''
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal "$old-2" (Invoke-TestGit $repo @('branch', '--show-current')) 'rebuilt name'
+        Assert-Equal (Invoke-TestGit $repo @('rev-parse', 'origin/main')) (Invoke-TestGit $repo @('rev-parse', 'HEAD~1')) 'based on current origin/main'
+        Assert-True ((Test-Path (Join-Path $repo 'src/feature.txt')) -and (Test-Path (Join-Path $repo 'src/other.txt'))) 'task work and main work both present'
+        Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', $old)) 'old local branch unchanged'
+        Assert-Equal $oldSha (Invoke-TestGit $repo @('rev-parse', "origin/$old")) 'old remote branch unchanged'
+        Assert-Equal $old $r.Superseded 'superseded reported'
+        Assert-Equal 1 @((Invoke-TestGit $repo @('worktree', 'list')) -split "`n").Count 'temporary worktree removed'
+        $again = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'RESUMED' $again.Result "rebuilt branch is resumed next time (old one retired): $($again.Messages -join ' | ')"
+        Assert-Equal "$old-2" $again.Branch 'resumed branch'
+        Push-Location $repo
+        try { $closed = @(Close-SupersededPullRequest -Branch "$old-2" -BaseBranch 'main' -NewNumber 40) } finally { Pop-Location }
+        Assert-Equal 36 ($closed | Select-Object -First 1) 'old PR closed as superseded'
+        Assert-True (@(Get-GhCalls) -match '^pr close 36 --comment Superseded by #40').Count -ge 1 'close call with comment'
+        Assert-True (-not ((Get-GhCalls) -match '--delete-branch|^api .*-X DELETE|push --force')) 'no branch deletion or force push'
+        $env:FAKE_GH_OPEN = ''
+    }
+
+    Test-Case '5n. Replay resolves a DAILY_REPORT conflict where both sides appended (the PR #36 case) and keeps both entries' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'rebuild-records'
+        $old = 'autonomous/T-011-quality-a11y-privacy'
+        New-BehindTaskBranch $repo $old "# DAILY_REPORT`n`n## T-029`n- merged`n" "# DAILY_REPORT`n`n## T-011`n- tests`n" | Out-Null
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        $text = Get-Content -Raw (Join-Path $repo '.autonomous-dev/DAILY_REPORT.md')
+        Assert-True ($text -match '## T-029' -and $text -match '## T-011' -and $text -notmatch '<<<<<<<|>>>>>>>|=======') "both entries kept: $text"
+        Assert-Equal 1 ([regex]::Matches($text, '# DAILY_REPORT')).Count 'header not duplicated'
+    }
+
+    Test-Case '5o. Replay with a conflict outside autonomous records stops with STOP_REBUILD_CONFLICT and changes nothing' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'rebuild-conflict'
+        $old = 'autonomous/T-011-quality-a11y-privacy'
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', $old, 'origin/main') | Out-Null
+        Set-TestFile $repo 'docs/a.md' 'doc from the task'; Invoke-TestGit $repo @('commit', '--quiet', '-am', 'task edits doc') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Set-TestFile $repo 'docs/a.md' 'doc from main'; Invoke-TestGit $repo @('commit', '--quiet', '-am', 'main edits doc') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', $old) | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $sha = Invoke-TestGit $repo @('rev-parse', 'HEAD')
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'STOP_REBUILD_CONFLICT' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal $old (Invoke-TestGit $repo @('branch', '--show-current')) 'still on the task branch'
+        Assert-Equal $sha (Invoke-TestGit $repo @('rev-parse', 'HEAD')) 'branch not moved'
+        Assert-True (-not (Invoke-TestGit $repo @('branch', '--list', "$old-2"))) 'no rebuilt branch left behind'
+        Assert-Equal 1 @((Invoke-TestGit $repo @('worktree', 'list')) -split "`n").Count 'temporary worktree removed'
+    }
+
+    Test-Case '5p. Carrying a record whose working copy uses LF while HEAD/target use CRLF does not duplicate the file (2026-12-10 TASKS.md)' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'carry-eol'
+        $crlf = "# TASKS`r`n`r`n### T-011`r`n- Status: TODO`r`n`r`n### T-028`r`n- Status: DONE`r`n"
+        Set-TestText $repo '.autonomous-dev/TASKS.md' $crlf
+        Invoke-TestGit $repo @('add', '-A') | Out-Null; Invoke-TestGit $repo @('commit', '--quiet', '-m', 'tasks crlf') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $old = 'autonomous/T-011-quality-verification'
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', $old, 'origin/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Set-TestText $repo '.autonomous-dev/TASKS.md' ($crlf + "`r`n### T-029`r`n- Status: DONE`r`n")
+        Invoke-TestGit $repo @('commit', '--quiet', '-am', 'main adds T-029') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', $old) | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $before = Get-WorktreeSnapshot -ProjectRoot $repo
+        Set-TestText $repo '.autonomous-dev/TASKS.md' "# TASKS`n`n### T-011`n- Status: IN_PROGRESS`n`n### T-028`n- Status: DONE`n"   # a run rewrote it with LF
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $before | Out-Null
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'CREATED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        $text = Get-Content -Raw (Join-Path $repo '.autonomous-dev/TASKS.md')
+        Assert-Equal 1 ([regex]::Matches($text, '# TASKS')).Count "header once: $text"
+        Assert-Equal 1 ([regex]::Matches($text, '### T-028')).Count 'no duplicated sections'
+        Assert-True ($text -match 'IN_PROGRESS' -and $text -match '### T-029' -and $text -notmatch 'Status: TODO') "both changes applied: $text"
+    }
+
+    Test-Case '5q. Both sides edited the same existing record line: no union duplicate, STOP_SWITCH_FAILED, nothing changed' {
+        $env:FAKE_GH_MODE = 'verified'; $env:FAKE_GH_MERGED = ''
+        $repo = New-TestRepo 'carry-sameline'
+        Set-TestText $repo '.autonomous-dev/TASKS.md' "# TASKS`n- Status: TODO`n"
+        Invoke-TestGit $repo @('add', '-A') | Out-Null; Invoke-TestGit $repo @('commit', '--quiet', '-m', 'tasks') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $old = 'autonomous/T-011-quality-verification'
+        Invoke-TestGit $repo @('switch', '--quiet', '-c', $old, 'origin/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', '--detach', 'origin/main') | Out-Null
+        Set-TestText $repo '.autonomous-dev/TASKS.md' "# TASKS`n- Status: DONE (main)`n"
+        Invoke-TestGit $repo @('commit', '--quiet', '-am', 'main') | Out-Null
+        Invoke-TestGit $repo @('push', '--quiet', 'origin', 'HEAD:refs/heads/main') | Out-Null
+        Invoke-TestGit $repo @('switch', '--quiet', $old) | Out-Null
+        Invoke-TestGit $repo @('fetch', '--quiet', 'origin') | Out-Null
+        $before = Get-WorktreeSnapshot -ProjectRoot $repo
+        Set-TestText $repo '.autonomous-dev/TASKS.md' "# TASKS`n- Status: IN_PROGRESS (run)`n"
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $before | Out-Null
+        $hash = Get-WorktreeFileHash $repo '.autonomous-dev/TASKS.md'
+        $r = Invoke-PrepareTaskBranch -ProjectRoot $repo -TaskId 'T-011' -Slug 'quality-a11y-privacy' -Config $baseConfig
+        Assert-Equal 'STOP_SWITCH_FAILED' $r.Result "prepare result: $($r.Messages -join ' | ')"
+        Assert-Equal $hash (Get-WorktreeFileHash $repo '.autonomous-dev/TASKS.md') 'record untouched'
+        Assert-Equal $old (Invoke-TestGit $repo @('branch', '--show-current')) 'branch unchanged'
+    }
+
+    Test-Case '4c. Run outcome: DONE starts the next session, blocked/limit/WAIT_UNTIL wait, errors retry then stop; the runner parses and passes -PreviousOwned' {
+        $cfg = @{ RecheckMinutes = 60; RetryDelayMinutes = 5; MaxConsecutiveErrors = 3 }
+        $o = Get-RunOutcome -OutputText "work`nAUTONOMOUS_STATUS: DONE" -ExitCode 0 -ConsecutiveErrors 2 -ConsecutiveMissingMarkers 1 -Config $cfg
+        Assert-Equal 'NEXT' $o.Action 'DONE -> next fresh session'
+        Assert-Equal 0 $o.ConsecutiveErrors 'error streak reset'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: STOP_BLOCKED" -ExitCode 0 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'WAIT' $o.Action 'blocked waits and rechecks (independent tasks are picked next run)'
+        Assert-Equal 60 $o.Minutes 'recheck minutes'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: STOP_NO_TASKS" -ExitCode 0 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'EXIT' $o.Action 'no tasks exits (scheduler restarts later)'
+        Assert-Equal 'NO_TASKS' $o.State 'state'
+        $now = [datetime]'2026-12-10T10:00:00'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: WAIT_UNTIL=$(([DateTimeOffset]$now).AddMinutes(12).ToString('o'))" -ExitCode 0 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg -Now $now
+        Assert-Equal 'WAIT' $o.Action 'wait until'
+        Assert-Equal 12 $o.Minutes 'waits until the given time'
+        $o = Get-RunOutcome -OutputText "Claude usage limit reached; resets at 3pm" -ExitCode 1 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'WAIT' $o.Action 'usage limit waits (not counted as an error)'
+        Assert-Equal 0 $o.ConsecutiveErrors 'limit is not an error'
+        $errors = 0; $missing = 0; $actions = @()
+        foreach ($i in 1..3) {
+            $o = Get-RunOutcome -OutputText 'crashed' -ExitCode 1 -ConsecutiveErrors $errors -ConsecutiveMissingMarkers $missing -Config $cfg
+            $errors = $o.ConsecutiveErrors; $missing = $o.ConsecutiveMissingMarkers; $actions += "$($o.Action):$($o.Minutes)"
+        }
+        Assert-Equal 'WAIT:5,WAIT:5,EXIT:0' ($actions -join ',') 'retries after RetryDelayMinutes, stops at MaxConsecutiveErrors'
+        Assert-Equal 'ERROR_STOP' $o.State 'error stop state'
+        $o = Get-RunOutcome -OutputText "AUTONOMOUS_STATUS: DONE" -ExitCode 1 -ConsecutiveErrors 0 -ConsecutiveMissingMarkers 0 -Config $cfg
+        Assert-Equal 'WAIT' $o.Action 'non-zero exit with a marker is retried'
+        $tokens = $null; $parseErrors = $null
+        [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot '..\autonomous-dev.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+        Assert-Equal 0 @($parseErrors).Count "runner script parses: $($parseErrors -join '; ')"
+        $runner = Get-Content -Raw (Join-Path $PSScriptRoot '..\autonomous-dev.ps1')
+        Assert-True ($runner -match 'Update-WorktreeOwnership[^\r\n]*-PreviousOwned \$ownedBefore') 'runner passes the pre-run manifest'
+        Assert-True ($runner -match 'Get-RunOutcome') 'runner uses Get-RunOutcome'
+        Assert-True ($runner -notmatch 'switch \(\$outcome') 'no switch around loop control'
+    }
+
+    Test-Case '4b. A record re-recorded during a run (carried across a switch) stays autonomous after the run; a later user edit does not' {
+        $repo = New-TestRepo 'rerecord'
+        $before0 = Get-WorktreeSnapshot -ProjectRoot $repo
+        Add-Content -LiteralPath (Join-Path $repo '.autonomous-dev/BLOCKERS.md') -Value 'run 12 record' -Encoding utf8
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $before0 | Out-Null
+        # run 13 starts: the runner snapshots, then prepare-task-branch merges the record and re-records its hash
+        $snapshot = Get-WorktreeSnapshot -ProjectRoot $repo
+        $ownedBefore = Read-WorktreeOwnership -ProjectRoot $repo
+        Add-Content -LiteralPath (Join-Path $repo '.autonomous-dev/BLOCKERS.md') -Value 'merged from main' -Encoding utf8
+        Set-WorktreeOwnershipEntries -ProjectRoot $repo -Paths @('.autonomous-dev/BLOCKERS.md')
+        $owned = Update-WorktreeOwnership -ProjectRoot $repo -Before $snapshot -PreviousOwned $ownedBefore
+        Assert-True ($owned.Contains('.autonomous-dev/BLOCKERS.md')) 'still owned with -PreviousOwned'
+        Assert-Equal 'AUTONOMOUS_RECORDS_ONLY' (Get-WorktreeClassification -ProjectRoot $repo).State 'next run is not blocked'
+        # same flow with an old runner that does not pass -PreviousOwned
+        Add-Content -LiteralPath (Join-Path $repo '.autonomous-dev/BLOCKERS.md') -Value 'merged again' -Encoding utf8
+        $snapshot2 = Get-WorktreeSnapshot -ProjectRoot $repo
+        Set-WorktreeOwnershipEntries -ProjectRoot $repo -Paths @('.autonomous-dev/BLOCKERS.md')
+        Update-WorktreeOwnership -ProjectRoot $repo -Before $snapshot2 | Out-Null
+        Assert-Equal 'AUTONOMOUS_RECORDS_ONLY' (Get-WorktreeClassification -ProjectRoot $repo).State 'kept without -PreviousOwned too'
+        # a user edit afterwards is still protected
+        Add-Content -LiteralPath (Join-Path $repo '.autonomous-dev/BLOCKERS.md') -Value 'user note' -Encoding utf8
+        Assert-Equal 'USER_CHANGES' (Get-WorktreeClassification -ProjectRoot $repo).State 'user edit still protected'
     }
 
     # 6. Protection unverifiable -> safe stop

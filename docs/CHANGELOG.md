@@ -135,3 +135,7 @@
 
 ## 2026-12-10 - T-011
 - 品質検証: Playwright E2E（`e2e/`、18件）とaxe-core検査を追加。`docs/10_test_plan.md`・`docs/records/test_results.md`を更新。
+
+## 2026-12-10 - T-030
+- 自律ランナー停止（2026-12-10 17:20以降）の原因修正: run中に持ち越した自律記録の所有をrun後に外していた不具合、LF/CRLF混在で`--union`がTASKS.mdを重複させた不具合、mainと競合したPRから回復できない問題（T-011-BLOCK-003）。
+- `prepare-task-branch`がmainより遅れたタスクブランチを`-N`へ再構築（固有コミットを再適用）、`publish-pr.ps1`が置き換え元PRをclose。run結果の判定を`Get-RunOutcome`へ分離しテスト可能にした。回帰テストAR-4b・4c・5i（更新）・5m〜5q（38件）。docs/16 §15.3・15.4、docs/10、ADR-011追補。

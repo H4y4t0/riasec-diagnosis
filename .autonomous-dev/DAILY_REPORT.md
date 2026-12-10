@@ -261,3 +261,10 @@
 - 原因: PR #36がmain（T-029）と`DAILY_REPORT.md`で競合し、merge・force push禁止のため自律ランナーが停止（T-011-BLOCK-003）。
 - 対応: T-030の再構築処理で`autonomous/T-011-quality-a11y-privacy-2`を作成（2コミット再適用）。旧ブランチは不変、PR #36は置き換えとしてclose。
 - テスト: tsc・lint・Vitest 91・build・Playwright 18・validate_project すべてPass。
+
+## 2026-12-10 T-030 自律ランナー停止の原因修正
+- 作業ID: T-030（`autonomous/T-030-runner-stall-recovery-2`）
+- 原因: run中に持ち越した自律記録の所有をrun後に外し`USER_CHANGES`で停止（17:20〜）。同じ持ち越しでTASKS.mdがLF/CRLF混在の`--union`により重複。T-011のPR #36がmainと競合し回復不能。
+- 確認できた動作（今日のログ）: DONE後の次セッション即開始（08:00/08:03/08:06の3回DONE→次run）、STOP_BLOCKED後の60分ごとの再確認（run 4〜13）。エラー時の再試行は今日の発生なし→`Get-RunOutcome`の回帰テストで確認。Task Schedulerは30分ごとに起動し、実行中ならIgnoreNew（0x800710E0）。
+- テスト: ランナー回帰テスト38件Pass。
+- 未解決: なし（人手が必要なのはClaude/gh認証が失効した場合の手動ログインのみ。ランナーはexitし次のトリガーで再確認する）。
