@@ -74,7 +74,7 @@
 - `--dangerously-skip-permissions`やbypassPermissionsを使わない。危険操作がブロックされたら回避せずBLOCKERSに残す。
 
 - ランタイム状態（`.autonomous-dev/RUN_STATE.md`・`RUN_COUNTER.json`・`RUNNING.lock`・`STOP`・`RUNNER_EVENTS.md`・`WORKTREE_OWNERSHIP.json`・`logs/*`）とPC固有設定`autonomous/config.local.psd1`はGit管理外。stage/commitしない。共通設定`autonomous/config.psd1`はPC固有値のために編集しない（ADR-011）。
-- 作業前の変更確認は`autonomous/worktree-status.ps1`、タスクブランチ遷移は`autonomous/prepare-task-branch.ps1`、main保護ルール確認は`autonomous/check-main-protection.ps1`を使う。`USER_CHANGES`は保護して停止し、現在ブランチが`autonomous/bootstrap-ci`等であることだけを停止理由にしない。保護ルールが`VERIFIED`でなければmergeしない（権限不足を成功扱いにしない）。
+- 作業前の変更確認は`autonomous/worktree-status.ps1`、タスクブランチ遷移は`autonomous/prepare-task-branch.ps1`、main保護ルール確認は`autonomous/check-main-protection.ps1`を使う。自律ランナーはランナー専用worktree（既定`<プロジェクト>-autonomous`、docs/16 §15.6）で動き、利用者の作業ツリーの変更では止まらない。専用worktreeに自律所有でない変更があれば破棄せず隔離して継続する。対話セッション・利用者は専用worktreeを編集しない。`USER_CHANGES`は保護して停止し、現在ブランチが`autonomous/bootstrap-ci`等であることだけを停止理由にしない。保護ルールが`VERIFIED`でなければmergeしない（権限不足を成功扱いにしない）。
 
 - 自律ランナーの初回設定では`autonomous/setup-check.ps1`を最初に実行し、PowerShell 7・Claude CLIの最低バージョン・サブスクリプションOAuth認証・`ANTHROPIC_API_KEY`の不在・Gitのclean状態を確認する。
 

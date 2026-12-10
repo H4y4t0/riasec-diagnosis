@@ -19,6 +19,10 @@
     MaxConsecutiveErrors = 3
     RecheckMinutes = 60
 
+    # Dedicated runner worktree (T-034). Empty = sibling folder "<project folder>-autonomous". Claude runs only there,
+    # so changes in the user's tree (editor, next dev, manual edits) never block the runner.
+    RunnerWorktree = ''
+
     # Local logs are kept outside Git.
     LogRetentionDays = 14
     ScheduledTaskName = 'MU-Autonomous-Dev'

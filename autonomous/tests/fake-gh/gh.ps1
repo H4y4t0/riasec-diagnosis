@@ -13,6 +13,7 @@ $forbidden = "{`"message`":`"Resource not accessible by integration`",`"status`"
 
 if ($call -match '^auth status') { exit 0 }
 if ($call -match '^run list') { '[]'; exit 0 }
+if ($call -match '^repo view') { '{"defaultBranchRef":{"name":"main"}}'; exit 0 }
 # FAKE_GH_OPEN="branch=number;..." lists open PRs by head branch (used for superseded-PR closing).
 if ($call -match '^pr list --state open --head (\S+)') {
     $b = $Matches[1]

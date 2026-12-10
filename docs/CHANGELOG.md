@@ -148,3 +148,7 @@
 
 ## 2026-12-10 - T-033
 - A（ネコ）の基準画像を利用者指定の`riasec-cat-color-corrected-reference.png`へ差し替え、Aの透過PNG（cutout・primary）とOGPを再生成。色味・輪郭線・表情・ポーズ・筆は変更なし（残した画素は原本と完全一致、縁の半透明も保持）。他5体はバイト一致で不変（テストで固定）。`extract_characters.mjs`に`ONLY`指定と`keepEdgeFringe`を追加。素材台帳・docs/18 §8を更新。LC-006は別管理のまま。
+
+## 2026-12-11 - T-034
+- 自律ランナー停止（2026-12-11 08:00、利用者ツリーで`next dev`が生成した`AGENTS.md`を利用者変更と判定）の恒久対策: Claude runをランナー専用worktree（既定`<プロジェクト>-autonomous`）で実行し、利用者ツリーの変更では止まらないようにした。専用worktreeの想定外の変更は保持したまま隔離して継続。ランナーコードは`origin/main`から取り出して実行し、更新時は自動で再起動。タスクブランチが別worktreeでチェックアウト中なら`-N`へ再構築。Next.jsが生成する`AGENTS.md`をコミット。
+- 回帰テストAR-8a〜8h（46件）。docs/16 §15.3・§15.6、docs/10、ADR-011追補、CLAUDE.md §9。
