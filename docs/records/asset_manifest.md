@@ -72,5 +72,18 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 2026-12-08の矩形クロップ（`riasec-{x}-crop.png`、旧Aの猫を含む）と`scripts/crop_characters.mjs`は削除した（Git履歴に残る）。テスト`src/lib/card/characterAssets.test.ts`で再混入を防ぐ。
 - 既存の基準画像`riasec-six-characters-provisional.png`は未変更（旧Aの猫を含むが、派生素材には使わない）。
 
+## 2026-12-10 Aの基準画像の差し替え（T-033・暫定）
+| ファイル | 元 | 加工 | 状態 |
+|---|---|---|---|
+| `assets/characters/reference/riasec-cat-color-corrected-reference.png` | 利用者提供「riasec_pose_original_colors_transparent.png」（2026-12-10、1536×1024、PNG/RGBA、背景透過済み、約1.5MB、SHA-256 `cd5ab4e2…03424f4`） | なし（原本としてバイト一致で保存・上書き禁止） | Aの現行基準画像。6体を含むシートだがAだけを使う。生成方法・利用条件は未確認 |
+| `assets/characters/source/A/riasec-a-cutout.png` | `riasec-cat-color-corrected-reference.png`（A枠 `[1010,0,526,430]`） | `scripts/extract_characters.mjs`（`ONLY=A`）: 輪郭線色（実測 rgb 140,82,82）で止まる塗りつぶしで床の影・「!!」効果線を透明化、本体に接する半透明の縁（アルファ1〜199、最大3px）は元のまま保持（`keepEdgeFringe`） | 作業用・暫定 |
+| `public/images/characters/a/riasec-a-primary.png` | 上記cutout（456×414） | 透過PNG（長辺800px以内、拡大なし） | ローカル/プレビュー用。LC-006未解消のため公開不可 |
+| `public/images/ogp.png` | 6体の派生PNG | `scripts/make_ogp.mjs`で再生成（Aの枠だけ変化） | ローカル/プレビュー用。LC-006未解消のため公開不可 |
+
+- 残した画素はすべて基準画像の画素とRGBA完全一致（105,470画素、不一致0）。色調・輪郭線・表情・ポーズ・筆は変更・再生成・色調補正していない。透明にしたのは床の影と離れた「!!」効果線、およびラベル領域外の背景のみ。
+- R/I/S/E/Cの派生PNG・cutoutはバイト一致で不変（テストでSHA-256を固定）。
+- 旧A基準`riasec-six-characters-four-legged-cat.png`（T-021）と`riasec-six-characters-provisional.png`は削除・上書きせず保持。旧Aの派生画像はGit履歴に残る。
+- 権利確認（LC-006: 生成経緯・商用利用条件）は別管理で未解決。
+
 ## OGP画像（T-024）
 - `public/images/ogp.png`（1200×630）: `scripts/make_ogp.mjs`が6体の派生PNGとサービス名「RIASEC診断」を合成。キャラクターはLC-006未解消のため公開不可（ローカル/プレビュー用）。結果コード・スコアは含まない。

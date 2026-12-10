@@ -165,6 +165,7 @@ Status: 利用者承認済みの改修方針（D1〜D10、2026-12-09）。画面
 - 公開用派生素材: `public/images/characters/{r,i,a,s,e,c}/riasec-{x}-primary.png`（透過PNG、長辺最大800px）。作業用: `assets/characters/source/{X}/`。
 - 素材台帳（`docs/records/asset_manifest.md`）に出典（利用者提供）、生成方法（未確認）、加工内容、日付を記録する。LC-006（キャラクター画像の生成経緯・商用利用条件）は未解決のまま公開しない（2026-12-10訂正: 旧表記LC-001は誤り）。
 - 古いAの素材が参照されていないことをテストで確認する。
+- 2026-12-10（T-033）: Aの基準画像を利用者指定の`assets/characters/reference/riasec-cat-color-corrected-reference.png`（利用者提供の透過PNG、6体シートのA枠のみ使用）へ差し替えた。色味・輪郭線・表情・ポーズ・小物は変更・再生成・色調補正しない（残した画素は原本と完全一致）。他5体は不変（SHA-256をテストで固定）。旧基準画像2点は保持。LC-006は別管理。
 - 実装（2026-12-09）: `scripts/extract_characters.mjs`で生成。テストは`src/lib/card/characterAssets.test.ts`（RGBA・長辺800px以内・角が透明・旧クロップ不在）。
 
 ## 9. プライバシー（変更なし・追加点）

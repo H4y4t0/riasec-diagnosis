@@ -241,7 +241,14 @@
 
 ### T-032 LC-003 クローズ記録
 - Priority: P0
-- Status: IN_PROGRESS（PR merge後にDONE）
+- Status: DONE（2026-12-10 PR #41、`16d9b38`）
 - Branch: `autonomous/T-032-lc003-closure-record`
 - Scope: 本調査（LC-001のO*NET比較、VRT・SDSの公式公開情報）と利用者の制作経緯の申告に基づきLC-003をCLOSED。未比較範囲・非保証を残す。他のLC・公開ゲートは変えない
 - Acceptance: 記録ファイル、docs/15・T-012レビュー更新、validate Pass
+
+### T-033 A（ネコ）画像の差し替え
+- Priority: P0
+- Status: IN_PROGRESS（PR merge後にDONE）
+- Branch: `autonomous/T-033-cat-image-replacement`
+- Scope: 利用者指定の`assets/characters/reference/riasec-cat-color-corrected-reference.png`をAの基準画像とし、Aの派生画像・OGPを再生成。色味・輪郭線・表情・ポーズ・小物を変えない。他5体は一切変えない。原本と履歴を保持、素材台帳を更新。LC-006は別管理
+- Acceptance: 残した画素が原本と完全一致、他5体のハッシュ不変、アプリ・結果カード・OGPで表示確認、テストPass
