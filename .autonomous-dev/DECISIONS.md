@@ -87,3 +87,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D041 | 2026-12-10 | T-024: OGPは`sharp`（既存の推移的依存、devスクリプトのみ）で`scripts/make_ogp.mjs`が生成する静的PNG1枚。カードの縦配置は純粋関数`computeCardLayout`にして下端余白をテスト可能にした。X/LINE共有は`window.location.origin`のトップURLと固定文のみ（結果コード・スコアは含めない） | docs/18 §7 |
 
 | MU-D042 | 2026-12-10 | T-028: タスクブランチの全参照がorigin/mainより古い祖先（固有コミット0）なら古いブランチとして再開しない（origin/mainと同位置は再開）。mainが別worktreeでチェックアウト済みならローカルmain更新を省略。自律所有の未コミットファイルは`git merge-file`の3-way mergeで持ち越し、衝突時は何も変えず停止。古いブランチは削除・変更しない | T-011-BLOCK-001の再発防止。ADR-011追補 |
+
+| MU-D043 | 2026-12-10 | T-011: E2EはPlaywright（devのみ）で、端末のMicrosoft Edge（channel=msedge）を使いブラウザーDLを避ける。a11yは既存の推移的依存axe-coreを直接注入し追加依存を増やさない。`out/`を自前の静的サーバーで配信。CI組込は導入方針未決のため見送り（`PW_CHANNEL`で変更可） | 依存最小化（CLAUDE.md §6） |

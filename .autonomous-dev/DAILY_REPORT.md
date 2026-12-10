@@ -241,3 +241,11 @@
 - ブートストラップ: worktree対応だけを先に修正し所有manifestへ自律変更として登録、回帰テスト（25件Pass）後に修正済み`prepare-task-branch.ps1 -TaskId T-028 -Slug prepare-branch-recovery`で`CREATED`（HEAD=origin/main `84a260e`、変更2件を`CARRIED_CHANGE`で持ち越し）。
 - 事前確認: 実際のBLOCKERS.md（fae975b→origin/mainでT-022-BLOCK-001を末尾に追記、作業コピーはT-011-BLOCK-001を末尾に追記）を一時ファイルで3-way mergeすると通常は衝突するため、自律記録だけ`--union`とした（再試行で衝突0、両記録を保持）。
 - 変更: `AutonomousCommon.ps1`（古いブランチ判定、別worktreeのmain、`Invoke-SwitchCarryingOwned`）、`prepare-task-branch.ps1`、`run-tests.ps1`（AR-5e〜5k）、docs/16・10・11、CHANGELOG、DECISIONS（MU-D042）、TASKS、BLOCKERS（Active一覧にT-011-BLOCK-001）、PROGRESS。
+
+## 2026-12-10 T-011 品質・アクセシビリティ・プライバシー検証
+- 作業ID: T-011（`autonomous/T-011-quality-a11y-privacy`）
+- 範囲/受け入れ基準: Playwright導入、E2E主要シナリオ、axe（コントラスト含む）、360px横スクロール、外部通信/Cookie/送信0、依存監査、`out/`容量。重大問題は解消、未実施はPassにしない。
+- 変更: `@playwright/test`（devのみ）、`playwright.config.ts`（Edge channel、ブラウザーDL不要）、`e2e/`（serve-out.mjs・helpers・flow.spec・quality.spec）、`vitest.config.ts`（e2e除外）、`package.json`（`test:e2e`）、docs/10・records/test_results・CHANGELOG。アプリコード変更なし。
+- テスト: Playwright 18 passed、Vitest 91、lint/typecheck/build、`npm audit --omit=dev` 0件、validate_project Pass。`out/`約13.4MB。重大な指摘なし（axe違反0、外部通信0、Cookie0）。
+- 未実施: Firefox/Safari・実機、200%拡大、スクリーンリーダー、カード画像の目視、Web Share実機、CIへのE2E組込（ブラウザー導入方針が未決）。
+- 未解決: 上記未実施項目は公開前チェック（T-013）で人手確認。
