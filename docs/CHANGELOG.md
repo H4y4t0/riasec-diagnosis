@@ -145,3 +145,6 @@
 
 ## 2026-12-10 - T-032
 - LC-003を利用者判断済みとしてCLOSED。記録`.autonomous-dev/reviews/rights/LC-003_content_derivation.md`（確認範囲: O*NET公開60項目=LC-001、VRT・SDS=公式公開情報、サイトの図表・素材の検索。利用者申告: 36問・結果説明30件の独自作成。未比較範囲と非保証を明記）。`docs/15`（表・§8.4）、T-012レビューを更新。LC-004〜LC-008・公開ゲートは不変。
+
+## 2026-12-10 - T-033
+- A（ネコ）の基準画像を利用者指定の`riasec-cat-color-corrected-reference.png`へ差し替え、Aの透過PNG（cutout・primary）とOGPを再生成。色味・輪郭線・表情・ポーズ・筆は変更なし（残した画素は原本と完全一致、縁の半透明も保持）。他5体はバイト一致で不変（テストで固定）。`extract_characters.mjs`に`ONLY`指定と`keepEdgeFringe`を追加。素材台帳・docs/18 §8を更新。LC-006は別管理のまま。

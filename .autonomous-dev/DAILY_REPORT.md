@@ -280,3 +280,11 @@
 - 変更: LC-003記録（新規）、docs/15（表・§8.4）、T-012レビュー、CHANGELOG。`src/`・`public/`に既存検査の名称・図表・素材がないことを検索で確認。
 - テスト: validate_project Pass（文書のみの変更）。
 - 未解決: なし。LC-004〜LC-008・公開ゲートは不変。
+
+## 2026-12-10 T-033 A（ネコ）画像の差し替え
+- 作業ID: T-033（`autonomous/T-033-cat-image-replacement`）
+- 入力: 指定パス`assets/characters/reference/riasec-cat-color-corrected-reference.png`は未配置だったため、利用者が添付した`riasec_pose_original_colors_transparent.png`（SHA-256 `cd5ab4e2…`）をバイト一致で指定パスへ保存。6体シート（透過）のためA枠だけを使用。
+- 変更: `extract_characters.mjs`（A→新基準、輪郭線色を実測値へ、`ONLY`指定、`keepEdgeFringe`）、Aのcutout・primary、OGP、`characterAssets.test.ts`（原本ハッシュ・他5体ハッシュ固定）、素材台帳、docs/18 §8、CHANGELOG。
+- 検証: 残した画素105,470が原本とRGBA完全一致（不一致0）。透明化は床の影・「!!」効果線のみ（縁の半透明は保持）。他5体のcutout・primaryはバイト一致。結果画面（AS、390px）・保存した共有カードPNG・OGP・タイプ紹介を目視確認。足元の下端は原画で影と接しているため平らになる（T-021と同じ、原画由来）。
+- テスト: tsc・lint Pass、Vitest 98件Pass、build Pass、Playwright 23件Pass、validate_project Pass。
+- 未解決: LC-006（キャラクター画像の生成経緯・商用利用条件）は別管理で未解決。公開ゲートは閉じたまま。

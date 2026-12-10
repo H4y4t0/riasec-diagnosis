@@ -2,11 +2,11 @@
 
 - Project: RIASEC診断
 - Updated: 2026-12-10（T-030 対話セッション）
-- Main: `98efdfb`（T-031 PR #40まで反映）
+- Main: `16d9b38`（T-032 PR #41まで反映）
 - 自律ランナー: Task Scheduler `MU-Autonomous-Dev`（08:00〜22:00、30分ごとのトリガー、実行中は新規起動を無視）。2026-12-10 08:00起動のランナー（PID 1664）が実行中で、全タスクがブロック中のため待機（次回確認 09:10）。T-011-BLOCK-001の解消後にT-011へ進む見込み
 - GitHub: `autonomous/*`のpushとPR経由のsquash mergeを`publish-pr.ps1`/`merge-approved-pr.ps1`で実施（利用者許可済み）。main保護ルールはVERIFIED
-- Completed: T-000〜T-012、T-014〜T-031（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過PNG、QBank-0.3
-- Active: T-032（LC-003クローズ記録）。次: T-033（A/ネコ画像の差し替え）
+- Completed: T-000〜T-012、T-014〜T-032（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過PNG、QBank-0.3
+- Active: T-033（A/ネコ画像の差し替え）
 - Next: T-011の実装（Playwright、a11y、外部通信検証、依存監査、`out/`容量確認）を自律ランナーが次回確認時（09:10）から実施する見込み
 - Blocked: T-013（公開準備、人手判断）。T-011-BLOCK-001〜003、RUNNER-STALL-20261210はCLOSED
 - Release gate: CLOSED（LC-001〜LC-003は2026-12-10に利用者判断でCLOSED。LC-004〜LC-008未解決。B-001〜B-006）
@@ -36,3 +36,8 @@
 ## 2026-12-10 T-032 LC-003 クローズ記録
 - LC-003を利用者判断済みとしてCLOSED。記録`.autonomous-dev/reviews/rights/LC-003_content_derivation.md`。未比較範囲（VRT・SDSの有償・非公開資料、O*NETの他の版、結果説明の網羅的比較）と非保証を明記。
 - テスト: 文書のみ。validate_project Pass、`git diff --check`異常なし。
+
+## 2026-12-10 T-033 A（ネコ）画像の差し替え
+- 利用者指定の新基準画像（利用者提供の透過PNG。指定パスに未配置だったため、添付の`riasec_pose_original_colors_transparent.png`をバイト一致で指定パスへ保存）からAだけを切り出し、cutout・primary・OGPを再生成。
+- 検証: 残した画素は原本とRGBA完全一致（不一致0）、縁の半透明を保持、他5体はSHA-256不変。結果画面（390px）・共有カード（保存PNG）・OGP・タイプ紹介で表示を目視確認。
+- テスト: tsc・lint Pass、Vitest 98件Pass、build Pass、Playwright 23件Pass、validate_project Pass。

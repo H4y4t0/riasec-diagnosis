@@ -11,24 +11,30 @@ import sharp from "sharp";
 import { mkdirSync } from "node:fs";
 
 const PROVISIONAL = "assets/characters/reference/riasec-six-characters-provisional.png";
-const FOUR_LEGGED_CAT = "assets/characters/reference/riasec-six-characters-four-legged-cat.png";
+// A（ネコ）の基準画像の履歴: provisional → four-legged-cat（T-021）→ color-corrected（T-033、利用者指定）。旧基準は削除しない。
+// 旧A基準（T-021）: assets/characters/reference/riasec-six-characters-four-legged-cat.png（保持）
+const COLOR_CORRECTED_CAT = "assets/characters/reference/riasec-cat-color-corrected-reference.png";
 
 // box: [left, top, width, height]（ラベル文字を含まない範囲）
 // barrier（塗りつぶしを止める画素）:
 //   lightBg = 白に近い淡い画素（相対輝度 minLum 以上かつ彩度 maxChroma 以下）以外すべて。白背景の基準画像用。
 //             色の付いた輪郭線・塗り・効果線で止まる。効果線は本体とつながらない部品として後で消す。
 //   color   = 色 rgb との距離が max 未満（輪郭線）。透過背景の基準画像用。影や効果線もたどって消える。
+// keepEdgeFringe: 透過済みの基準画像で、本体に接する半透明（アルファ1〜199）の縁画素を元のまま残す（輪郭線のアンチエイリアスを保つ。T-033）
 // keepSeeds: 本体とつながっていないが残す小物（例: フクロウの電球）の点（原寸座標）
 const LIGHT_BG = { mode: "lightBg", minLum: 0.62, maxChroma: 48 };
 const CHARACTERS = [
   { code: "R", src: PROVISIONAL, box: [0, 0, 535, 418], barrier: LIGHT_BG, keepSeeds: [] },
   { code: "I", src: PROVISIONAL, box: [535, 0, 475, 428], barrier: LIGHT_BG, keepSeeds: [] },
-  { code: "A", src: FOUR_LEGGED_CAT, box: [1010, 0, 526, 430], barrier: { mode: "color", rgb: [102, 37, 38], max: 48 }, keepSeeds: [] },
+  // T-033: 利用者指定の新基準画像（6体シート、透過）からAだけを使う。輪郭線の色は新画像の実測値（色調は変更しない）。
+  { code: "A", src: COLOR_CORRECTED_CAT, box: [1010, 0, 526, 430], barrier: { mode: "color", rgb: [140, 82, 82], max: 48 }, keepSeeds: [], keepEdgeFringe: true },
   { code: "S", src: PROVISIONAL, box: [0, 520, 490, 392], barrier: LIGHT_BG, keepSeeds: [] },
   { code: "E", src: PROVISIONAL, box: [490, 520, 515, 392], barrier: LIGHT_BG, keepSeeds: [] },
   { code: "C", src: PROVISIONAL, box: [1005, 520, 531, 392], barrier: LIGHT_BG, keepSeeds: [] },
 ];
 const TRANSPARENT_ALPHA = 128; // 元画像でこれ未満のアルファは背景
+const FRINGE_MAX_ALPHA = 200; // 縁として残す半透明画素のアルファ上限。Aの床の影は不透明（10%点253）なので含まれない
+const FRINGE_RINGS = 3; // keepEdgeFringe で本体から外側へ残す半透明の縁の最大幅（px）
 const MIN_ISLAND = 200; // keepSeeds で残す小物の最小画素数
 const PUBLIC_MAX = 800;
 const PAD = 8;
@@ -93,6 +99,21 @@ async function extract(ch) {
     if (id >= 0 && sizes[id] >= MIN_ISLAND) keep.add(id); else throw new Error(`${ch.code}: keepSeed ${sx},${sy} is not on a kept part`);
   }
   for (let i = 0; i < N; i++) if (!bg[i] && !keep.has(comp[i])) bg[i] = 1;
+  if (ch.keepEdgeFringe) for (let ring = 0; ring < FRINGE_RINGS; ring++) {
+    const fringe = [];
+    for (let i = 0; i < N; i++) {
+      const a = data[i * 4 + 3];
+      if (!bg[i] || a === 0 || a >= FRINGE_MAX_ALPHA) continue;
+      const x = i % w, y = (i - x) / w;
+      let touches = false;
+      for (let dy = -1; dy <= 1 && !touches; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && !bg[ny * w + nx]) { touches = true; break; }
+      }
+      if (touches) fringe.push(i);
+    }
+    for (const i of fringe) bg[i] = 0;
+  }
 
   // 3) 背景を透明にし、前景の外接矩形で切り詰める（前景は元のアルファを保つ）
   const rgba = Buffer.from(data);
@@ -108,7 +129,9 @@ async function extract(ch) {
 }
 
 const previewDir = process.env.PREVIEW_DIR;
-for (const ch of CHARACTERS) {
+// ONLY=A のように指定すると、そのコードだけを再生成する（他のキャラクターの派生画像に触れない。T-033）。
+const only = (process.env.ONLY ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+for (const ch of CHARACTERS.filter((c) => only.length === 0 || only.includes(c.code))) {
   const lc = ch.code.toLowerCase();
   const srcDir = `assets/characters/source/${ch.code}`;
   const pubDir = `public/images/characters/${lc}`;
