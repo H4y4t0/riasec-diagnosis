@@ -91,3 +91,5 @@ Claude Codeはこの表を削除しない。新たな判断は`MU-D014`以降に
 | MU-D043 | 2026-12-10 | T-011: E2EはPlaywright（devのみ）で、端末のMicrosoft Edge（channel=msedge）を使いブラウザーDLを避ける。a11yは既存の推移的依存axe-coreを直接注入し追加依存を増やさない。`out/`を自前の静的サーバーで配信。CI組込は導入方針未決のため見送り（`PW_CHANNEL`で変更可） | 依存最小化（CLAUDE.md §6） |
 
 | MU-D043 | 2026-12-10 | T-030: run前の所有manifestをrun後判定へ渡す。3-way mergeは改行を正規化し、自律記録は純粋な追記同士の衝突だけ両方保持。mainより遅れたタスクブランチは一時worktreeで最新mainへcherry-pickした`-N`ブランチに置き換え、旧PRはclose（merge・force push・ブランチ削除なし）。run結果判定を純粋関数`Get-RunOutcome`へ分離 | RUNNER-STALL-20261210、T-011-BLOCK-003。ADR-011追補 |
+
+| MU-D044 | 2026-12-10 | T-031: 出典・非公式表示は全ページ共通フッター（`SiteShell`）に1か所の定数`THEORY_NOTICE`として表示。利用者指定の文言を改変せず、運営者名・M&Uは付けない。LC-002を利用者判断済みとしてCLOSED | 利用者指示（2026-12-10）。`reviews/rights/LC-002_theory_attribution.md` |

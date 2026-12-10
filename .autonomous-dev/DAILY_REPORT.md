@@ -268,3 +268,9 @@
 - 確認できた動作（今日のログ）: DONE後の次セッション即開始（08:00/08:03/08:06の3回DONE→次run）、STOP_BLOCKED後の60分ごとの再確認（run 4〜13）。エラー時の再試行は今日の発生なし→`Get-RunOutcome`の回帰テストで確認。Task Schedulerは30分ごとに起動し、実行中ならIgnoreNew（0x800710E0）。
 - テスト: ランナー回帰テスト38件Pass。
 - 未解決: なし（人手が必要なのはClaude/gh認証が失効した場合の手動ログインのみ。ランナーはexitし次のトリガーで再確認する）。
+
+## 2026-12-10 T-031 LC-002 出典・非公式表示
+- 作業ID: T-031（`autonomous/T-031-lc002-footer-notice`）
+- 変更: `SiteShell.tsx`（`THEORY_NOTICE`をフッターに表示）、`SiteShell.test.tsx`、`e2e/quality.spec.ts`、docs/15・03・10、CHANGELOG、T-012レビュー、LC-002記録。
+- テスト: tsc・lint・Vitest 93・build・Playwright 23・validate_project Pass。目視（360px/1280px）で折り返し・可読性に問題なし。
+- 未解決: なし。LC-003〜LC-008・公開ゲートは不変。

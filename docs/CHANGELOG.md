@@ -139,3 +139,6 @@
 ## 2026-12-10 - T-030
 - 自律ランナー停止（2026-12-10 17:20以降）の原因修正: run中に持ち越した自律記録の所有をrun後に外していた不具合、LF/CRLF混在で`--union`がTASKS.mdを重複させた不具合、mainと競合したPRから回復できない問題（T-011-BLOCK-003）。
 - `prepare-task-branch`がmainより遅れたタスクブランチを`-N`へ再構築（固有コミットを再適用）、`publish-pr.ps1`が置き換え元PRをclose。run結果の判定を`Get-RunOutcome`へ分離しテスト可能にした。回帰テストAR-4b・4c・5i（更新）・5m〜5q（38件）。docs/16 §15.3・15.4、docs/10、ADR-011追補。
+
+## 2026-12-10 - T-031
+- LC-002を利用者判断済みとしてCLOSED。全ページ共通フッター（`SiteShell`）に利用者指定の出典・非公式表示を追加（運営者名・M&Uなし）。記録`.autonomous-dev/reviews/rights/LC-002_theory_attribution.md`。`docs/15`（表・§8.3）、`docs/03`、`docs/10`（E2E-011）、T-012レビューを更新。LC-003〜LC-008・公開ゲートは不変。
