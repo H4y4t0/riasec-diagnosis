@@ -1,6 +1,7 @@
 // 結果カード(1080×1350)のレイアウト決定。純粋関数。回答明細・個人情報・内部IDは含めない（docs/13 §4）。
-import { COMBO_CONTENT, RESULT_CONTENT } from "../../content/results";
-import { TYPE_DEFINITIONS, type TypeCode } from "../../content/types";
+import { COMBO_CONTENT } from "../../content/results";
+import { TYPE_DEFINITIONS, comboName, type TypeCode } from "../../content/types";
+import { heroArt } from "./heroArt";
 import type { DiagnosisResult } from "../diagnosis/scoring";
 
 export const CARD_WIDTH = 1080;
@@ -17,12 +18,14 @@ export function shareUrl(origin: string, basePath = ""): string {
 
 export interface CardLayout {
   bandHeight: number;
-  primaryImage: { x: number; y: number; w: number; h: number };
-  secondaryCircle: { cx: number; cy: number; r: number };
+  /** ヒーロー（800×800空間の構図をこの正方形へ縮小して描く。heroArt.ts） */
+  hero: { x: number; y: number; size: number };
   codeY: number;
-  titleY: number;
+  nameY: number;
   taglineY: number;
-  namesY: number;
+  chipsY: number; // チップ上端
+  chipHeight: number;
+  legendY: number;
   tieY: number | null;
   scoresTop: number | null;
   scoreRowHeight: number;
@@ -31,18 +34,18 @@ export interface CardLayout {
 }
 
 // 縦の配置を決める純粋関数。スコアなしでも、ありでも、下端に最低CARD_BOTTOM_MARGINを残す。
-export function computeCardLayout(opts: { showScores: boolean; tie: boolean; imageAspect: number }): CardLayout {
-  // 画像の縦横比によらず、高さが上限を超えないよう幅を縮める（下端余白の確保）
-  const maxBox = opts.showScores ? 420 : 560;
-  const imgW = Math.round(Math.min(maxBox, maxBox / opts.imageAspect));
-  const imgH = Math.round(imgW * opts.imageAspect);
-  const imgY = 150;
-  let y = imgY + imgH + 24;
-  const codeY = y + 96;
-  const titleY = codeY + 64;
-  const taglineY = titleY + 50;
-  const namesY = taglineY + 54;
-  y = namesY;
+// キャラクター素材は800×800の正方形（足元の基準線=600/800）。構図の下端（640/800）より下に文字を置く。
+export function computeCardLayout(opts: { showScores: boolean; tie: boolean }): CardLayout {
+  const size = opts.showScores ? 460 : 720;
+  const heroY = 116;
+  const heroBottom = heroY + Math.round(size * 0.8); // 構図の下端（背景円の下端640/800、影の下端630/800）まで
+  const codeY = heroBottom + 100; // 120pxの文字のベースライン
+  const nameY = codeY + 74;
+  const taglineY = nameY + 52;
+  const chipsY = taglineY + 34;
+  const chipHeight = 56;
+  const legendY = chipsY + chipHeight + 40;
+  let y = legendY;
   let tieY: number | null = null;
   if (opts.tie) {
     y += 44;
@@ -57,12 +60,13 @@ export function computeCardLayout(opts: { showScores: boolean; tie: boolean; ima
   const noteY = CARD_HEIGHT - CARD_BOTTOM_MARGIN - 6; // 文字の下端（ディセンダー）まで余白内に収める
   return {
     bandHeight: 24,
-    primaryImage: { x: Math.round((CARD_WIDTH - imgW) / 2), y: imgY, w: imgW, h: imgH },
-    secondaryCircle: { cx: CARD_WIDTH - 170, cy: 250, r: 90 },
+    hero: { x: Math.round((CARD_WIDTH - size) / 2), y: heroY, size },
     codeY,
-    titleY,
+    nameY,
     taglineY,
-    namesY,
+    chipsY,
+    chipHeight,
+    legendY,
     tieY,
     scoresTop,
     scoreRowHeight,
@@ -86,13 +90,16 @@ export function cardFileName(result: DiagnosisResult): string {
 
 export interface CardModel {
   code: string;
-  primary: { code: TypeCode; japanese: string; animal: string };
-  secondary: { code: TypeCode; japanese: string };
+  primary: { code: TypeCode; displayName: string };
+  secondary: { code: TypeCode; displayName: string };
   tieInTopTwo: boolean;
+  /** 組み合わせ名（例: 探究型の実践家。docs/17 §2.1） */
   title: string;
   tagline: string;
+  /** 2位モチーフの説明（カード上の凡例） */
+  motifLegend: string;
   showScores: boolean;
-  rows: { code: TypeCode; japanese: string; rank: number; tied: boolean; score: number }[];
+  rows: { code: TypeCode; displayName: string; rank: number; tied: boolean; score: number }[];
 }
 
 // スコアは既定で載せない（docs/18 §7）。利用者が切り替えた場合だけ showScores=true。
@@ -100,12 +107,13 @@ export function buildCardModel(result: DiagnosisResult, showScores = false): Car
   const d = (c: TypeCode) => TYPE_DEFINITIONS.find((t) => t.code === c)!;
   return {
     code: result.code,
-    primary: { code: result.primaryType, japanese: d(result.primaryType).japanese, animal: d(result.primaryType).animal },
-    secondary: { code: result.secondaryType, japanese: d(result.secondaryType).japanese },
+    primary: { code: result.primaryType, displayName: d(result.primaryType).displayName },
+    secondary: { code: result.secondaryType, displayName: d(result.secondaryType).displayName },
     tieInTopTwo: result.tieInTopTwo,
-    title: RESULT_CONTENT[result.code]?.title ?? "",
+    title: comboName(result.code),
     tagline: COMBO_CONTENT[result.code]?.tagline ?? "",
+    motifLegend: heroArt(result.primaryType, result.secondaryType).secondaryLabel,
     showScores,
-    rows: result.ranking.map((r) => ({ code: r.code, japanese: d(r.code).japanese, rank: r.rank, tied: r.tied, score: r.score })),
+    rows: result.ranking.map((r) => ({ code: r.code, displayName: d(r.code).displayName, rank: r.rank, tied: r.tied, score: r.score })),
   };
 }
