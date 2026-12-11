@@ -255,7 +255,7 @@
 
 ### T-034 自律ランナーの恒久的な停止対策（専用worktree・コード自動更新）
 - Priority: P0
-- Status: IN_PROGRESS（PR merge後にDONE）
+- Status: DONE（2026-12-11 PR #44、`da1e2bd`）
 - Branch: `autonomous/T-034-dedicated-runner-worktree`
 - Scope: 2026-12-11 08:00の停止（利用者ツリーの`AGENTS.md`）の原因対応と、共有ツリー設計の恒久対策。専用worktree、隔離による継続、origin/mainのランナーコード実行と更新時再起動、別worktreeのブランチの再構築、`AGENTS.md`のコミット
 - Acceptance: 回帰テスト（E2E含む）全Pass、PRの`quality` Pass、実機でランナーが専用worktreeでrunを開始
