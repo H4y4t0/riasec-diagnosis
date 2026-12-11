@@ -276,7 +276,7 @@
 
 ### T-037 LC-004〜LC-007の利用者判断によるクローズ記録（対話）
 - Priority: P1
-- Status: IN_PROGRESS（対話セッション）
+- Status: DONE（2026-12-11 PR #48。merge後のmainコミットはgit logで確認）
 - Branch: `autonomous/T-037-lc004-007-user-closure`
 - Scope: LC-004（J-PlatPat検索結果の記録と残存リスク受容）、LC-005（先行商標・指定役務の記録、学術名称とブランドの区別、残存リスク受容）、LC-006・LC-007（ChatGPT生成物の利用条件・生成経緯の記録、商用利用の利用者判断）をCLOSED。LC-008・B-003（設立時の商号調査）・B-004〜B-006・公開ゲートは変更しない
 - Acceptance: 各記録に確認範囲・未確認事項・利用者判断・法的保証でない旨を明記。docs/15・BLOCKERS・TASKS等に矛盾なし。validate_project Pass
