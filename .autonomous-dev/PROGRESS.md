@@ -1,15 +1,15 @@
 # PROGRESS
 
 - Project: RIASEC診断
-- Updated: 2026-12-11（T-036 対話セッション）
-- Main: `9aedd96`（T-035 PR #46まで反映）
+- Updated: 2026-12-11（T-037 対話セッション）
+- Main: `6c3f71b`（T-036 PR #47まで反映）
 - 自律ランナー: Task Scheduler `MU-Autonomous-Dev`（08:00〜22:00、30分ごとのトリガー、実行中は新規起動を無視）。T-034（PR #44）以降はランナー専用worktree（既定`C:/work/riasec-diagnosis-autonomous`）でorigin/mainのランナーコードを実行する（docs/16 §15.6）。2026-12-11 09:03時点は自律実行可能なタスクがなく待機（残りはT-013のみ）。T-035/T-036は対話セッションで実施
 - GitHub: `autonomous/*`のpushとPR経由のsquash mergeを`publish-pr.ps1`/`merge-approved-pr.ps1`で実施（利用者許可済み）。main保護ルールはVERIFIED
 - Completed: T-000〜T-012、T-014〜T-036（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過、E2E・品質検証（T-011、PR #38）、結果画面の1位キャラクター＋2位モチーフ（T-035）
-- Active: なし
-- Next: LC-004の人手作業（J-PlatPat検索、弁理士確認、設立時の商号調査）。自律ランナーが着手できるタスクはT-013（人手判断）以外になし
+- Active: T-037（LC-004〜LC-007の利用者判断クローズ記録、対話）
+- Next: 公開前に残るのはLC-008（表示の法務レビュー）、B-003（設立時の商号調査）、B-004〜B-006、T-013（公開準備、人手判断）。自律ランナーが着手できるタスクはなし
 - Blocked: T-013（公開準備、人手判断）。T-011-BLOCK-001〜003、RUNNER-STALL-20261210はCLOSED
-- Release gate: CLOSED（LC-001〜LC-003は2026-12-10に利用者判断でCLOSED。LC-004は2026-12-11調査でOPEN（類似図形商標「MU」を確認、専門家確認が必要）。LC-005〜LC-008未解決。B-001〜B-006）
+- Release gate: CLOSED（LC-001〜LC-007は利用者判断でCLOSED: LC-001〜003は2026-12-10、LC-004〜007は2026-12-11。いずれも法的保証ではない。LC-008未解決、B-003（商号調査のみ）・B-004〜B-006 OPEN）
 - Human review: 毎朝にPROGRESS/DAILY_REPORT/BLOCKERS/差分を確認
 
 ## フェーズ進捗（docs/12）
@@ -55,3 +55,7 @@
 - 商号: 商業登記法27条・会社法8条を原文確認、既存4社の所在地が異なるとの利用者回答を記録。設立予定地未確定のため正式調査は設立時。
 - ロゴ: WIPO Global Brand Databaseに原本PNGをアップロードして画像検索。図形商標「MU」（MU Research Institute AB、国際登録1673418、日本登録2023-12-08、第35類、称呼エムユウ）を確認。
 - J-PlatPatはメンテナンス中で未実施。LC-004はOPEN（専門家確認）。記録: `.autonomous-dev/reviews/rights/LC-004_m_u_name_and_logo_clearance.md`。
+
+## 2026-12-11 T-037 LC-004〜LC-007の利用者判断によるクローズ記録（対話セッション）
+- LC-004: 利用者提出のJ-PlatPat検索結果を記録し、残存リスク受容でCLOSED。LC-005: 先行商標 第5093895号・第5093896号（株式会社リアセック）と指定役務の近接性を記録し、サイト名維持・残存リスク受容でCLOSED。LC-006・LC-007: ChatGPT生成物（利用者申告、2ファイルでOpenAI署名のC2PA情報を確認）とOpenAI利用条件を記録し、商用利用の利用者判断でCLOSED。
+- B-001・B-002 CLOSED、B-003は設立時の商号調査のみ残してOPEN。公開ゲートは閉じたまま。

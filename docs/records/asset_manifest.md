@@ -97,3 +97,8 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 置き換えた旧表示用PNG（非正方形、T-021〜T-033）はGit履歴にのみ残し、表示素材として再混入させない（テストで旧SHA-256を拒否）。
 - OGP（`public/images/ogp.png`）は再生成していない。
 - 2位タイプのモチーフ（アイコン18種）は本プロジェクトで独自に描いた単純な線画（`src/lib/card/heroArt.ts`のパスデータ）。外部アイコン素材・フォントアイコンは使っていない。
+
+## 2026-12-11 権利ゲートの更新（T-037）
+- LC-006（キャラクター画像）・LC-007（M&Uロゴ）は、ChatGPTでプロンプトから生成したとの利用者申告とOpenAI利用条件を記録し、利用者が商用利用を判断したためCLOSED（`.autonomous-dev/reviews/rights/LC-006_character_images.md`、`LC-007_mu_logo.md`）。第三者権利の非侵害の法的保証ではない。
+- 生成情報の確認: `riasec-six-characters-four-legged-cat.png`と`MU_logo_upscale_candidate.png`にOpenAI署名のC2PA情報（ChatGPT／gpt-image、trainedAlgorithmicMedia）がある（文字列確認のみ）。他の基準画像・ロゴ原本には生成元の埋め込み情報はない。
+- 上記の過去の行にある「LC-006未解消のため公開不可」は当時の記録。LC-006はCLOSEDになったが、公開ゲート全体（LC-008、B-004〜B-006）が閉じているため、公開は引き続き行わない。`MU_logo_upscale_candidate.png`の正式採用は未承認のまま。

@@ -25,3 +25,8 @@
 ## 3. 結論
 - AIで完了できる範囲は整理まで。LC-001〜LC-003は2026-12-10に利用者判断済みとしてCLOSED（法的保証ではない）。LC-004〜LC-008は未完了のまま、公開ゲートは**CLOSED**を維持する。
 - 人手が必要な作業は上表の「次の人手作業」。ローカル開発（T-009〜T-011）は継続可能。
+
+## 2026-12-11 追記（T-036・T-037）
+- LC-004・LC-005: 利用者判断による残存リスク受容でCLOSED（`rights/LC-004_m_u_name_and_logo_clearance.md`、`rights/LC-005_riasec_service_name.md`）。
+- LC-006・LC-007: ChatGPT生成物の利用条件と生成経緯を確認し、利用者が商用利用を判断したためCLOSED（`rights/LC-006_character_images.md`、`rights/LC-007_mu_logo.md`）。
+- いずれも法的保証ではない。LC-008は未完了で、公開ゲートはCLOSEDを維持する。上表の「未完了」はT-012時点の記録として残す。
