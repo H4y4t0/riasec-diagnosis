@@ -299,3 +299,7 @@
 - 原因: RUNNER-STALL-20261211（BLOCKERS参照）。
 - 変更: `AutonomousCommon.ps1`（`Get-RunnerWorktreePath`、`Initialize-RunnerWorktree`、隔離、`Initialize-RunnerDependencies`、`Install-RunnerCode`、別worktreeのブランチ再構築）、`autonomous-dev.ps1`（ランチャー、専用worktreeでのrun、更新時再起動、準備失敗の再試行）、`status.ps1`、`config.psd1`（`RunnerWorktree`）、テスト、`AGENTS.md`、docs/16・10・11、CLAUDE.md。
 - テスト: ランナー回帰テスト46件Pass。
+
+## 2026-12-11 T-034 完了記録
+- PR #44（`da1e2bd`）のmergeを確認し、TASKS/PROGRESSのT-034をDONEへ更新（記録のみ）。残タスクはT-013（BLOCKED、人手判断）のみ。
+- テスト: 文書のみ。
