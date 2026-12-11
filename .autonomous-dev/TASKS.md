@@ -262,13 +262,14 @@
 
 ### T-035 診断・結果画面・キャラクター素材の表示改善（対話）
 - Priority: P1
-- Status: IN_PROGRESS（対話セッション）
+- Status: DONE（2026-12-11 PR #46、`9aedd96`）
 - Branch: `autonomous/T-035-result-character-display`
 - Scope: 回答中のキャラクター非表示、6体の表示用PNGの800×800正方形統一、結果画面・共有カードの1位メイン/2位モチーフ表現、タイプ表示名の名詞化と30コードの組み合わせ名（docs/17 §2.1、docs/18 §6.3・§8）
 - Acceptance: Vitest・Playwright・lint・typecheck・build・validate_project Pass、30コードの結果画面（360px/1280px）と共有カードの目視確認、PRの`quality` Pass
 
 ### T-036 LC-004 M&Uの商号・商標調査（対話）
 - Priority: P1
-- Status: TODO（対話セッションで実施。ランナーは着手しない）
+- Status: DONE（調査記録を作成。LC-004はOPEN: 専門家確認・J-PlatPat検索が人手作業として残る。BLOCKERS参照）
+- Branch: `autonomous/T-036-lc004-mu-clearance`
 - Scope: M&U維持方針（利用者決定済み）を前提に、商号（法務省資料・商業登記法27条）、文字商標（J-PlatPat、候補5741249/5687845/4679154/7000656）、ロゴ図形商標（WIPO Global Brand Databaseの画像検索、図形等分類）を調査し、`.autonomous-dev/reviews/rights/LC-004_m_u_name_and_logo_clearance.md`に記録。LC-005・LC-007は別項目としてOPEN維持
 - Acceptance: 実施済み/未実施の調査を区別して記録。重大な懸念がなければ残存リスクを明記してLC-004をCLOSED、あればOPENのまま専門家確認事項を記録
