@@ -269,7 +269,14 @@
 
 ### T-036 LC-004 M&Uの商号・商標調査（対話）
 - Priority: P1
-- Status: DONE（調査記録を作成。LC-004はOPEN: 専門家確認・J-PlatPat検索が人手作業として残る。BLOCKERS参照）
+- Status: DONE（2026-12-11 PR #47、`6c3f71b`。調査記録の作成タスク。LC-004は同日T-037で利用者判断による残存リスク受容としてCLOSED）
 - Branch: `autonomous/T-036-lc004-mu-clearance`
 - Scope: M&U維持方針（利用者決定済み）を前提に、商号（法務省資料・商業登記法27条）、文字商標（J-PlatPat、候補5741249/5687845/4679154/7000656）、ロゴ図形商標（WIPO Global Brand Databaseの画像検索、図形等分類）を調査し、`.autonomous-dev/reviews/rights/LC-004_m_u_name_and_logo_clearance.md`に記録。LC-005・LC-007は別項目としてOPEN維持
 - Acceptance: 実施済み/未実施の調査を区別して記録。重大な懸念がなければ残存リスクを明記してLC-004をCLOSED、あればOPENのまま専門家確認事項を記録
+
+### T-037 LC-004〜LC-007の利用者判断によるクローズ記録（対話）
+- Priority: P1
+- Status: DONE（2026-12-11 PR #48。merge後のmainコミットはgit logで確認）
+- Branch: `autonomous/T-037-lc004-007-user-closure`
+- Scope: LC-004（J-PlatPat検索結果の記録と残存リスク受容）、LC-005（先行商標・指定役務の記録、学術名称とブランドの区別、残存リスク受容）、LC-006・LC-007（ChatGPT生成物の利用条件・生成経緯の記録、商用利用の利用者判断）をCLOSED。LC-008・B-003（設立時の商号調査）・B-004〜B-006・公開ゲートは変更しない
+- Acceptance: 各記録に確認範囲・未確認事項・利用者判断・法的保証でない旨を明記。docs/15・BLOCKERS・TASKS等に矛盾なし。validate_project Pass

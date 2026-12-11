@@ -36,6 +36,8 @@
 | REF-024 | e-Gov 法令API「会社法」第8条（平成十七年法律第八十六号） https://laws.e-gov.go.jp/api/1/articles;lawNum=平成十七年法律第八十六号;article=8 | 他の会社と誤認させる名称・商号の使用禁止（LC-004） | 不正の目的が要件。個別判断は専門家。 |
 | REF-025 | WIPO Global Brand Database https://branddb.wipo.int/ （Find by brand logo、国際登録1673418 / JP 2022-360834の詳細） | M&Uロゴの画像検索と類似図形商標の確認（LC-004） | WIPOは正確性・網羅性を保証しない。日本の権利状態はJ-PlatPatで確認する。 |
 | REF-026 | 法務省「商号の登記」関連ページ https://www.moj.go.jp/MINJI/minji06_00076.html | 商号調査の公式説明（LC-004） | 2026-12-11は自動アクセスが403で内容未確認。人が確認する。 |
+| REF-027 | OpenAI Terms of Use https://openai.com/policies/terms-of-use/ （Published/Effective 2026-01-01。https://platform.openai.com/terms-of-use/ から転送） | ChatGPT生成物（キャラクター画像・M&Uロゴ）の所有・利用条件（LC-006・LC-007） | Outputの所有は適用法令の許す範囲。一意性・第三者権利の非侵害は保証されない。商用利用の明示規定なし。Service Terms等は未参照。 |
+| REF-028 | J-PlatPat検索結果（利用者提出、2026-12-11。M&U関連の検索結果一覧PDF 9件、RIASEC／リアセックの検索結果一覧・登録詳細PDF） | LC-004・LC-005の先行商標の記録 | PDFはリポジトリ外で利用者が保管。記録は利用者が提示した内容から確認できた範囲。 |
 | REF-013 | 特許庁「商標を検索してみましょう」 https://www.jpo.go.jp/support/startup/shohyo_search.html | J-PlatPatでの文字・称呼による先行商標検索の方法 | 本調査ではM&U/RIASEC診断の個別網羅検索は未実施。 |
 | REF-014 | 法務省「会社法の施行に伴う会社登記についてのQ&A」 https://www.moj.go.jp/MINJI/minji92.html | 同一商号・本店所在地の登記ルールと不正目的の商号使用の確認 | 予定本店所在地における個別の登記可否は別途調査する。 |
 | REF-015 | 法務省「オンライン登記情報検索サービスを利用した商号調査」 https://www.moj.go.jp/MINJI/minji06_00076 | 予定商号の正式な商号調査方法 | 設立予定地を決めた後、同一商号・同一本店所在地の有無を確認。 |
