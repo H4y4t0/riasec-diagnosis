@@ -1,0 +1,41 @@
+/* 結果ヒーロー（docs/18 §6.3、T-035）。1位=キャラクターと--main-*、2位=モチーフと--sub-*。 */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+  border: var(--border-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+  /* 2位のタイプ色は右下の背景装飾にだけ使う（文字の背後にはかからない淡色） */
+  background:
+    radial-gradient(circle at 100% 100%, var(--sub-tint) 0 22%, transparent 22.5%),
+    radial-gradient(circle at 0% 0%, var(--main-tint) 0 16%, transparent 16.5%),
+    var(--color-surface);
+}
+.art { position: relative; width: min(100%, 300px); aspect-ratio: 1 / 1; }
+.artBg, .artImg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.artImg { max-width: none !important; }
+.text { min-width: 0; margin-top: -40px; } /* 正方形素材の足元より下の余白を詰める（モバイル） */
+.eyebrow { margin: 0; font-size: var(--text-small); font-weight: 400; color: var(--color-ink-muted); }
+.eyebrow:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+.code { margin: var(--space-1) 0 0; font-family: var(--font-heading); font-size: 3.25rem; line-height: 1.1; font-weight: 700; letter-spacing: 0.12em; }
+.codeMain { color: var(--main-ink); }
+.codeSub { color: var(--sub-ink); }
+.name { margin: var(--space-2) 0 0; font-family: var(--font-heading); font-size: 1.6rem; line-height: 1.35; font-weight: 700; overflow-wrap: anywhere; }
+.tagline { margin: var(--space-2) 0 0; color: var(--color-ink-muted); overflow-wrap: anywhere; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); list-style: none; margin: var(--space-4) 0 0; padding: 0; }
+.chips li { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-3); border-radius: 999px; font-weight: 700; border: 2px solid; background: var(--color-surface); }
+.chipMain { color: var(--main-ink); border-color: var(--main-base) !important; background: var(--main-tint) !important; }
+.chipSub { color: var(--sub-ink); border-color: var(--sub-base) !important; background: var(--sub-tint) !important; }
+.chipIcon { width: 22px; height: 22px; flex: none; }
+.legend { margin: var(--space-3) 0 0; font-size: var(--text-small); color: var(--color-ink-muted); }
+
+@media (min-width: 720px) {
+  .hero { grid-template-columns: minmax(260px, 340px) 1fr; align-items: center; text-align: left; padding: var(--space-8); gap: var(--space-8); }
+  .art { width: 100%; }
+  .text { margin-top: 0; }
+  .chips { justify-content: flex-start; }
+}

@@ -8,7 +8,7 @@ import {
   type AnswerMap, type AnswerValue,
 } from "../lib/quiz/session";
 import {
-  answeredCount as countAnswered, isPageComplete, pageCount, pageOfIndex, pageQuestions, pageStartIndex, unansweredInPage,
+  answeredCount as countAnswered, pageCount, pageOfIndex, pageQuestions, pageStartIndex, unansweredInPage,
 } from "../lib/quiz/pages";
 import { diagnose, type DiagnosisResult } from "../lib/diagnosis/scoring";
 import { Result } from "./Result";
@@ -31,10 +31,10 @@ export function Quiz() {
   return <QuizBody />;
 }
 
-/** ページ完了ごとに色が付くシルエット。付くキャラクターはページ番号で固定し、回答内容とは無関係（結果を示唆しない）。 */
+/** 診断開始画面の6体のシルエット（回答中の画面では表示しない。T-035）。 */
 function Silhouettes({ completedPages }: { completedPages: number }) {
   return (
-    <ul className={styles.silhouettes} aria-label="進み具合のキャラクター">
+    <ul className={styles.silhouettes} aria-label="6つのタイプのキャラクター">
       {TYPE_DEFINITIONS.map((t, i) => (
         <li key={t.code} className={i < completedPages ? styles.colored : styles.gray}>
           <CharacterImage code={t.code} />
@@ -171,7 +171,6 @@ function QuizBody() {
   const isLast = page === PAGES - 1;
   const answeredCount = countAnswered(QUESTIONS, answers);
   const remaining = unansweredInPage(QUESTIONS, page, answers).length;
-  const completedPages = Array.from({ length: PAGES }, (_, p) => p).filter((p) => isPageComplete(QUESTIONS, p, answers)).length;
 
   return (
     <section aria-labelledby="quiz-title" ref={rootRef}>
@@ -182,7 +181,7 @@ function QuizBody() {
         <span>{answeredCount} / {QUESTIONS.length} 回答済み</span>
       </p>
       <ProgressBar answered={answeredCount} total={QUESTIONS.length} label="診断の進み具合" />
-      <Silhouettes completedPages={completedPages} />
+      {/* T-035: 回答中の画面にはキャラクターを表示しない（進捗はテキストとバーで示す） */}
       {saveFailed && (
         <p role="status" className={styles.notice}>
           この環境では回答を一時保存できません。ページを再読み込みすると回答が失われる可能性があります。

@@ -5,7 +5,10 @@
 // 元画像が透過情報を持つ場合（Aの新基準画像）は、残した画素の元のアルファ値を保つ（縁の半透明を維持）。
 // 原本は読み取り専用。出力:
 //   assets/characters/source/{X}/riasec-{x}-cutout.png   原寸の透過PNG（作業用）
-//   public/images/characters/{x}/riasec-{x}-primary.png  長辺800px以内の透過PNG（表示用）
+//   public/images/characters/{x}/riasec-{x}-primary.png  800×800pxの正方形透過PNG（表示用。T-035）
+//     切り出し結果を拡大・縮小・変形・トリミングせず（原寸1:1、画素は切り出しと同一）、正方形キャンバスへ配置する。
+//     6体とも同じ基準画像の同じ縮尺のため、原寸配置で視覚的な大きさが揃う。足元（切り出しの下端）を共通の基準線
+//     SQUARE_BASELINE に合わせ、横方向は外接矩形の中央をキャンバス中央に合わせる。
 // PREVIEW_DIR を指定すると、確認用に色付き背景へ重ねた画像をそこへ出力する（リポジトリ外を指定する）。
 import sharp from "sharp";
 import { mkdirSync } from "node:fs";
@@ -36,7 +39,8 @@ const TRANSPARENT_ALPHA = 128; // 元画像でこれ未満のアルファは背�
 const FRINGE_MAX_ALPHA = 200; // 縁として残す半透明画素のアルファ上限。Aの床の影は不透明（10%点253）なので含まれない
 const FRINGE_RINGS = 3; // keepEdgeFringe で本体から外側へ残す半透明の縁の最大幅（px）
 const MIN_ISLAND = 200; // keepSeeds で残す小物の最小画素数
-const PUBLIC_MAX = 800;
+const SQUARE = 800; // 表示用PNGの正方形キャンバス（T-035）
+const SQUARE_BASELINE = 600; // 足元（切り出しの下端）を揃える基準線のy座標
 const PAD = 8;
 
 function relLum(r, g, b) {
@@ -139,9 +143,12 @@ for (const ch of CHARACTERS.filter((c) => only.length === 0 || only.includes(c.c
   mkdirSync(pubDir, { recursive: true });
   const png = await (await extract(ch)).png({ compressionLevel: 9 }).toBuffer();
   await sharp(png).toFile(`${srcDir}/riasec-${lc}-cutout.png`);
-  await sharp(png).resize({ width: PUBLIC_MAX, height: PUBLIC_MAX, fit: "inside", withoutEnlargement: true })
-    .png({ compressionLevel: 9 }).toFile(`${pubDir}/riasec-${lc}-primary.png`);
   const meta = await sharp(png).metadata();
+  if (meta.width > SQUARE || meta.height > SQUARE_BASELINE) throw new Error(`${ch.code}: cutout ${meta.width}x${meta.height} does not fit the square without scaling`);
+  // 合成（composite）は半透明画素の色を丸めるため使わず、透明な余白を足す（extend）だけにする（画素を変えない）
+  const left = Math.round((SQUARE - meta.width) / 2), top = SQUARE_BASELINE - meta.height;
+  await sharp(png).extend({ left, right: SQUARE - meta.width - left, top, bottom: SQUARE - SQUARE_BASELINE, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png({ compressionLevel: 9 }).toFile(`${pubDir}/riasec-${lc}-primary.png`);
   console.log(ch.code, `${meta.width}x${meta.height}`);
   if (previewDir) {
     mkdirSync(previewDir, { recursive: true });

@@ -5,7 +5,8 @@ import type { DiagnosisResult } from "../lib/diagnosis/scoring";
 import { trackEvent } from "../lib/analytics/events";
 import { SHARE_TEXT, buildCardModel, cardFileName, shareUrl } from "../lib/card/layout";
 import { renderCardPng } from "../lib/card/render";
-import { Button, Card, ScoreBar, Sticker, typeStyle } from "./ui";
+import { Button, ScoreBar, typeStyle } from "./ui";
+import { ResultHero } from "./ResultHero";
 import styles from "./Result.module.css";
 
 const def = (c: TypeCode) => TYPE_DEFINITIONS.find((t) => t.code === c)!;
@@ -25,7 +26,6 @@ export function Result({ result, headingRef, onRestart }: Props) {
   const combo = COMBO_CONTENT[result.code];
   const type = TYPE_CONTENT[result.primaryType];
   const first = def(result.primaryType);
-  const second = def(result.secondaryType);
   const [saveError, setSaveError] = useState(false);
   const [showScores, setShowScores] = useState(false); // スコアは既定で共有カードに載せない
   const canShareFiles = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
@@ -70,19 +70,7 @@ export function Result({ result, headingRef, onRestart }: Props) {
   const lineHref = `https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(topUrl)}`;
   return (
     <section aria-labelledby="result-title" className={styles.root}>
-      <Card as="div" code={result.primaryType} className={styles.hero}>
-        <h1 id="result-title" ref={headingRef} tabIndex={-1} className={styles.eyebrow}>あなたの興味傾向</h1>
-        <div className={styles.heroImages}>
-          <Sticker code={result.primaryType} className={styles.main} />
-          <Sticker code={result.secondaryType} className={styles.sub} />
-        </div>
-        <p className={styles.code} aria-label={`診断コード ${result.code}`}>{result.code}</p>
-        {legacy && <p className={styles.title}>{legacy.title}</p>}
-        {combo && <p className={styles.tagline}>{combo.tagline}</p>}
-        <p className={styles.lead}>
-          1位: {first.japanese}（{first.code}・{first.animal}）／ 2位: {second.japanese}（{second.code}）
-        </p>
-      </Card>
+      <ResultHero code={result.code} primary={result.primaryType} secondary={result.secondaryType} tagline={combo?.tagline} headingRef={headingRef} />
       {result.tieInTopTwo && (
         <p role="note" className={styles.tie}>
           同点のタイプがあり、順位は固定順（R→I→A→S→E→C）で決めています。この順序に優劣の意味はありません。順位よりも「どちらにも関心がある」と読んでください。
@@ -99,7 +87,7 @@ export function Result({ result, headingRef, onRestart }: Props) {
             {type && (
               <>
                 <h2>特徴と価値観</h2>
-                <h3>{first.japanese}（{first.code}）の特徴</h3>
+                <h3>{first.displayName}（{first.code}）の特徴</h3>
                 <List items={type.features} />
                 <h3>大切にしやすい価値観</h3>
                 <List items={type.values} />
@@ -123,7 +111,7 @@ export function Result({ result, headingRef, onRestart }: Props) {
       <ol className={styles.scores}>
         {result.ranking.map((r) => (
           <li key={r.code} style={typeStyle(r.code)}>
-            <ScoreBar code={r.code} score={r.score} tied={r.tied} label={`${r.rank}位 ${def(r.code).japanese}（${r.code}）`} />
+            <ScoreBar code={r.code} score={r.score} tied={r.tied} label={`${r.rank}位 ${def(r.code).displayName}（${r.code}）`} />
           </li>
         ))}
       </ol>

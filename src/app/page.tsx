@@ -25,7 +25,7 @@ export default function Home() {
           {TYPE_DEFINITIONS.map((t) => (
             <Card as="li" key={t.code} code={t.code} className={styles.typeCard}>
               <span style={typeStyle(t.code)} className={styles.tint}><Sticker code={t.code} /></span>
-              <TypeBadge code={t.code} label={`${t.japanese}（${t.animal}）`} />
+              <TypeBadge code={t.code} label={t.displayName} />
               <span>{t.keywords}</span>
             </Card>
           ))}

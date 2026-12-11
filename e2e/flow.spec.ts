@@ -7,6 +7,9 @@ test("E2E-001/004/007/010 診断完走→結果→再診断、完了時にドラ
   await startQuiz(page);
   for (let p = 0; p < 6; p++) {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(`ページ ${p + 1} / 6`);
+    // T-035: 回答中の画面にはキャラクターを表示しない（進捗はテキストとバー）
+    await expect(page.locator('section[aria-labelledby="quiz-title"] img')).toHaveCount(0);
+    await expect(page.getByText(`${p * 6} / 36 回答済み`)).toBeVisible();
     await answerPage(page, 4);
     const last = p === 5;
     await page.getByRole("button", { name: last ? "結果を見る" : "次へ" }).click();
@@ -58,4 +61,19 @@ test("再診断ダイアログ: Escで閉じる・フォーカスがダイアロ
   }
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
+});
+
+test("T-035 結果ヒーロー: 1位だけキャラクター、2位はモチーフと名詞の組み合わせ名", async ({ page }) => {
+  await startQuiz(page);
+  for (let p = 0; p < 6; p++) {
+    await answerPage(page, 3); // 全タイプ同点 → 固定順でRI
+    await page.getByRole("button", { name: p === 5 ? "結果を見る" : "次へ" }).click();
+  }
+  const hero = page.locator("section[aria-labelledby=result-title] > div").first();
+  await expect(hero.getByText("探究型の実践家")).toBeVisible();
+  await expect(hero.locator("img")).toHaveCount(1);
+  await expect(hero.locator("img")).toHaveAttribute("alt", /オオカミ/);
+  await expect(hero.locator("[data-motif]")).toHaveCount(4);
+  await expect(hero.getByText("2位の探究家（I）を表すモチーフ")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("（オオカミ）");
 });

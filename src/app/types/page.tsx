@@ -16,9 +16,9 @@ export default function TypesPage() {
         {TYPE_DEFINITIONS.map((t) => (
           <Card as="li" key={t.code} code={t.code} className={styles.card}>
             <span style={typeStyle(t.code)} className={styles.tint}><Sticker code={t.code} /></span>
-            <h2><TypeBadge code={t.code} label={`${t.japanese}（${t.english}）`} /></h2>
+            <h2><TypeBadge code={t.code} label={t.displayName} /></h2>
             <p>{t.direction}ことに関心が向きやすい傾向。</p>
-            <p className={styles.meta}>キーワード：{t.keywords}／キャラクター：{t.animal}</p>
+            <p className={styles.meta}>キーワード：{t.keywords}／理論上の分類名：{t.english}（{t.japanese}）</p>
           </Card>
         ))}
       </ul>
