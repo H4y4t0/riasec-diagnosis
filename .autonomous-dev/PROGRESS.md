@@ -5,8 +5,8 @@
 - Main: `6d9c239`（T-037 PR #48まで反映）
 - 自律ランナー: Task Scheduler `MU-Autonomous-Dev`（08:00〜22:00、30分ごとのトリガー、実行中は新規起動を無視）。T-034（PR #44）以降はランナー専用worktree（既定`C:/work/riasec-diagnosis-autonomous`）でorigin/mainのランナーコードを実行する（docs/16 §15.6）。2026-12-11 09:03時点は自律実行可能なタスクがなく待機（残りはT-013のみ）。T-035/T-036は対話セッションで実施
 - GitHub: `autonomous/*`のpushとPR経由のsquash mergeを`publish-pr.ps1`/`merge-approved-pr.ps1`で実施（利用者許可済み）。main保護ルールはVERIFIED
-- Completed: T-000〜T-012、T-014〜T-037（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過、E2E・品質検証（T-011、PR #38）、結果画面の1位キャラクター＋2位モチーフ（T-035）
-- Active: T-038（Azure Static Web Appsデプロイ設定と手順書、対話）
+- Completed: T-000〜T-012、T-014〜T-038（各PRはTASKS参照）。改修（docs/18）: デザインシステム、6問×6ページ、結果コンテンツ全30コード、結果画面、共有カード・OGP、キャラクター透過、E2E・品質検証（T-011、PR #38）、結果画面の1位キャラクター＋2位モチーフ（T-035）
+- Active: なし（T-038はPR #49で完了）
 - Next: 利用者のAzure操作（docs/20 §2〜§5: ログイン・サブスクリプション確認、Static Web Apps Free作成、Secret登録）。公開前に残るのはLC-008、B-003（設立時の商号調査）、B-004、B-006、T-013（公開判断）。T-039（Application Insights配線）は利用者判断待ち。自律ランナーが着手できるタスクはなし
 - Blocked: T-013（公開準備、人手判断）。T-011-BLOCK-001〜003、RUNNER-STALL-20261210はCLOSED
 - Release gate: CLOSED（LC-001〜LC-007は利用者判断でCLOSED: LC-001〜003は2026-12-10、LC-004〜007は2026-12-11。いずれも法的保証ではない。LC-008未解決、B-003（商号調査のみ）・B-004〜B-006 OPEN）

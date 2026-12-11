@@ -284,7 +284,7 @@
 
 ### T-038 公開準備: Azure Static Web Appsデプロイ設定と手順書（対話）
 - Priority: P1
-- Status: DONE（2026-12-11 PR番号はPR作成後に追記）
+- Status: DONE（2026-12-11 PR #49。CI quality pass（Linux E2E 24件、out/ 12.24MiB・420ファイル）、PRではdeployがskipping）
 - Branch: `autonomous/T-038-azure-swa-deploy-setup`
 - Scope: 現在のPC環境の動作確認（再構築しない）、`ci.yml`にゲート付きdeployジョブとE2Eを追加、`public/staticwebapp.config.json`、`validate_project.py`のデプロイ検査、docs/19（開発環境再構築）・docs/20（Azure構築・初回デプロイ）・docs/21（運用・復旧）、ADR-014。Azureリソース作成・Secret登録・デプロイ有効化・公開は対象外（T-013、B-005、B-006）
 - Acceptance: ローカルでlint・型・単体・ビルド・E2E・validate pass。ワークフローの条件でPR・無効時にdeployしないことを確認。CIのquality pass
