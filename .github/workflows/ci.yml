@@ -1,5 +1,10 @@
 name: M&U CI
 
+# CI（quality）と本番デプロイ（deploy）を1つのワークフローで管理する（docs/20、ADR-014）。
+# - pull_request: qualityだけ実行。deployは実行しない（Fork PRにはSecretも渡らない）。
+# - mainへのpush / workflow_dispatch(main): qualityが成功し、かつRepository Variable
+#   AZURE_SWA_DEPLOY_ENABLED が 'true' のときだけdeployが動く。未設定・それ以外の値では動かない。
+# - deployはqualityでビルド済みの out/ をArtifact経由で受け取り、再ビルドせずにアップロードする。
 on:
   push:
     branches:
@@ -9,19 +14,21 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: mu-ci-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # mainのデプロイを途中で打ち切らないよう、mainでは実行中のrunをキャンセルしない。
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   quality:
     name: quality
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -65,7 +72,7 @@ jobs:
         if: ${{ hashFiles('package.json') != '' }}
         run: npm run build
 
-      - name: Check static output size
+      - name: Check static output size and Azure config
         if: ${{ hashFiles('package.json') != '' }}
         shell: python
         run: |
@@ -73,10 +80,81 @@ jobs:
           out = Path("out")
           if not out.exists():
               raise SystemExit("Build did not produce out/")
-          total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())
+          for required in ("index.html", "404.html", "staticwebapp.config.json"):
+              if not (out / required).is_file():
+                  raise SystemExit(f"out/{required} is missing (Azure Static Web Apps needs it at the output root)")
+          files = [p for p in out.rglob("*") if p.is_file()]
+          total = sum(p.stat().st_size for p in files)
           mib = total / (1024 * 1024)
-          print(f"Static output: {mib:.2f} MiB")
+          print(f"Static output: {mib:.2f} MiB, {len(files)} files")
+          if len(files) >= 15000:
+              raise SystemExit("Static output reached the Azure Static Web Apps file count limit (15,000).")
           if mib >= 200:
               raise SystemExit("Static output reached the 200 MiB review threshold (Azure Free per-app limit: 250 MB).")
           if mib >= 150:
               print("::warning::Static output exceeded the 150 MiB warning threshold.")
+
+      - name: Install Playwright browser
+        if: ${{ hashFiles('package.json') != '' }}
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E tests
+        if: ${{ hashFiles('package.json') != '' }}
+        env:
+          # CIにはMicrosoft Edgeがないため、Playwright同梱のChromiumを使う（playwright.config.ts）。
+          PW_CHANNEL: ""
+        run: npm run test:e2e
+
+      - name: Upload static site for deploy
+        # デプロイが有効なmainの実行だけ成果物を保存する（PRでは保存しない）。
+        if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.AZURE_SWA_DEPLOY_ENABLED == 'true' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: static-site
+          path: out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: deploy
+    needs: quality
+    # 公開ゲート: mainのpush/workflow_dispatchで、かつ利用者がAZURE_SWA_DEPLOY_ENABLEDを'true'にした場合だけ。
+    # pull_requestでは常にスキップされる。qualityが失敗した場合もneedsにより実行されない。
+    if: ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.AZURE_SWA_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    concurrency:
+      group: mu-deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Download static site
+        uses: actions/download-artifact@v8
+        with:
+          name: static-site
+          path: site
+
+      - name: Require deployment token
+        env:
+          SWA_TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+        run: |
+          if [ -z "$SWA_TOKEN" ]; then
+            echo "::error::Repository secret AZURE_STATIC_WEB_APPS_API_TOKEN is not set (docs/20 §5)."
+            exit 1
+          fi
+          test -f site/staticwebapp.config.json
+
+      - name: Deploy to Azure Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: upload
+          # ビルド済み成果物をそのまま配置する（Azure側で再ビルドしない）。
+          app_location: site
+          api_location: ""
+          output_location: ""
+          skip_app_build: true

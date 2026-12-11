@@ -324,3 +324,11 @@
 - 確認: OpenAI Terms of Use（2026-01-01発効）の所有・一意性・利用者責任の条項。画像ファイルの埋め込み情報（旧A基準とロゴ高解像度化候補にOpenAI署名のC2PA、その他は生成元情報なし）。J-PlatPatのPDFはリポジトリ外（利用者保管）のため、利用者提示の内容を記録。
 - 影響: B-001・B-002 CLOSED、B-003は設立時の商号調査のみ残してOPEN。LC-008・B-004〜B-006・公開ゲートは不変。
 - テスト: 文書のみ。validate_project、`git diff --check`。
+
+## 2026-12-11 T-038 Azure Static Web Appsデプロイ設定と手順書（対話セッション）
+- 作業ID: T-038（T-013のうちリポジトリ側で完了できる部分）
+- 内容: ゲート付き自動デプロイ（`ci.yml` deployジョブ）、`staticwebapp.config.json`、デプロイ構成の自動検査、開発環境再構築手順（docs/19）、Azure構築・初回デプロイ手順（docs/20、AADSTS50020の切り分けを含む）、運用・復旧手順（docs/21）、ADR-014。
+- 現在のPC: Node v24.18.0、npm 11.16.0、Git 2.54.0、PowerShell 7.7.0、VS Code 1.149.0。再構築不要。
+- テスト: `npm ci`（脆弱性0）、lint、typecheck、Vitest 130 pass、build（out/ 約14MB・419ファイル、staticwebapp.config.jsonを含む）、Playwright 24 pass（Edge）、validate_project pass（ゲート条件の改変・重複ワークフロー・設定ファイル欠落の3件で失敗することも確認）。ワークフローYAMLをjs-yamlで解析し、デプロイ条件が8パターン中mainのpush/手動実行かつ`true`の2件だけ真になることを確認。
+- 未実施: Azure上の作成・デプロイ・配信確認（リソースなし）。CIでのE2E（Linux）はPRのquality結果で確認。
+- ブロッカー: B-005 OPEN、B-006・B-004・LC-008不変。

@@ -78,6 +78,11 @@ Azure Static Web AppsのFreeプランは個人/趣味用途向けであり、SLA
 
 Azure Static Web Apps Free + Next.js Static Exportを採用する（ユーザー承認済み）。無料枠・料金・クォータは変更され得るため、公開時および定期的に公式情報を再確認する。Next.js静的出力ではサーバー依存機能を使わない。
 
+### 5.1.1 デプロイ実装（2026-12-11、T-038、ADR-014）
+- `.github/workflows/ci.yml`の`quality`でビルド・テストした`out/`をArtifactで`deploy`へ渡し、`Azure/static-web-apps-deploy@v1`（`skip_app_build: true`）で再ビルドせずに配置する。deployはmainのpush/手動実行で、Repository Variable `AZURE_SWA_DEPLOY_ENABLED=true`のときだけ動く（初期状態は無効）。
+- `public/staticwebapp.config.json`（404・セキュリティヘッダー・静的ファイルのキャッシュ）を`out/`のルートへ含める。
+- 構築手順はdocs/20、運用・復旧はdocs/21。Azureリソースは未作成（B-005）。
+
 ### 5.2 250MBアプリ容量の対象とビルド成果物管理
 - GitHubリポジトリ上のソースコード全体と、Azureへ配置される公開ファイルは区別する。
 - `app_location`はソースコードが存在するリポジトリ内の場所。GitHub Actions上で依存ライブラリをインストールし、ビルドする。

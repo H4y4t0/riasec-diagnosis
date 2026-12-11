@@ -8,7 +8,7 @@
 | B-002 | M&Uロゴの作成履歴・利用条件が未確定 | 権利 | 法人名/ブランド利用 | ロゴの原本/派生版管理 | 作成元・利用規約・権利者確認 | CLOSED（2026-12-11、LC-007: ChatGPT生成物として利用者が商用利用を判断。高解像度化候補の正式採用は未承認のまま。`reviews/rights/LC-007_mu_logo.md`） |
 | B-003 | M&U商号・RIASEC診断の商標クリアランス未完了 | 法務 | ブランド/公開 | 検索手順・候補類似商標の記録 | 残: 設立予定地確定後の正式な商号調査（設立時の必須確認）。商標面はLC-004・LC-005とも2026-12-11に利用者判断で残存リスク受容としてCLOSED | OPEN（商号調査のみ残る） |
 | B-004 | Holland/O*NET/SDS/JILPT資料の法的最終確認 | 法務 | 質問・説明文の公開 | 公開資料の調査・出典管理 | 必要に応じ弁護士等による確認 | OPEN |
-| B-005 | Azure Static Web Apps/Application Insightsリソース未作成 | 外部設定 | 公開・解析の実運用 | コード・IaC案・接続手順の準備のみ | Azureポータルでの作成/契約/課金確認 | OPEN |
+| B-005 | Azure Static Web Apps/Application Insightsリソース未作成 | 外部設定 | 公開・解析の実運用 | リポジトリ側は2026-12-11 T-038で完了: ゲート付きdeployジョブ（`AZURE_SWA_DEPLOY_ENABLED`）、`staticwebapp.config.json`、構築手順docs/20・運用手順docs/21 | 利用者: Azureログイン/ディレクトリ・サブスクリプション確認、Static Web Apps Free作成、デプロイトークンをSecret `AZURE_STATIC_WEB_APPS_API_TOKEN`へ登録（docs/20 §2〜§5）。Application Insightsは作成・課金の判断（T-039） | OPEN（Azureリソース未作成・未検証） |
 | T-011-BLOCK-001 | 古い`autonomous/T-011-quality-verification`（origin/mainの祖先・固有コミット0）が再開され、T-011を最新mainで始められない | 自律運用 | T-011の開始 | T-028で`prepare-task-branch`を修正し、新ブランチで再開 | なし（詳細は下記の個別記録） | CLOSED（2026-12-10、T-028 PR #35） |
 | B-006 | 独自ドメイン・本番公開の決定が未了 | 公開 | リリース | 公開前チェックリスト作成 | ドメイン選定・購入・公開承認 | OPEN |
 

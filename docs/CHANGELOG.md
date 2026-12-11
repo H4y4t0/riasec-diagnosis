@@ -166,3 +166,9 @@
 - LC-004（M&U）・LC-005（RIASEC診断）を利用者判断による残存リスク受容としてCLOSED。J-PlatPat検索結果（利用者提出）と先行商標・指定役務を記録。
 - LC-006（キャラクター画像）・LC-007（M&Uロゴ）を、ChatGPT生成物の利用条件と生成経緯を記録したうえで利用者の商用利用判断によりCLOSED。
 - B-001・B-002 CLOSED、B-003は設立時の商号調査のみOPEN。いずれも法的保証ではなく、公開ゲートは閉じたまま。
+
+## 2026-12-11 - T-038
+- `.github/workflows/ci.yml`: qualityにE2Eと静的出力の必須ファイル確認を追加。Azure Static Web Appsへのゲート付きdeployジョブを追加（mainのみ、quality成功後、`AZURE_SWA_DEPLOY_ENABLED=true`のときだけ。初期状態は無効）。
+- `public/staticwebapp.config.json`を追加（404、セキュリティヘッダー、静的ファイルのキャッシュ）。
+- `scripts/validate_project.py`: デプロイのゲート条件・重複ワークフロー・設定ファイルを検査。
+- docs/19（開発環境再構築）、docs/20（Azure構築・初回デプロイ）、docs/21（運用・復旧）、ADR-014を追加。docs/02・docs/10・docs/README・TASKS（T-038、T-039）・BLOCKERS（B-005の準備状況）を更新。
