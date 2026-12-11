@@ -32,6 +32,10 @@
 |---|---|---|---|
 | REF-011 | 文化庁「文化芸術活動に関する法的問題についてよくあるご質問」 https://www.bunka.go.jp/seisaku/bunka_gyosei/kibankyoka/faq/index.html | アイデアと創作的表現の区別、契約上の注意 | 一般説明であり、個別質問文・イラスト等の法的結論ではない。 |
 | REF-012 | e-Gov 法令検索「商標法」 https://laws.e-gov.go.jp/document?lawid=334AC0000000127 | 商標の登録要件・効力範囲の確認 | 指定商品・役務や実際の表示に即した専門家判断が必要。 |
+| REF-023 | e-Gov 法令API「商業登記法」第27条（昭和三十八年法律第百二十五号） https://laws.e-gov.go.jp/api/1/articles;lawNum=昭和三十八年法律第百二十五号;article=27 | 同一所在場所における同一商号の登記禁止の要件（LC-004） | 登記の可否だけを定める。商標権・不正競争の問題とは別。 |
+| REF-024 | e-Gov 法令API「会社法」第8条（平成十七年法律第八十六号） https://laws.e-gov.go.jp/api/1/articles;lawNum=平成十七年法律第八十六号;article=8 | 他の会社と誤認させる名称・商号の使用禁止（LC-004） | 不正の目的が要件。個別判断は専門家。 |
+| REF-025 | WIPO Global Brand Database https://branddb.wipo.int/ （Find by brand logo、国際登録1673418 / JP 2022-360834の詳細） | M&Uロゴの画像検索と類似図形商標の確認（LC-004） | WIPOは正確性・網羅性を保証しない。日本の権利状態はJ-PlatPatで確認する。 |
+| REF-026 | 法務省「商号の登記」関連ページ https://www.moj.go.jp/MINJI/minji06_00076.html | 商号調査の公式説明（LC-004） | 2026-12-11は自動アクセスが403で内容未確認。人が確認する。 |
 | REF-013 | 特許庁「商標を検索してみましょう」 https://www.jpo.go.jp/support/startup/shohyo_search.html | J-PlatPatでの文字・称呼による先行商標検索の方法 | 本調査ではM&U/RIASEC診断の個別網羅検索は未実施。 |
 | REF-014 | 法務省「会社法の施行に伴う会社登記についてのQ&A」 https://www.moj.go.jp/MINJI/minji92.html | 同一商号・本店所在地の登記ルールと不正目的の商号使用の確認 | 予定本店所在地における個別の登記可否は別途調査する。 |
 | REF-015 | 法務省「オンライン登記情報検索サービスを利用した商号調査」 https://www.moj.go.jp/MINJI/minji06_00076 | 予定商号の正式な商号調査方法 | 設立予定地を決めた後、同一商号・同一本店所在地の有無を確認。 |
