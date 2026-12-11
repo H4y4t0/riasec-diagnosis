@@ -34,7 +34,10 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 15. `16_autonomous_development.md`
 16. `17_result_content.md`
 17. `18_redesign_plan.md`（2026-12-09承認の全面改善仕様。UI・質問形式・結果構成・共有カードの正本）
-18. `WORKFLOW.md`
+18. `19_development_environment_setup.md`（開発環境の再構築手順。将来のPC移行用）
+19. `20_azure_static_web_apps_deployment.md`（Azure Static Web Apps構築・初回デプロイ手順）
+20. `21_deployment_operations.md`（デプロイ運用・復旧手順）
+21. `WORKFLOW.md`
 
 ## 3. 文書責務
 要件は「何を/なぜ」、アーキテクチャは「システム全体をどう構成」、基本設計は「利用者から見える画面」、詳細設計は「モジュール内部」、API/DBは外部・永続データ契約、診断ロジックは質問・採点、ADRは判断履歴、実装計画は作業順序を管理する。

@@ -28,6 +28,7 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 | ADR-010 | 同点時の上位2タイプ抽出 | 承認（ユーザー決定） |
 | ADR-012 | GitHub feature-branch pushとPR経由main mergeの自律化（旧称ADR-007（GitHub）。ID重複を振り直し。`docs/records/work_log.md`参照） | 承認（ユーザー決定） |
 | ADR-013 | 質問を「ふだんの自分にあてはまるか」形式へ変更（QBank-0.2） | 承認（2026-12-09 利用者） |
+| ADR-014 | Azure Static Web AppsへのデプロイをCIの成果物アップロード方式とし、Repository Variableで公開ゲートを設ける | 承認（2026-12-11 利用者指示T-013） |
 | ADR-011 | 自律ランナーのランタイム状態・ローカル設定分離とworktree分類 | 承認（2026-12-08 利用者指示に基づく修正） |
 
 ## ADR-001: アプリケーション技術スタック
@@ -206,3 +207,12 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 - 存在する参照がすべて`origin/main`より古い祖先で固有コミットがないタスクブランチは「古いブランチ」とし、再開しない。古いブランチを再開すると古いコードの上で作業が始まり、fast-forwardは`git merge`禁止ルールで実行できないため停止した（T-011-BLOCK-001）。
 - ローカル`main`が別worktreeでチェックアウト済みなら更新を省略し、`origin/main`から作成する。真の分岐は従来どおり停止する。
 - 自律所有の未コミットファイルが切替先でも変わっている場合は`git merge-file`による3-way mergeで持ち越す。衝突時は何も変えない。stash・reset・`git merge`は使わない。
+
+## ADR-014: Azure Static Web Appsへのデプロイ方式と公開ゲート
+- 状態: 承認（2026-12-11 利用者指示「T-013 リリース準備・Azure Static Web Apps・GitHub Actions自動デプロイ環境の整備」）
+- 背景: ADR-007でAzure Static Web Apps Free + Static Exportを採用済み。公開リリースゲートが閉じている間も、利用者の判断だけで公開できる仕組みを用意する。
+- 選択肢: (1) Azureがリソース作成時に生成するワークフロー（Azure側でビルド）、(2) 既存`ci.yml`にdeployジョブを追加し、qualityのビルド成果物をアップロード、(3) 別ワークフローを`workflow_run`で起動。
+- 採用案: (2)。`quality`でテストした`out/`をArtifactで渡し、`skip_app_build: true`・`app_location: site`・`output_location: ""`でアップロード。deployは`needs: quality`、mainのpush/手動実行、`vars.AZURE_SWA_DEPLOY_ENABLED == 'true'`のときだけ実行。リソース作成時のデプロイソースは「その他（Other）」とし、ワークフローを自動生成させない。
+- 理由: 二重ビルドがない（テスト済みの成果物をそのまま配置）。必須チェック`quality`の名前と既存の保護ルールを変えない。PRでは動かず、Fork PRにはSecretが渡らない。`workflow_run`より構成が単純で、Artifactの出所がmainの同一実行に限られる。
+- トレードオフ: PRのプレビュー環境は使わない。mainのCI実行は途中キャンセルしない（直列化）。Application Insightsの接続文字列はまだ渡さない（T-039）。
+- 検証: `scripts/validate_project.py`がゲート条件・重複ワークフロー・`pull_request_target`を検査する。

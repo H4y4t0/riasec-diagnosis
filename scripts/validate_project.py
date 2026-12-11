@@ -166,4 +166,31 @@ if package_json.exists():
     if not (ROOT / "package-lock.json").is_file():
         fail("package-lock.json is required when package.json exists")
 
+# Azure Static Web Apps deployment guard (docs/20, ADR-014). The deploy must stay gated:
+# main only, after quality, and only when the user sets AZURE_SWA_DEPLOY_ENABLED=true.
+swa_config = ROOT / "public" / "staticwebapp.config.json"
+if not swa_config.is_file():
+    fail("public/staticwebapp.config.json is required (copied to the root of out/ for Azure Static Web Apps)")
+else:
+    if swa_config.stat().st_size >= 20 * 1024:
+        fail("staticwebapp.config.json must stay under the Azure 20 KB limit")
+    swa = json.loads(swa_config.read_text(encoding="utf-8"))
+    if swa.get("responseOverrides", {}).get("404", {}).get("rewrite") != "/404.html":
+        fail("staticwebapp.config.json must rewrite 404 responses to /404.html")
+ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+deploy_gate = "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.AZURE_SWA_DEPLOY_ENABLED == 'true'"
+ci_lf = ci.replace(chr(13) + chr(10), chr(10))
+deploy_marker = chr(10) + "  deploy:"
+deploy_block = ci_lf.split(deploy_marker, 1)[1] if deploy_marker in ci_lf else ""
+if not deploy_block:
+    fail("ci.yml must define the gated deploy job")
+for needle in ("needs: quality", deploy_gate, "secrets.AZURE_STATIC_WEB_APPS_API_TOKEN", "skip_app_build: true", "Azure/static-web-apps-deploy@v1"):
+    if needle not in deploy_block:
+        fail(f"ci.yml deploy job must contain: {needle}")
+if "pull_request_target" in ci:
+    fail("ci.yml must not use pull_request_target (secrets must never reach fork pull requests)")
+for path in (ROOT / ".github" / "workflows").glob("*.y*ml"):
+    if path.name != "ci.yml" and "static-web-apps-deploy" in path.read_text(encoding="utf-8"):
+        fail(f"Only ci.yml may deploy to Azure Static Web Apps (duplicate/auto-generated workflow: {path.name})")
+
 print("M&U project validation passed: required docs, 36 questions, 6 types x 6, unique IDs, 30 result codes, Claude permissions, runtime state untracked.")

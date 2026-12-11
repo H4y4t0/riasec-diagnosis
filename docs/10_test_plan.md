@@ -63,6 +63,8 @@ Status: 初期設計案。確定事項・推奨事項・未確定事項を区別
 | T-SCORE-011 | 質問ID重複 | 定義検証で失敗 |
 | T-SCORE-012 | タイプ定義欠落 | 定義検証で失敗 |
 
+- T-038: CIの`quality`でE2E（Playwright同梱Chromium、`PW_CHANNEL=""`）を実行する。`out/`に`index.html`・`404.html`・`staticwebapp.config.json`があること、容量・ファイル数の上限を確認する。`scripts/validate_project.py`がdeployジョブの公開ゲート条件（main・quality成功後・`AZURE_SWA_DEPLOY_ENABLED=='true'`）、`pull_request_target`の不使用、`ci.yml`以外のデプロイワークフローがないことを検査する。Azure上での配信確認は初回デプロイ後（docs/21 §9）。
+
 ## 5. E2Eシナリオ
 - E2E-001 トップから診断を開始できる。
 - E2E-002 質問回答・戻る・回答変更ができる。

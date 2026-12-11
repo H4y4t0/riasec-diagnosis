@@ -117,6 +117,7 @@
 - Depends: T-011,T-012
 - Scope: Azureリソース作成、ドメイン、料金・規約、権利ゲート、公開内容の最終判断
 - Acceptance: ユーザーが確認・実行するまで公開しない
+- 2026-12-11: リポジトリ側の準備（手順書・デプロイ設定・検証）はT-038で完了。T-013の残りは利用者の操作と判断だけ: Azureログイン/サブスクリプション確認、Static Web Apps Free作成、デプロイトークンのSecret登録（docs/20 §2〜§5、B-005）、公開判断後の`AZURE_SWA_DEPLOY_ENABLED=true`と初回デプロイ確認（docs/20 §7、B-006・B-004・LC-008）。Statusは変更しない
 
 ## 2026-12-09 全面改善（利用者承認 D1〜D10、提案書「RIASEC診断 全面改善提案」）
 改修の正本は`docs/18_redesign_plan.md`（T-025で作成）。「対話」と記したタスクは利用者との対話セッションのClaude Codeが実施中のため、ランナーは着手しない。
@@ -280,3 +281,17 @@
 - Branch: `autonomous/T-037-lc004-007-user-closure`
 - Scope: LC-004（J-PlatPat検索結果の記録と残存リスク受容）、LC-005（先行商標・指定役務の記録、学術名称とブランドの区別、残存リスク受容）、LC-006・LC-007（ChatGPT生成物の利用条件・生成経緯の記録、商用利用の利用者判断）をCLOSED。LC-008・B-003（設立時の商号調査）・B-004〜B-006・公開ゲートは変更しない
 - Acceptance: 各記録に確認範囲・未確認事項・利用者判断・法的保証でない旨を明記。docs/15・BLOCKERS・TASKS等に矛盾なし。validate_project Pass
+
+### T-038 公開準備: Azure Static Web Appsデプロイ設定と手順書（対話）
+- Priority: P1
+- Status: DONE（2026-12-11 PR番号はPR作成後に追記）
+- Branch: `autonomous/T-038-azure-swa-deploy-setup`
+- Scope: 現在のPC環境の動作確認（再構築しない）、`ci.yml`にゲート付きdeployジョブとE2Eを追加、`public/staticwebapp.config.json`、`validate_project.py`のデプロイ検査、docs/19（開発環境再構築）・docs/20（Azure構築・初回デプロイ）・docs/21（運用・復旧）、ADR-014。Azureリソース作成・Secret登録・デプロイ有効化・公開は対象外（T-013、B-005、B-006）
+- Acceptance: ローカルでlint・型・単体・ビルド・E2E・validate pass。ワークフローの条件でPR・無効時にdeployしないことを確認。CIのquality pass
+
+### T-039 Application Insights接続の配線（利用者判断待ち）
+- Priority: P3
+- Status: BLOCKED（B-005: リソース作成・課金条件の利用者承認が必要）
+- Depends: T-038
+- Scope: 接続文字列をRepository Variableとしてmainのデプロイ用ビルドだけに渡す。E2Eの外部通信なしテストとの整合（計測なしビルドでE2E、計測ありビルドの扱い）。プライバシーポリシーとの整合。日次上限・予算アラートは利用者が設定
+- Acceptance: 回答・スコア・2文字コードを送らないこと、Cookie・SDKストレージ無効を自動テストで確認
